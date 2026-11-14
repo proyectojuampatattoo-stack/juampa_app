@@ -1,0 +1,1 @@
+streamlit run frontend/streamlit/main.py

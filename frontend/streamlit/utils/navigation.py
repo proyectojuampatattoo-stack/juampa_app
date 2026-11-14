@@ -1,0 +1,111 @@
+import streamlit as st
+
+
+_MODULE_TEMPORARY_KEYS = {
+    "inicio": (),
+    "cotizacion": (
+        "filtro_cot_texto",
+        "filtro_cot_estado",
+        "wizard_busca_cliente",
+        "wizard_cli_nombre",
+        "wizard_cli_apellido",
+        "wizard_cli_telefono",
+        "wizard_cli_correo",
+        "wizard_cli_medio",
+        "wizard_cli_instagram",
+        "wizard_cli_sexo",
+        "wizard_cli_edad",
+        "wizard_cli_ciudad",
+        "wizard_tat_estilo",
+        "wizard_tat_zona",
+        "wizard_tat_tamano",
+        "wizard_cot_monto",
+        "wizard_tat_resp",
+        "wizard_opt_instagram",
+        "wizard_opt_categoria",
+        "wizard_opt_sexo",
+        "wizard_opt_edad",
+        "wizard_opt_ciudad",
+        "wizard_opt_obs",
+        "wizard_opt_enc",
+        "abono_monto_ficha",
+        "abono_tipo_ficha",
+        "agendar_fecha_ficha",
+        "agendar_bloque_ficha",
+    ),
+    "agenda": (
+        "id_cotizacion_para_agenda",
+        "agenda_tatuador_sel",
+    ),
+    "clientes": (
+        "clientes_busca_texto",
+        "clientes_filtro_ciudad",
+        "clientes_filtro_medio",
+        "ficha_edad",
+        "ficha_medio",
+        "ficha_sexo",
+        "ficha_ciudad",
+        "ficha_nueva_obs",
+        "ficha_nueva_enc",
+    ),
+    "seguimiento": ("cerrar_motivo_select",),
+    "planilla": ("planilla_file",),
+    "reportes": ("rep_inicio", "rep_fin"),
+}
+
+_MODULE_ROOT_STATE = {
+    "cotizacion": {
+        "cotizacion_estado": "listado",
+        "id_cotizacion_abierta": None,
+        "cotizacion_seleccionada_id": None,
+        "cotizacion_paso": 1,
+        "mostrar_abono": False,
+        "mostrar_agendar": False,
+        "id_cliente": None,
+        "id_tatuaje": None,
+        "id_cotizacion": None,
+        "cliente_nombre": None,
+        "wizard_cot_monto_valor": None,
+        "wizard_cot_responsable": None,
+    },
+    "agenda": {"cal_offset": 0},
+    "clientes": {"cliente_ficha_id": None, "clientes_page": 1},
+    "seguimiento": {
+        "cerrar_id": None,
+        "cerrar_tipo": None,
+        "cerrar_motivo": "",
+    },
+}
+
+_PAGE_MODULE = {
+    "cotizacion_detalle": "cotizacion",
+    "cotizacion_cancelar": "cotizacion",
+    "consultas": "agenda",
+}
+
+
+def reset_module_view(target_module):
+    if target_module not in _MODULE_TEMPORARY_KEYS:
+        raise ValueError(f"Módulo sin vista raíz configurada: {target_module}")
+
+    current_page = st.session_state.get("page")
+    current_module = _PAGE_MODULE.get(current_page, current_page)
+    modules_to_reset = []
+    for module in (current_module, target_module):
+        if module in _MODULE_TEMPORARY_KEYS and module not in modules_to_reset:
+            modules_to_reset.append(module)
+
+    for module in modules_to_reset:
+        for key in _MODULE_TEMPORARY_KEYS[module]:
+            if key in st.session_state:
+                del st.session_state[key]
+
+        if module == "planilla":
+            st.session_state["planilla_file_reset"] = (
+                st.session_state.get("planilla_file_reset", 0) + 1
+            )
+
+    st.session_state["page"] = target_module
+    for module in modules_to_reset:
+        for key, value in _MODULE_ROOT_STATE.get(module, {}).items():
+            st.session_state[key] = value

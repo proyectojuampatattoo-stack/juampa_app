@@ -1,0 +1,387 @@
+﻿ENTREGABLE II
+
+
+SOLUCIÓN INTEGRADA DE
+GESTIÓN INFORMACIONAL
+
+
+Caso de Asesoría: Home Studio Juampa.tattoo
+Integrador Transversal - 2° Semestre 2026
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Socio Comunitario: Juampa.tattoo
+Asignatura: Integrador Transversal
+Docentes: Natalia Araya Plaza - Boris Bugueño Bugueño
+Integrantes: Silvana Villalón - Benjamín Rojas - Belén García
+Fecha de Entrega: 27 de Octubre de 2026
+Índice
+Índice        2
+Entregables        3
+Problema del Socio Comunitario        3
+Figma        4
+Modelo entidad-relación        8
+Modelo base de datos (SupaBase)        9
+Plantilla entrada        9
+Plantilla salida        10
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Entregables
+Problema del Socio Comunitario
+Juan Pablo (Juampa Tattoo), tatuador de estilo anime que trabaja en un home studio, gestiona hoy sus cotizaciones, clientes y agenda por WhatsApp, Instagram y notas digitales. Esto provoca que muchas cotizaciones queden "en el aire", sin abono ni seguimiento, y que no exista un historial para identificar clientes frecuentes ni medir tendencias o ingresos. Como dato concreto, Juan Pablo intentó reactivar manualmente 10 cotizaciones pendientes de abono y logró concretar 5, es decir, una tasa cercana al 50 %. Esto muestra que el seguimiento sí genera ingresos, pero hoy depende de su memoria y tiempo disponible.
+Avance desde el Hito 1. Pasamos del diagnóstico a un diseño verificable:
+* Requerimientos funcionales organizados por actor (Socio, Sistema y WhatsApp) y 8 no funcionales, redactados con "debe" y "puede".
+* Diccionario de variables de 8 tablas (usuarios, clientes, tatuajes, motivos, cotizaciones, citas, pagos y reactivaciones de whatsapp).
+* Modelo de datos implementado en Supabase.
+* 6 pantallas en Figma, con sus estados y anotaciones de validación.
+* Planillas de entrada y de salida, con cada columna mapeada a su tabla y campo de la base de datos.
+Decisiones tomadas. Se acordó con el socio un abono mínimo de $20.000 y un solo reagendamiento por abono, los bloques son independientes para cada tatuador. Juan Pablo y la tatuadora pueden trabajar simultáneamente en la misma fecha y hora. (10, 13, 16 y 18 hrs) y recordatorios por WhatsApp con confirmación manual del envío. Se definieron dos perfiles, Dueño y Tatuadora, con acceso diferenciado mediante RLS. Se eliminaron del modelo variables que el socio no pidió, como riesgo de salud y consentimiento firmado.
+Qué cambió tras la retroalimentación. El Entregable 1 fue observado porque deducía la solución antes de diagnosticar, no explicaba cómo medir la pérdida de control operativo y tenía causas sin requerimiento asociado. Por eso reordenamos el trabajo en diagnóstico, problemática y requerimientos derivados de cada causa, de modo que cada RF se pueda rastrear hasta el diccionario, el modelo, las pantallas y las planillas.
+
+
+
+
+Figma
+El prototipo en Figma, “Juampa.tattoo - Mockups Entrega 2”, está organizado en una sola página con 6 Secciones, una por pantalla obligatoria: (1) Acceso, (2) Inicio según perfil (Dueño y Tatuador), (3) Registrar cotización, (4) Cotizaciones y agenda, (5) Carga de planilla y (6) Descarga de reporte. Cada Sección agrupa los Frames con los estados de su pantalla (vacío, con error y éxito). Los botones están conectados mediante prototipado, de modo que el flujo se recorre de principio a fin con clics, incluidos los caminos de error y de éxito. Por ejemplo, el botón “Guardar” del formulario lleva al Frame de error si el abono es menor a $20.000 y al Frame de éxito si es válido. La validación se documenta con anotaciones numeradas junto a cada campo crítico, porque Figma simula la validación pero no la ejecuta. 
+
+
+Enlace : Figma
+
+
+Formulario de ingreso (Pantalla 3)
+N°
+	Campo (tabla)
+	Widget Streamlit
+	Regla exacta
+	Mensaje de error literal
+	Refuerzo en Supabase
+	1
+	nombre, apellido (clientes)
+	st.text_input(max_chars=50)
+	Obligatorio, 1 a 50 caracteres, permite tildes
+	"Nombre obligatorio. Ingresa entre 1 y 50 caracteres." (igual para apellido)
+	NOT NULL, CHECK (char_length(nombre) BETWEEN 1 AND 50)
+	2
+	telefono (clientes)
+	st.text_input
+	Obligatorio, 8 a 15 dígitos, "+" inicial opcional, se guarda sin espacios, único
+	"Teléfono inválido. Ingresa solo números, ej: +56912345678" / "Este teléfono ya está registrado."
+	NOT NULL, UNIQUE, CHECK (telefono ~ '^\+?[0-9]{8,15}$')
+	3
+	correo (clientes)
+	st.text_input
+	Obligatorio, formato usuario@dominio.ext
+	"Correo inválido. Ejemplo: usuario@dominio.cl"
+	NOT NULL, CHECK (correo ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$')
+	4
+	instagram (clientes)
+	st.text_input
+	Opcional, sin espacios, @ opcional
+	"El usuario de Instagram no puede contener espacios."
+	CHECK (instagram IS NULL OR instagram !~ '\s')
+	5
+	edad (clientes)
+	st.number_input(min_value=14, max_value=100, step=1)
+	Opcional, entero entre 14 y 100
+	"La edad debe ser un número entero entre 14 y 100."
+	CHECK (edad IS NULL OR edad BETWEEN 14 AND 100)
+	6
+	sexo, ciudad, medio_contacto (clientes)
+	st.selectbox
+	Opcionales, lista cerrada: sexo ('Mujer', 'Hombre', 'No Especifica'), ciudad ('Coquimbo', 'La Serena', 'Santiago', 'Otra Ciudad'), medio ('Instagram', 'WhatsApp', 'Recomendación')
+	"Selecciona una opción de la lista."
+	CHECK (... IN (...)), permite NULL
+	7
+	estilo, zona_cuerpo, tamano (tatuajes)
+	st.selectbox
+	Obligatorios, lista cerrada según diccionario
+	"Selecciona una opción de la lista para estilo, zona del cuerpo y tamaño."
+	NOT NULL, CHECK (... IN (...))
+	8
+	categoria (tatuajes)
+	st.selectbox
+	Opcional, sub-estilo del diseño
+	"Selecciona una categoría de la lista."
+	Permite NULL
+	9
+	monto_cotizado (cotizaciones)
+	st.number_input(min_value=1, step=1000)
+	Obligatorio, entero en CLP mayor a $0
+	"El monto cotizado debe ser un número entero mayor a $0."
+	NOT NULL, CHECK (monto_cotizado > 0)
+	10
+	estado_caja (cotizaciones)
+	st.selectbox (solo estados permitidos desde el actual)
+	Transiciones según tabla 1.4
+	"Transición no permitida: de {estado actual} a {estado nuevo}."
+	CHECK (estado_caja IN (...)) y trigger de transición
+	11
+	observaciones (cotizaciones)
+	st.text_area
+	Opcional, notas técnicas
+	“Las observaciones no pueden superar los 500 caracteres”
+	Permite NULL
+	12
+	resultado_encuesta (cotizaciones)
+	st.slider(1, 5)
+	Opcional, entero de 1 a 5
+	"El puntaje debe ser un número entero entre 1 y 5."
+	CHECK (resultado_encuesta IS NULL OR resultado_encuesta BETWEEN 1 AND 5)
+	13
+	monto, tipo_pago (pagos)
+	st.number_input(min_value=1, step=1000) y st.selectbox
+	Monto mayor a $0. Para agendar o confirmar cita, abono mínimo de $20.000. Tipo: 'Abono', 'Saldo', 'Nuevo Abono'
+	"El abono mínimo para confirmar la cita es $20.000." / "Selecciona el tipo de pago."
+	NOT NULL, CHECK (monto > 0), CHECK (tipo_pago NOT IN ('Abono','Nuevo Abono') OR monto >= 20000)
+	14
+	fecha_cita (citas)
+	st.date_input(min_value=date.today())
+	Obligatoria al agendar, formato YYYY-MM-DD, solo lunes a domingo
+	"La fecha debe ser hoy o posterior y caer de lunes a domingo."
+	CHECK (EXTRACT(ISODOW FROM fecha_cita) BETWEEN 1 AND 7)
+	15
+	hora_bloque (citas)
+	st.selectbox (solo bloques libres)
+	Obligatorio, bloques 10:00, 13:00, 16:00 o 18:00
+	"El bloque horario seleccionado ya está reservado con el mismo tatuador
+en la misma fecha y hora”.
+	CHECK (hora_bloque IN (...)) e índice único parcial sobre (fecha_cita, hora_bloque, id_tatuador ) para citas activas
+	16
+	id_motivo (citas)
+	st.selectbox
+	Obligatorio si la cita pasa a 'Cancelada' o 'Reagendada'
+	"Debes seleccionar un motivo para cancelar o reagendar la cita."
+	FK a motivos y CHECK (estado_cita NOT IN ('Cancelada','Reagendada') OR id_motivo IS NOT NULL)
+	17
+	Reagendamiento (citas, pagos)
+	Validación en Python, st.warning
+	Un reagendamiento por abono pagado
+	"Este abono ya cubrió un reagendamiento. Se requiere un nuevo abono de $20.000"
+	Función o trigger que compara abonos pagados vs. reagendamientos
+	18
+	id_motivo_cierre (reactivaciones)
+	st.selectbox al cerrar desde el aviso
+	Opcional, solo si se cancela la cotización desde el recordatorio
+	"Selecciona el motivo de cierre de la cotización."
+	FK a motivos
+	
+
+
+
+2. Carga de planilla (Pantalla 5)
+N°
+	Control
+	Widget Streamlit
+	Regla exacta
+	Mensaje de error literal
+	Refuerzo en Supabase
+	1
+	Archivo
+	st.file_uploader(type=["xlsx"])
+	Solo .xlsx con los encabezados esperados
+	"Archivo inválido. Sube la planilla en formato .xlsx con los encabezados originales."
+	No aplica (se rechaza antes de insertar)
+	2
+	telefono
+	Validación por fila en Python y vista previa con st.dataframe
+	Igual que el formulario, y sin duplicados dentro del archivo ni contra la base
+	"Fila {n}, columna telefono: debe tener entre 8 y 15 dígitos." / "Fila {n}, columna telefono: ya existe en la base de datos."
+	UNIQUE, CHECK del teléfono
+	3
+	nombre, apellido, correo
+	Ídem
+	Obligatorios, largo y formato como en el formulario
+	"Fila {n}, columna correo: formato inválido."
+	NOT NULL, CHECK
+	4
+	edad
+	Ídem
+	Entero entre 14 y 100, opcional
+	"Fila {n}, columna edad: debe ser un número entero entre 14 y 100."
+	CHECK de edad
+	5
+	sexo, ciudad, medio_contacto, estilo, zona_cuerpo, tamano, tipo_pago
+	Ídem (en la planilla, lista desplegable)
+	Valor dentro de la lista cerrada
+	"Fila {n}, columna estilo: valor no permitido. Usa la lista desplegable."
+	CHECK ... IN (...)
+	6
+	monto_cotizado, monto
+	Ídem
+	Entero mayor a 0. En abonos, mínimo $20.000
+	"Fila {n}, columna monto_cotizado: debe ser un número entero mayor a 0."
+	CHECK (> 0) y CHECK de abono mínimo
+	7
+	fecha_cita, hora_bloque
+	Ídem
+	Fecha de lunes a viernes, bloque libre
+	"Fila {n}: el bloque horario ya está reservado por otra cita"
+	Índice único parcial
+	8
+	resultado_encuesta
+	Ídem
+	Opcional, entero de 1 a 5
+	"Fila {n}, columna resultado_encuesta: debe ser un número entero entre 1 y 5."
+	CHECK de rango
+	9
+	Acción
+	st.button("Cargar solo filas válidas") y st.button("Cancelar")
+	Se insertan sólo las filas válidas
+	"Se guardaron {x} de {y} filas. {z} filas con error no se cargaron."
+	Transacción por lote
+	
+
+Las columnas del sistema (id_*, created_at, fecha_pago, fecha_generacion) van bloqueadas en la planilla y no se validan.
+
+
+3. Rol y variables ocultas por pantalla
+Pantalla
+	Quién la ve
+	Qué se oculta a los demás
+	1 Acceso
+	Todos
+	No muestra variables
+	2 Inicio
+	Dueño: KPIs globales (total cotizado, pagos recibidos, cuentas por cobrar, tasas de reserva y reactivación, importes por estilo). Tatuadora: su agenda y sus cotizaciones
+	La tatuadora no ve métricas globales ni registros de otro tatuador (RLS con id_tatuador = auth.uid())
+	3 Formulario
+	Dueño y Tatuadora
+	rol y activo no se muestran, el Dueño los administra. id_usuario_creador, id_tatuador e id_usuario_registra los asigna el sistema
+	4 Consulta
+	Dueño: todo. Tatuadora: solo sus registros
+	telefono y correo enmascarados en listados y completos solo en la ficha. monto_cotizado y observaciones solo en registros propios
+	5 Carga de planilla
+	Dueño y Tatuadora (esta última, lo suyo)
+	Los montos solo aparecen en la vista previa de quien carga
+	6 Descarga
+	Dueño: reporte completo. Tatuadora: solo lo suyo
+	monto_cotizado, monto, fecha_pago y observaciones de otros usuarios. Aviso visible antes de descargar
+	Variables sensibles: nombre, apellido, telefono y correo (clientes), sexo, monto_cotizado, observaciones, monto y fecha_pago, además del correo de usuarios.
+Modelo entidad-relación
+
+
+Diseño conceptual y lógico del Modelo Estrella (OLAP), estructurado en tablas de hechos aditivas (monto_cotizado, monto) y tablas de dimensiones descriptivas (clientes, tatuajes, citas, usuarios, motivos) para respaldar la analítica de negocio.
+
+
+Figura 1. Modelo entidad-relación con notación de pata de gallo en Draw.SQL
+  
+
+Modelo base de datos (SupaBase)
+Implementación física en PostgreSQL Cloud (Supabase), blindada con candados de integridad (CHECK, NOT NULL), restricción física de agenda para evitar traslapes (CONSTRAINT  unique_fecha_bloque UNIQUE) y políticas RLS para privacidad de datos por rol.
+
+
+Enlace: 
+postgresql://docente_lector.qsevywiiemqgrpmkgrtj:IntegradorTransversal2026@aws-0-us-east-2.pooler.supabase.com:5432/postgres
+
+
+
+
+
+
+
+
+Figura 2. Modelo base de datos en SupaBase
+.
+  
+
+Plantilla entrada 
+Permite cargar a la aplicación las cotizaciones, citas y abonos históricos que Juan Pablo hoy lleva por WhatsApp. Cada fila es una cotización, con su cita y su abono. Tiene 25 columnas de entrada y 3 del sistema, y valida el dato antes de que llegue a la aplicación (Capa 1) con listas desplegables, rangos, formatos y los mismos mensajes de error de las pantallas. La columna revision marca cada fila como OK o REVISAR (con la columna y el mensaje), y solo se importan las filas OK. El Dueño puede cargar todas las filas y la Tatuadora solo las que tienen su nombre. La hoja Trazabilidad vincula cada columna con su variable, su tabla y campo en Supabase, su regla y su rol. 
+
+
+Enlace:Planilla_de_Entrada_Juampa_Tattoo_v2.xlsx
+Plantilla salida
+Es el reporte mensual que se descarga desde la aplicación (Pantalla 6). La hoja Datos tiene una fila por cotización, con 20 columnas que vienen de la base. La hoja Resumen calcula con fórmulas los indicadores del período, como total cotizado, pagos recibidos, cuentas por cobrar, tasa de reserva y tasa de reactivación, y los muestra en un gráfico. No lleva validaciones propias, porque sus datos ya pasaron por las tres capas (planilla, Streamlit y Supabase). Contiene variables sensibles (nombre, apellido y montos), por lo que solo el Dueño puede descargarla. Las hojas Origen_columnas y Origen_indicadores indican de qué tabla y campo sale cada columna y cada indicador. 
+
+
+Enlace: Planilla_de_Salida_Reporte_Mensual_Juampa_Tattoo_v2.xlsx

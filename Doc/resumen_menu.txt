@@ -1,0 +1,174 @@
+﻿
+##### frontend\streamlit\main.py #####
+import streamlit as st
+from theme import load_theme
+from components.sidebar import render_sidebar, render_navbar
+from utils.session import init_session
+from pages.acceso import render as render_acceso
+from pages.inicio import render as render_inicio
+from pages.cotizacion import render as render_cotizacion
+from pages.consultas import render as render_consultas
+from pages.planilla import render as render_planilla
+from pages.reportes import render as render_reportes
+
+
+def main():
+    st.set_page_config(page_title="Juampa Tattoo", page_icon="🖋️", layout="wide")
+    init_session()
+    load_theme()
+
+    if not st.session_state.get("access_token"):
+        render_acceso()
+        return
+
+    render_sidebar()
+    render_navbar()
+
+    page = st.session_state.get("page", "inicio")
+
+    if page == "inicio":
+        render_inicio()
+    elif page == "cotizacion":
+        render_cotizacion()
+    elif page == "consultas":
+        render_consultas()
+    elif page == "planilla":
+        render_planilla()
+    elif page == "reportes":
+        render_reportes()
+    else:
+        render_inicio()
+
+
+if __name__ == "__main__":
+    main()
+
+##### frontend\streamlit\components\sidebar.py #####
+import streamlit as st
+from utils.session import is_dueno, is_tatuador, logout
+
+
+def render_sidebar():
+    with st.sidebar:
+        st.markdown(
+            """
+            <div class="sidebar-logo">
+                <div class="sidebar-logo-icon">JT</div>
+                <div class="sidebar-logo-text">Juampa Tattoo</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+        if st.session_state.get("access_token") and st.session_state.user:
+            st.markdown(
+                f"""
+                <div class="sidebar-user">
+                    <div class="sidebar-user-role">{st.session_state.user.get('rol', '').upper()}</div>
+                    <div class="sidebar-user-name">Usuario Activo</div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+        st.markdown('<div class="sidebar-nav">', unsafe_allow_html=True)
+
+        items = [
+            ("📊", "Inicio", "inicio"),
+            ("📝", "Formulario", "formulario"),
+            ("📅", "Consultas y Seguimiento", "consultas"),  
+        ]
+
+        if is_dueno():
+            items += [
+                ("📥", "Carga de Planilla", "planilla"),
+                ("📊", "Descargar Reporte", "reportes"),
+            ]
+
+        for icon, label, page_key in items:
+            is_active = st.session_state.get("page") == page_key
+            btn_class = "sidebar-nav-item active" if is_active else "sidebar-nav-item"
+            if st.button(f"{icon}  {label}", key=***
+                st.session_state.page = page_key
+                st.rerun()
+
+        st.markdown('</div>', unsafe_allow_html=True)
+
+        if st.session_state.get("access_token"):
+            if st.button("Cerrar sesión", key=***
+                logout()
+
+
+def render_navbar():
+    rol_display = ""
+    if st.session_state.user:
+        rol_display = st.session_state.user.get("rol", "").upper()
+
+    st.markdown(
+        f"""
+        <div class="navbar">
+            <div class="navbar-brand">
+                <div class="navbar-brand-icon">JT</div>
+                <div class="navbar-brand-text">Juampa Tattoo</div>
+            </div>
+            <div class="navbar-user">{rol_display}</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+##### backend\app\api\v1\endpoints\auth.py #####
+import traceback
+from fastapi import APIRouter, Depends, HTTPException, status, Form
+from app.core.database import get_db
+from app.auth.jwt import create_token
+
+
+router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+@router.post("/login")
+def login(
+    correo: str = Form(...),
+    password: ***
+    db=Depends(get_db)
+):
+    print(f"Correo recibido: {correo}")
+    try:
+        with db.cursor() as cur:
+            cur.execute("SELECT id_usuario, rol, activo FROM usuarios WHERE correo = %s", (correo,))
+            usuario = cur.fetchone()
+
+        print(f"Tipo de usuario: {type(usuario)}")
+        print(f"Resultado del SELECT: {usuario}")
+
+        if not usuario:
+            raise HTTPException(
+                status_code=401,
+                detail="Credenciales inválidas"
+         
+            )
+        id_usuario = usuario["id_usuario"]
+        rol = usuario["rol"]
+        activo = usuario["activo"]
+
+        if not activo:
+            raise HTTPException(
+                status_code=401,
+                detail="Usuario inactivo"
+            )
+
+        token = ***
+            str(id_usuario),
+            rol
+        )
+
+        return {
+            "access_token": token,
+            "token_type": "bearer",
+            "rol": rol
+        }
+
+    except Exception:
+        print(traceback.format_exc())
+        raise

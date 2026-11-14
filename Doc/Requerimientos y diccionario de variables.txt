@@ -1,0 +1,670 @@
+﻿1. Requerimientos funcionales finales
+
+
+1.1 Actor: Socio comunitario (Juan Pablo, Dueño y Tatuador)
+
+
+N°
+	Requerimiento funcional
+	Ejemplo aplicado
+	RF1
+	El socio debe registrar los datos obligatorios del cliente: nombre, apellido, teléfono/WhatsApp y correo electrónico.
+	Juan Pérez, +56912345678, juan.perez@gmail.com
+	RF2
+	El socio puede registrar datos complementarios del cliente (sexo, edad, ciudad, Instagram y medio de contacto) para segmentar y medir tendencias.
+	Hombre, 25 años, Coquimbo - La Serena, @juan.perez, Instagram
+	RF3
+	El socio debe registrar los datos del tatuaje para cotizar: estilo, categoría, zona del cuerpo y tamaño.
+	Anime, Ilustración japonesa, Antebrazo, Mediano (5-15cm)
+	RF4
+	El socio debe registrar el monto cotizado y cada pago recibido como un movimiento independiente. El sistema no confunde monto cotizado con dinero recibido.
+	Cotizado $80.000; pago de abono $20.000
+	RF5
+	El socio puede crear una cotización sin reservar horario. Para agendar debe asociar una cita a una cotización (que ya trae cliente y tatuaje) y a un bloque disponible. La cita solo se confirma con un abono válido de al menos $20.000. Cada abono de $20.000 cubre un solo reagendamiento.
+	Cotización en "Abono pendiente"; al recibir $20.000 se asigna el 2026-10-25 en bloque 16:00
+	RF6
+	El socio debe revisar y confirmar manualmente el envío de cada recordatorio generado. Desde un recordatorio de reactivación puede cerrar la cotización registrando el motivo de cierre. Abrir el enlace de WhatsApp no equivale a confirmar el envío.
+	Presionar "Reactivar WA", confirmar envío y registrar motivo "Sin respuesta a confirmación"
+	RF7
+	El socio puede actualizar los datos del cliente. Los cambios no alteran el historial de pagos, citas ni cotizaciones pasadas.
+	Actualizar el correo sin modificar el registro financiero anterior
+	RF8
+	Los datos opcionales del cliente no impiden crear una cotización ni registrar una cita; se completan después.
+	Guardar cotización con "ciudad" e "instagram" en blanco
+	RF9
+	El socio debe consultar el dashboard, la agenda y la disponibilidad de bloques horarios.
+	Ocupación semanal en el calendario y métricas de caja
+	RF10
+	El socio puede cambiar el estado de una cotización entre los estados permitidos (Solo cotizando, Abono pendiente, Abonado/confirmado, Cancelado, Finalizado). El sistema valida que la transición sea coherente (ver tabla 1.4).
+	De "Solo cotizando" a "Abono pendiente" tras la consulta inicial
+	RF11
+	El socio puede registrar observaciones del tatuaje y el resultado de la encuesta de satisfacción (puntaje y comentario).
+	Observación: "Piel sensible en costillas"; encuesta 5/5
+	RF12
+	El socio puede cancelar una cita por imprevistos y debe registrar el motivo obligatorio. Cancelar una cita no cancela automáticamente la cotización.
+	Motivo "Cliente no asistió" o "Imprevisto del tatuador"
+	RF13
+	Un socio con rol dueno puede hacer funciones de dueño y de tatuador desde una misma cuenta; no se requieren dos cuentas.
+	Juan Pablo ve métricas globales y administra sus propias citas
+	RF14
+	El socio debe cobrar un nuevo abono de $20.000 para reagendar cuando el abono anterior ya cubrió un reagendamiento.
+	Si el cliente no asistió a la sesión reagendada, se exigen $20.000 adicionales
+	
+
+1.2 Actor: Sistema (lógica de negocio, validación y persistencia)
+
+
+N°
+	Requerimiento funcional
+	Ejemplo aplicado
+	RF15
+	El sistema valida campos obligatorios, formato del teléfono (solo números, "+" inicial opcional, 8 a 15 dígitos), formato del correo (@) y duplicidad del teléfono antes de guardar.
+	Error: "Teléfono inválido. Ingresa solo números, ej: +56912345678"
+	RF16
+	El sistema calcula el total de pagos válidos y el saldo pendiente: saldo_pendiente = monto_cotizado - total_pagos_validos. Los pagos anulados o rechazados no reducen el saldo.
+	Cotizado $100.000 - abono $20.000 = saldo $80.000
+	RF17
+	El sistema exige un abono mínimo de $20.000 para confirmar una cita y registra cada pago por separado. Solo si el cliente no se presenta a la sesión ya reagendada se exige un nuevo abono mínimo de $20.000.
+	Rechaza confirmar una cita con abono de $10.000
+	RF18
+	El sistema impide que un mismo tatuador tenga dos citas activas en el mismo bloque y fecha.
+ (lunes a domingo, bloques fijos 10:00, 13:00, 16:00 y 18:00 hrs).
+	Se permiten citas simultáneas siempre que pertenezcan a tatuadores distintos.
+	RF19
+	El sistema permite guardar una cotización sin cita asociada: no se crea registro en cita y la agenda no se bloquea.
+	Guardar un prospecto sin asignar día
+	RF20
+	El sistema identifica y lista las cotizaciones que requieren seguimiento (estado Solo cotizando o Abono pendiente con más de 3 días sin abono).
+	Lista filtrada en el módulo de cotizaciones
+	RF21
+	El sistema genera un dashboard con total cotizado, pagos recibidos, cuentas por cobrar, tasa de reserva, tasa de reactivación e importes recibidos por estilo.
+	Tarjetas KPI: total cotizado, abonos, saldo por cobrar
+	RF22
+	El sistema conserva el historial de clientes, cotizaciones, pagos, citas, reagendamientos y recordatorios. Editar datos actuales no borra operaciones históricas.
+	Consulta de atenciones pasadas desde la ficha del cliente
+	RF23
+	El sistema aplica permisos diferenciados con políticas RLS en Supabase: el dueño administra todo; el tatuador registra sus propios clientes, cotizaciones y citas y carga planillas, solo consulta y modifica los registros donde id_tatuador = auth.uid(), y no puede descargar reportes.” 
+	Política aplicada directamente en PostgreSQL
+	RF24
+	El sistema puede enviar notificaciones por correo al socio y al cliente al agendar o modificar citas (opcional).
+	Correo de confirmación de reserva
+	RF25
+	El sistema limita los reagendamientos de una cotización a la cantidad de abonos pagados y muestra el aviso: "Este abono ya cubrió un reagendamiento. Se requiere un nuevo abono de $20.000".
+	Alerta en Streamlit al intentar un segundo cambio de fecha sin abono adicional
+	
+
+
+
+1.3 Actor: WhatsApp (actor invisible)
+
+
+N°
+	Requerimiento funcional
+	Ejemplo aplicado
+	RF26
+	El sistema genera un enlace dinámico de WhatsApp con mensaje pre-redactado, dirigido al número del cliente, para reactivar cotizaciones en estado Solo cotizando o Abono pendiente.
+	https://wa.me/56912345678?text=Hola%20Juan...
+	RF27
+	WhatsApp se usa para el recordatorio del día previo a la cita (con un único reenvío) y para el seguimiento posterior a la sesión.
+	Mensaje enviado el día antes para confirmar asistencia
+	RF28
+	WhatsApp sirve de canal para enviar el enlace a la encuesta de satisfacción.
+	Link del formulario de evaluación post-tatuaje
+	
+
+
+
+1.4 Transiciones permitidas de estado_caja (propuesta para RF10)
+
+
+Desde
+	Hacia (permitido)
+	Solo cotizando
+	Abono pendiente, Cancelado
+	Abono pendiente
+	Abonado/confirmado, Cancelado
+	Abonado/confirmado
+	Finalizado, Cancelado
+	Finalizado
+	(ninguna, estado final)
+	Cancelado
+	(ninguna; solo el Dueño puede reabrir, creando una nueva cotización)
+	
+
+
+
+
+
+
+
+1.5 Requerimientos no funcionales
+
+
+N°
+	Requerimiento no funcional
+	RNF1
+	Seguridad en el manejo de datos sensibles (contacto, montos) con autenticación y RLS, evitando accesos no autorizados.
+	RNF2
+	Integridad y consistencia de los datos: sin duplicidades ni pérdidas, con restricciones NOT NULL, CHECK, UNIQUE y llaves foráneas en la base.
+	RNF3
+	Facilidad de uso en la operación diaria, con interfaz clara en modo oscuro, accesible desde móvil y computador.
+	RNF4
+	Tiempos de respuesta adecuados en agenda, cotizaciones e indicadores.
+	RNF5
+	Escalabilidad para incorporar funciones y mayor volumen de clientes y citas.
+	RNF6
+	Respaldo automático de la información.
+	RNF7
+	Portabilidad: exportación de datos a Excel/Google Sheets.
+	RNF8
+	Compatibilidad con herramientas de visualización (por ejemplo, Looker Studio).
+	
+
+
+
+2. Diccionario de variables final 
+
+
+El Diccionario de Variables Final consolidado de tu proyecto (estructurado bajo el formato oficial de la cátedra) organiza todas las columnas de tu base de datos en 8 entidades:
+
+
+1. Entidad: usuarios (Autenticación y Roles RLS)
+
+
+Variable
+	Tipo de Dato
+	Clasificación
+	Fuente / Origen
+	Regla de Validación
+	Sensibilidad
+	Rol con Acceso
+	id_usuario
+	UUID
+	Clave (PK)
+	Supabase Auth
+	Único, generado automáticamente por el sistema.
+	Interna
+	Dueño, Tatuadora
+	nombre
+	Texto
+	Dimensión
+	Ingreso manual app
+	Obligatorio, 1 a 50 caracteres.
+	Interna
+	Dueño, Tatuadora
+	correo
+	Texto
+	Dimensión
+	Supabase Auth
+	Obligatorio, formato de correo válido (@), único.
+	Sensible
+	Dueño, Tatuadora
+	rol
+	Categórico
+	Dimensión
+	Ingreso manual app
+	Obligatorio, valores permitidos: 'dueno' o 'tatuador'.
+	Interna
+	Solo Dueño
+	activo
+	Booleano
+	Dimensión
+	Sistema
+	TRUE por defecto; solo el Dueño puede desactivar la cuenta.
+	Interna
+	Solo Dueño
+	
+
+2. Entidad: clientes (Ficha del Cliente y Segmentación)
+
+
+Variable
+	Tipo de Dato
+	Clasificación
+	Fuente / Origen
+	Regla de Validación
+	Sensibilidad
+	Rol con Acceso
+	id_cliente
+	UUID
+	Clave (PK)
+	Sistema
+	Único, DEFAULT gen_random_uuid().
+	Interna
+	Dueño, Tatuadora
+	nombre
+	Texto
+	Dimensión
+	Ingreso manual app
+	Obligatorio, 1 a 50 caracteres, permite tildes.
+	Sensible
+	Dueño, Tatuadora
+	apellido
+	Texto
+	Dimensión
+	Ingreso manual app
+	Obligatorio, 1 a 50 caracteres, permite tildes.
+	Sensible
+	Dueño, Tatuadora
+	telefono
+	Texto
+	Dimensión
+	Ingreso manual app
+	Obligatorio, 8 a 15 dígitos, prefijo +569 opcional, único (guardado sin espacios).
+	Sensible
+	Dueño, Tatuadora (enmascarado en listados)
+	correo
+	Texto
+	Dimensión
+	Ingreso manual app
+	Obligatorio, formato usuario@dominio.ext válido.
+	Sensible
+	Dueño, Tatuadora (enmascarado en listados)
+	instagram
+	Texto
+	Dimensión
+	Ingreso manual app
+	Opcional, sin espacios; @ opcional.
+	Interna
+	Dueño, Tatuadora
+	sexo
+	Categórico
+	Dimensión
+	Selección lista
+	Opcional, valores: 'Mujer', 'Hombre', 'No Especifica'.
+	Sensible
+	Dueño, Tatuadora
+	edad
+	Número
+	Dimensión
+	Ingreso manual app
+	Opcional, número entero entre 14 y 100 años.
+	Interna
+	Dueño, Tatuadora
+	ciudad
+	Texto
+	Dimensión
+	Selección lista
+	Opcional, valores: 'Coquimbo', 'La Serena', 'Santiago', 'Otra Ciudad'.
+	Interna
+	Dueño, Tatuadora
+	medio_contacto
+	Categórico
+	Dimensión
+	Selección lista
+	Opcional, valores: 'Instagram', 'WhatsApp', 'Recomendación'.
+	Interna
+	Dueño, Tatuadora
+	id_usuario_creador
+	UUID
+	Clave (FK)
+	Sistema
+	Usuario logueado al crear la ficha; define acceso por RLS.
+	Interna
+	Solo Dueño
+	
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+3. Entidad: tatuajes (Especificación Técnica del Diseño)
+
+
+Variable
+	Tipo de Dato
+	Clasificación
+	Fuente / Origen
+	Regla de Validación
+	Sensibilidad
+	Rol con Acceso
+	id_tatuaje
+	UUID
+	Clave (PK)
+	Sistema
+	Único, generado automáticamente por el sistema.
+	Interna
+	Dueño, Tatuadora
+	estilo
+	Categórico
+	Dimensión
+	Selección lista
+	Obligatorio, lista cerrada: 'Anime', 'Tradicional', 'Fineline', 'Blackwork', 'Realismo'.
+	Interna
+	Dueño, Tatuadora
+	categoria
+	Categórico
+	Dimensión
+	Selección lista
+	Opcional, categoría o sub-estilo técnico según el diseño.
+	Interna
+	Dueño, Tatuadora
+	zona_cuerpo
+	Categórico
+	Dimensión
+	Selección lista
+	Obligatorio, lista cerrada: 'Brazo', 'Antebrazo', 'Pierna', 'Espalda', 'Pecho', 'Costillas'.
+	Interna
+	Dueño, Tatuadora
+	tamano
+	Categórico
+	Dimensión
+	Selección lista
+	Obligatorio, lista cerrada: 'Pequeño (<5cm)', 'Mediano (5-15cm)', 'Grande (>15cm)'.
+	Interna
+	Dueño, Tatuadora
+	
+
+
+
+4. Entidad: motivos (Catálogo de Cancelaciones y Reprogramaciones)
+
+
+Variable
+	Tipo de Dato
+	Clasificación
+	Fuente / Origen
+	Regla de Validación
+	Sensibilidad
+	Rol con Acceso
+	id_motivo
+	Número
+	Clave (PK)
+	Sistema
+	Único, entero autonumérico.
+	Interna
+	Dueño, Tatuadora
+	descripcion
+	Categórico
+	Dimensión
+	Selección lista
+	Obligatorio, valores: 'Cliente no asistió', 'Reprogramación por cliente', 'Imprevisto del tatuador', 'Sin respuesta a confirmación', 'Abono retenido por reagendamiento excedido'.
+	Interna
+	Dueño, Tatuadora
+	
+
+
+
+5. Entidad: cotizaciones (Registro Comercial y Presupuesto - Tabla de Hechos)
+
+
+Variable
+	Tipo de Dato
+	Clasificación
+	Fuente / Origen
+	Regla de Validación
+	Sensibilidad
+	Rol con Acceso
+	id_cotizacion
+	UUID
+	Clave (PK)
+	Sistema
+	Único, identificador clave de la cotización.
+	Interna
+	Dueño, Tatuadora
+	id_cliente
+	UUID
+	Clave (FK)
+	Formulario app
+	Obligatorio, debe existir en la tabla clientes.
+	Interna
+	Dueño, Tatuadora
+	id_tatuaje
+	UUID
+	Clave (FK)
+	Formulario app
+	Obligatorio, especificación técnica asociada.
+	Interna
+	Dueño, Tatuadora
+	id_tatuador
+	UUID
+	Clave (FK)
+	Sistema / App
+	Obligatorio, usuario responsable que atiende la cotización.
+	Interna
+	Dueño, Tatuadora
+	monto_cotizado
+	Entero (CLP)
+	Hecho Aditivo
+	Ingreso manual app
+	Obligatorio, número entero en pesos chilenos mayor a $0.
+	Sensible
+	Dueño, Tatuadora
+	estado_caja
+	Categórico
+	Dim. Degenerada
+	Selección lista
+	Obligatorio, valores: 'Solo cotizando', 'Abono pendiente', 'Abonado/confirmado', 'Cancelado', 'Finalizado'.
+	Interna
+	Dueño, Tatuadora
+	observaciones
+	Texto
+	Atributo
+	Ingreso manual app
+	Opcional, notas técnicas del diseño o del procedimiento.
+	Sensible
+	Dueño, Tatuadora
+	resultado_encuesta
+	Entero
+	Atributo
+	Manual / WhatsApp
+	Opcional, nivel de satisfacción (1 a 5) post-sesión.
+	Interna
+	Dueño, Tatuadora
+	created_at
+	Fecha y hora
+	Dimensión
+	Sistema
+	Marca de tiempo automática de creación del registro (TIMESTAMP WITH TIME ZONE).
+	Interna
+	Dueño, Tatuadora
+	
+
+
+
+6. Entidad: citas (Reserva de Bloques Horarios y Reagendamientos)
+
+
+Variable
+	Tipo de Dato
+	Clasificación
+	Fuente / Origen
+	Regla de Validación
+	Sensibilidad
+	Rol con Acceso
+	id_cita
+	UUID
+	Clave (PK)
+	Sistema
+	Único, identificador clave de la cita agendada.
+	Interna
+	Dueño, Tatuadora
+	id_cotizacion
+	UUID
+	Clave (FK)
+	Formulario app
+	Obligatorio, debe existir en la tabla cotizaciones.
+	Interna
+	Dueño, Tatuadora
+	fecha_cita
+	Fecha
+	Dimensión
+	Calendario app
+	Obligatorio al agendar, formato estándar YYYY-MM-DD (lunes a domingo).
+	Interna
+	Dueño, Tatuadora
+	hora_bloque
+	Hora
+	Dimensión
+	Selección lista
+	Obligatorio, bloques fijos del estudio: 10:00, 13:00, 16:00 o 18:00 hrs.
+	Interna
+	Dueño, Tatuadora
+	estado_cita
+	Categórico
+	Dimensión
+	Selección lista
+	Obligatorio, valores: 'Agendada', 'Reagendada', 'Cancelada', 'Atendida'.
+	Interna
+	Dueño, Tatuadora
+	id_motivo
+	Número
+	Clave (FK)
+	Formulario app
+	Opcional, obligatorio si la cita pasa a 'Cancelada' o 'Reagendada'.
+	Interna
+	Dueño, Tatuadora
+	
+
+
+
+7. Entidad: pagos (Movimientos Independientes de Dinero - Tabla de Hechos)
+
+
+Variable
+	Tipo de Dato
+	Clasificación
+	Fuente / Origen
+	Regla de Validación
+	Sensibilidad
+	Rol con Acceso
+	id_pago
+	UUID
+	Clave (PK)
+	Sistema
+	Único, identificador del movimiento de caja.
+	Interna
+	Dueño, Tatuadora
+	id_cotizacion
+	UUID
+	Clave (FK)
+	Formulario app
+	Obligatorio, cotización asociada al pago.
+	Interna
+	Dueño, Tatuadora
+	monto
+	Entero (CLP)
+	Hecho Aditivo
+	Ingreso manual app
+	Obligatorio, mayor a $0; abono mínimo de $20.000 CLP para agendar/confirmar cita.
+	Sensible
+	Dueño, Tatuadora
+	tipo_pago
+	Categórico
+	Dimensión
+	Selección lista
+	Obligatorio, valores: 'Abono', 'Saldo', 'Nuevo Abono'.
+	Interna
+	Dueño, Tatuadora
+	fecha_pago
+	Fecha y hora
+	Dimensión
+	Sistema
+	Marca de tiempo de registro del pago.
+	Sensible
+	Dueño, Tatuadora
+	id_usuario_registra
+	UUID
+	Clave (FK)
+	Sistema
+	Usuario logueado que recibe y procesa el dinero.
+	Interna
+	Dueño, Tatuadora
+	
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+8. Entidad: reactivaciones (Embudo Comercial y Seguimiento)
+
+
+Variable
+	Tipo de Dato
+	Clasificación
+	Fuente / Origen
+	Regla de Validación
+	Sensibilidad
+	Rol con Acceso
+	id_reactivacion
+	UUID
+	Clave (PK)
+	Sistema
+	Único, identificador del mensaje de seguimiento.
+	Interna
+	Dueño, Tatuadora
+	id_cotizacion
+	UUID
+	Clave (FK)
+	Sistema / App
+	Obligatorio, cotización estancada (más de 3 días sin abono).
+	Interna
+	Dueño, Tatuadora
+	tipo_mensaje
+	Categórico
+	Dimensión
+	Selección lista
+	Obligatorio, valores: 'Reactivacion Cotizacion', 'Recordatorio Dia Previo', 'Encuesta Satisfaccion'.
+	Interna
+	Dueño, Tatuadora
+	fecha_generacion
+	Fecha y hora
+	Dimensión
+	Sistema
+	Marca de tiempo automática de generación del enlace dinámico.
+	Interna
+	Dueño, Tatuadora
+	fecha_confirmado_envio
+	Fecha y hora
+	Dimensión
+	Sistema
+	Marca de tiempo de la confirmación manual de envío.
+	Interna
+	Dueño, Tatuadora
+	id_usuario_confirma
+	UUID
+	Clave (FK)
+	Sistema
+	Usuario logueado que confirma el envío en la app.
+	Interna
+	Dueño, Tatuadora
+	id_motivo_cierre
+	Número
+	Clave (FK)
+	Formulario app
+	Opcional, motivo si la cotización se cancela desde el aviso.
+	Interna
+	Dueño, Tatuadora
+	postgresql://postgres.qsevywiiemqgrpmkgrtj:[YOUR-PASSWORD]@aws-0-us-east-2.pooler.supabase.com:5432/postgres

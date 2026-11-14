@@ -1,0 +1,81 @@
+from types import SimpleNamespace
+from app.core.database import get_db_connection
+
+
+def obtener_clientes(db, user):
+    """Devuelve clientes según el rol del usuario."""
+    rol = user.get("rol")
+    id_usuario = user.get("id_usuario")
+    with db.cursor() as cur:
+        if rol == "dueno":
+            cur.execute(
+                """
+                SELECT id_cliente, nombre, apellido, telefono, correo,
+                       instagram, sexo, edad, ciudad, medio_contacto,
+                       id_usuario_creador, created_at
+                FROM public.clientes
+                ORDER BY created_at DESC
+                """
+            )
+        else:
+            cur.execute(
+                """
+                SELECT id_cliente, nombre, apellido, telefono, correo,
+                       instagram, sexo, edad, ciudad, medio_contacto,
+                       id_usuario_creador, created_at
+                FROM public.clientes
+                WHERE id_usuario_creador = %s
+                ORDER BY created_at DESC
+                """,
+                (id_usuario,),
+            )
+        return cur.fetchall()
+
+
+def crear_cliente(db, datos, id_usuario):
+    with db.cursor() as cur:
+        cur.execute(
+            """
+            INSERT INTO public.clientes
+                (nombre, apellido, telefono, correo, instagram,
+                 sexo, edad, ciudad, medio_contacto, id_usuario_creador)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            RETURNING id_cliente
+            """,
+            (
+                datos.nombre, datos.apellido, datos.telefono, datos.correo,
+                datos.instagram, datos.sexo, datos.edad, datos.ciudad,
+                datos.medio_contacto, id_usuario,
+            ),
+        )
+        row = cur.fetchone()
+        db.commit()
+        return {"id_cliente": row["id_cliente"]}
+
+
+def actualizar_cliente(db, id_cliente, datos, id_usuario):
+    with db.cursor() as cur:
+        cur.execute(
+            """
+            UPDATE public.clientes
+            SET nombre = COALESCE(%s, nombre),
+                apellido = COALESCE(%s, apellido),
+                telefono = COALESCE(%s, telefono),
+                correo = COALESCE(%s, correo),
+                instagram = COALESCE(%s, instagram),
+                sexo = COALESCE(%s, sexo),
+                edad = COALESCE(%s, edad),
+                ciudad = COALESCE(%s, ciudad),
+                medio_contacto = COALESCE(%s, medio_contacto)
+            WHERE id_cliente = %s
+            RETURNING id_cliente
+            """,
+            (
+                datos.nombre, datos.apellido, datos.telefono, datos.correo,
+                datos.instagram, datos.sexo, datos.edad, datos.ciudad,
+                datos.medio_contacto, id_cliente,
+            ),
+        )
+        row = cur.fetchone()
+        db.commit()
+        return {"id_cliente": row["id_cliente"]}

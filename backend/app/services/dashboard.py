@@ -1,0 +1,116 @@
+from app.core.database import get_db_connection
+
+
+def obtener_kpis(db, current_user):
+    with db.cursor() as cur:
+        cur.execute("SELECT * FROM public.vw_dashboard_kpis")
+        kpis = dict(cur.fetchone())
+        cur.execute(
+            "SELECT COUNT(*) AS reagendamientos FROM public.citas WHERE estado_cita = 'Reagendada'"
+        )
+        kpis["reagendamientos"] = cur.fetchone()["reagendamientos"]
+        return kpis
+
+
+def obtener_embudo(db, current_user):
+    with db.cursor() as cur:
+        cur.execute(
+            "SELECT estado_caja, COUNT(*) AS cantidad "
+            "FROM public.cotizaciones GROUP BY estado_caja "
+            "ORDER BY cantidad DESC, estado_caja"
+        )
+        return cur.fetchall()
+
+
+def obtener_proximas_sesiones(db, current_user):
+    filtro, params = _filtro_tatuador(current_user)
+    with db.cursor() as cur:
+        cur.execute(
+            """
+            SELECT ci.id_cita, ci.id_cotizacion, ci.fecha_cita, ci.hora_bloque,
+                   ci.estado_cita, c.monto_cotizado, c.estado_caja,
+                   cli.nombre AS cliente_nombre, cli.apellido AS cliente_apellido,
+                   u.nombre AS responsable_nombre
+            FROM public.citas ci
+            JOIN public.cotizaciones c ON ci.id_cotizacion = c.id_cotizacion
+            JOIN public.clientes cli ON c.id_cliente = cli.id_cliente
+            LEFT JOIN public.usuarios u ON ci.id_tatuador = u.id_usuario
+            WHERE ci.fecha_cita >= CURRENT_DATE
+              AND ci.estado_cita = 'Agendada'
+              """ + filtro + """
+            ORDER BY ci.fecha_cita, ci.hora_bloque
+            """,
+            params,
+        )
+        return cur.fetchall()
+
+
+def obtener_seguimientos(db, current_user):
+    filtro, params = _filtro_tatuador(current_user)
+
+    with db.cursor() as cur:
+        cur.execute(
+            """
+            SELECT c.id_cotizacion, cli.nombre AS cliente_nombre,
+                   cli.apellido AS cliente_apellido, cli.telefono,
+                   c.monto_cotizado, c.estado_caja, c.created_at,
+                   (CURRENT_DATE - c.created_at::date) AS dias_sin_abono
+            FROM public.cotizaciones c
+            JOIN public.clientes cli ON c.id_cliente = cli.id_cliente
+            WHERE c.estado_caja IN ('Solo cotizando', 'Abono pendiente')
+              AND (CURRENT_DATE - c.created_at::date) > 3
+              """ + filtro + """
+            ORDER BY dias_sin_abono DESC
+            """,
+            params,
+        )
+        cotizaciones_sin_abono = cur.fetchall()
+
+        cur.execute(
+            """
+            SELECT r.id_reactivacion, r.id_cotizacion, r.tipo_mensaje,
+                   r.fecha_generacion, r.fecha_confirmado_envio,
+                   c.monto_cotizado, c.estado_caja,
+                   cli.nombre AS cliente_nombre, cli.apellido AS cliente_apellido
+            FROM public.reactivaciones r
+            JOIN public.cotizaciones c ON r.id_cotizacion = c.id_cotizacion
+            JOIN public.clientes cli ON c.id_cliente = cli.id_cliente
+            WHERE r.tipo_mensaje = 'Recordatorio Dia Previo'
+              AND r.fecha_confirmado_envio IS NULL
+              AND r.fecha_generacion::date = CURRENT_DATE + 1
+              """ + filtro + """
+            ORDER BY r.fecha_generacion
+            """,
+            params,
+        )
+        recordatorios_manana = cur.fetchall()
+
+        cur.execute(
+            """
+            SELECT r.id_reactivacion, r.id_cotizacion, r.tipo_mensaje,
+                   r.fecha_generacion, r.fecha_confirmado_envio,
+                   c.monto_cotizado, c.estado_caja,
+                   cli.nombre AS cliente_nombre, cli.apellido AS cliente_apellido
+            FROM public.reactivaciones r
+            JOIN public.cotizaciones c ON r.id_cotizacion = c.id_cotizacion
+            JOIN public.clientes cli ON c.id_cliente = cli.id_cliente
+            WHERE r.tipo_mensaje = 'Encuesta Satisfaccion'
+              AND r.fecha_confirmado_envio IS NULL
+              """ + filtro + """
+            ORDER BY r.fecha_generacion
+            """,
+            params,
+        )
+        encuestas_pendientes = cur.fetchall()
+
+    return {
+        "cotizaciones_sin_abono": cotizaciones_sin_abono,
+        "recordatorios_manana": recordatorios_manana,
+        "encuestas_pendientes": encuestas_pendientes,
+    }
+
+
+def _filtro_tatuador(current_user):
+    if current_user.get("rol") == "dueno":
+        return "", ()
+    return " AND c.id_tatuador = %s", (current_user.get("id_usuario"),)
