@@ -11,10 +11,7 @@ from app.services import dashboard as dash
 
 
 COLOR_TEXTO = "#ffffff"
-COLOR_SUAVE = "#9aa0a6"
 COLOR_PISTA = "rgba(255,255,255,0.08)"
-COLOR_COTIZADO = "#e50914"
-COLOR_RECIBIDO = "#d9d9d9"
 
 
 def _titulo(texto):
@@ -65,32 +62,6 @@ def _fila_resumen(etiqueta, cantidad):
         f'<span>{html.escape(etiqueta)}</span>'
         f'<span style="font-weight:700;">{cantidad}</span></div>'
     )
-
-
-def _barras_por_estilo(filas):
-    if not filas:
-        return '<p style="color:#9aa0a6;">Aún no hay cotizaciones registradas.</p>'
-    maximo = max(f["total_cotizado"] for f in filas) or 1
-    partes = [
-        f'<div style="display:flex;gap:18px;margin-bottom:14px;color:{COLOR_SUAVE};font-size:.85rem;">'
-        f'<span><span style="color:{COLOR_COTIZADO};">▰</span> Cotizado</span>'
-        f'<span><span style="color:{COLOR_RECIBIDO};">▰</span> Recibido</span></div>'
-    ]
-    for f in filas:
-        w1 = f["total_cotizado"] / maximo * 100
-        w2 = f["total_pagado"] / maximo * 100
-        partes.append(
-            f'<div style="margin-bottom:16px;">'
-            f'<div style="display:flex;justify-content:space-between;color:{COLOR_TEXTO};font-size:.9rem;">'
-            f'<span>{html.escape(f["estilo"])}</span>'
-            f'<span>{clp(f["total_cotizado"])} / {clp(f["total_pagado"])}</span></div>'
-            f'<div style="background:{COLOR_PISTA};height:8px;border-radius:4px;margin-top:6px;">'
-            f'<div style="width:{w1:.1f}%;height:8px;border-radius:4px;background:{COLOR_COTIZADO};"></div></div>'
-            f'<div style="background:{COLOR_PISTA};height:8px;border-radius:4px;margin-top:4px;">'
-            f'<div style="width:{w2:.1f}%;height:8px;border-radius:4px;background:{COLOR_RECIBIDO};"></div></div>'
-            f'</div>'
-        )
-    return "".join(partes)
 
 
 # --------------------------------------------------------------- vista dueño
