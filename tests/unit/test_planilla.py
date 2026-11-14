@@ -15,7 +15,7 @@ def test_cargar_planilla_archivo_invalido_retorna_error():
 
 def test_cargar_planilla_filas_sin_campos_obligatorios(mock_db):
     conn, cur = mock_db
-    cur.fetchone.return_value = None
+    cur.fetchone.side_effect = [None, {"id_cliente": "cliente-1"}]
 
     fila_valida = MagicMock()
     fila_valida.get.side_effect = lambda k, d=None: {
