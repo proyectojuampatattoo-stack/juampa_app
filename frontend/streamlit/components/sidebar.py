@@ -1,7 +1,7 @@
 import base64
 import streamlit as st
 from pathlib import Path
-from utils.session import is_dueno, is_tatuador, logout
+from utils.session import logout
 from utils.navigation import reset_module_view
 
 

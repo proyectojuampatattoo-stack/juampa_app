@@ -1,7 +1,6 @@
 import streamlit as st
 import urllib.parse
 from utils.db import get_db
-from utils.session import is_dueno, is_tatuador
 from components.kpi_cards import panel_title, alert, pagina_header, kpi_card, estado_badge
 from theme import load_theme
 from app.services import dashboard as dash_svc

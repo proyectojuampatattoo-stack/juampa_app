@@ -1,13 +1,10 @@
 import streamlit as st
-from types import SimpleNamespace
 from datetime import date, timedelta, datetime as _dt
 from collections import defaultdict
 from utils.db import get_db
-from utils.session import is_dueno, is_tatuador
-from components.kpi_cards import panel_title, alert, pagina_header
+from components.kpi_cards import alert
 from theme import load_theme
 from app.services import citas as citas_svc
-from utils.formato import fecha_larga
 
 
 BLOQUES = ["10:00", "13:00", "16:00", "18:00"]

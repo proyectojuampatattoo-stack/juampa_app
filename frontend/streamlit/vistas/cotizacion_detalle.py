@@ -1,12 +1,8 @@
 import streamlit as st
-from types import SimpleNamespace
-from datetime import date
 from utils.db import get_db
-from utils.session import is_dueno, is_tatuador, logout
-from components.kpi_cards import panel_title, alert, estado_badge, metrica_card, pagina_header
+from components.kpi_cards import alert, estado_badge, metrica_card, pagina_header
 from theme import load_theme
-from app.services import pagos as pagos_svc
-from utils.formato import clp, fecha_larga, hora_corta
+from utils.formato import clp
 
 
 def _obtener_detalle_cotizacion(db, id_cotizacion):

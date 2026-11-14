@@ -1,6 +1,5 @@
 import streamlit as st
 from utils.db import get_db
-from utils.session import is_dueno, is_tatuador
 from components.kpi_cards import panel_title, alert, pagina_header
 from theme import load_theme
 from app.services import planilla as planilla_svc

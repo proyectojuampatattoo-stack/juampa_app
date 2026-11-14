@@ -1,7 +1,6 @@
 import streamlit as st
 from types import SimpleNamespace
 from utils.db import get_db
-from utils.session import is_dueno, is_tatuador
 from components.kpi_cards import panel_title, alert, pagina_header, kpi_card, estado_badge
 from theme import load_theme
 from app.services import citas as citas_svc
@@ -61,8 +60,6 @@ def render():
             cots = []
 
         if cots:
-            from components.tables import render_tabla_estilizada
-
             # --- Filtros de búsqueda ---
             col_filtro1, col_filtro2 = st.columns([3, 1])
             with col_filtro1:

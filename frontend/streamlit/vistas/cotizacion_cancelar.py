@@ -1,7 +1,5 @@
 import streamlit as st
-from types import SimpleNamespace
 from utils.db import get_db
-from utils.session import logout
 from components.kpi_cards import alert, pagina_header
 from theme import load_theme
 from utils.formato import clp

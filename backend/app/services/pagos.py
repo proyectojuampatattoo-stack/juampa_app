@@ -1,4 +1,3 @@
-from types import SimpleNamespace
 from app.core.database import get_db_connection
 
 

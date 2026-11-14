@@ -1,15 +1,12 @@
 import streamlit as st
 from types import SimpleNamespace
 from utils.db import get_db
-from utils.session import is_dueno, is_tatuador
 from components.kpi_cards import panel_title, alert, pagina_header, kpi_card, estado_badge
 from theme import load_theme
 from app.services import clientes as clientes_svc
 from app.services import cotizaciones as cotizaciones_svc
 from app.services import citas as citas_svc
-from app.services import pagos as pagos_svc
 from utils.formato import clp
-from datetime import date
 
 
 def render():
