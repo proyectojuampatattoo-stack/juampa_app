@@ -2,6 +2,7 @@ import streamlit as st
 from datetime import date, timedelta, datetime as _dt
 from collections import defaultdict
 from utils.db import get_db
+from utils.agenda import filtrar_citas_activas
 from components.kpi_cards import alert
 from theme import load_theme
 from app.services import citas as citas_svc
@@ -31,6 +32,25 @@ def _norm_hora(valor):
 
 def _norm_tatuador(valor):
     return str(valor) if valor is not None else None
+
+
+def _mapas_ocupacion(citas):
+    citas_activas = filtrar_citas_activas(citas)
+    citas_por_tatuador = {}
+    citas_por_bloque = defaultdict(list)
+
+    for cita in citas_activas:
+        try:
+            fecha = _norm_fecha(cita["fecha_cita"])
+            bloque = _norm_hora(cita.get("hora_bloque"))
+            id_tatuador = _norm_tatuador(cita.get("id_tatuador"))
+        except Exception:
+            continue
+
+        citas_por_tatuador[(fecha.isoformat(), bloque, id_tatuador)] = cita
+        citas_por_bloque[(fecha.isoformat(), bloque)].append(cita)
+
+    return citas_por_tatuador, citas_por_bloque
 
 
 def _tarjeta_cita(cita, bloque):
@@ -161,19 +181,7 @@ def render():
         id_tat_filtro = _norm_tatuador(user.get("id_usuario"))
 
     # --- Indexar citas ---
-    citas_por_tatuador = {}
-    citas_por_bloque = defaultdict(list)
-
-    for c in citas:
-        try:
-            f = _norm_fecha(c["fecha_cita"])
-            hb = _norm_hora(c.get("hora_bloque"))
-            id_tat = _norm_tatuador(c.get("id_tatuador"))
-        except Exception:
-            continue
-
-        citas_por_tatuador[(f.isoformat(), hb, id_tat)] = c
-        citas_por_bloque[(f.isoformat(), hb)].append(c)
+    citas_por_tatuador, citas_por_bloque = _mapas_ocupacion(citas)
 
     # --- Grid del calendario (1 semana) ---
     inicio_semana = lunes

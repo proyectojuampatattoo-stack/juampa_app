@@ -1,8 +1,38 @@
+import hashlib
+
 import streamlit as st
-from utils.db import get_db
-from components.kpi_cards import panel_title, alert, pagina_header
+
+from components.kpi_cards import alert, pagina_header, panel_title
 from theme import load_theme
-from app.services import planilla as planilla_svc
+from app.services import importacion_planilla as importacion_svc
+
+
+def _mostrar_resumen(resultado):
+    metricas = st.columns(5)
+    metricas[0].metric("Filas", resultado["total"])
+    metricas[1].metric("Listas", resultado["listos"])
+    metricas[2].metric("Importadas", resultado["importadas"])
+    metricas[3].metric("Ya importadas", resultado["ya_importadas"])
+    metricas[4].metric("Con error", resultado["errores"])
+
+    etiquetas = {
+        "lista": "Lista para importar",
+        "importada": "Importada",
+        "ya_importada": "Ya importada",
+        "omitida": "Omitida por permisos",
+        "error": "Requiere revisión",
+    }
+    filas = [
+        {
+            "Fila": fila["fila"],
+            "ID de fila": fila["id_fila"],
+            "Estado": etiquetas.get(fila["estado"], fila["estado"]),
+            "Detalle": fila["detalle"],
+        }
+        for fila in resultado["filas"]
+    ]
+    if filas:
+        st.dataframe(filas, width="stretch", hide_index=True)
 
 
 def render():
@@ -14,14 +44,20 @@ def render():
         return
 
     id_usuario = user.get("id_usuario")
-
     pagina_header("Carga de Planilla")
+    aviso_importacion = st.session_state.pop("importacion_planilla_aviso", None)
+    if aviso_importacion:
+        if aviso_importacion["tipo"] == "error":
+            alert(aviso_importacion["mensaje"], "warning")
+        else:
+            st.success(aviso_importacion["mensaje"])
 
     st.markdown('<div class="panel">', unsafe_allow_html=True)
-    panel_title("Importar Datos desde Excel")
+    panel_title("Importar datos desde Excel")
     st.markdown(
-        '<p style="color:#a1a1aa; font-size:0.875rem; margin-bottom:1rem;">Solo archivo .xlsx con los encabezados originales. Las filas válidas se insertan; las con error se descartan.</p>',
-        unsafe_allow_html=True,
+        "El proceso valida clientes, tatuajes, cotizaciones, pagos y citas. "
+        "Primero prepara el archivo, revisa la vista previa y confirma la importación. "
+        "No se guardará ninguna fila hasta que pulses el botón de importación.",
     )
 
     archivo = st.file_uploader(
@@ -29,40 +65,117 @@ def render():
         type=["xlsx"],
         key=f"planilla_file_{st.session_state.get('planilla_file_reset', 0)}",
     )
+
     if archivo:
+        contenido = archivo.getvalue()
+        huella_archivo = hashlib.sha256(contenido).hexdigest()
         st.info(f"Archivo seleccionado: {archivo.name} ({archivo.size} bytes)")
 
-    if st.button("Cargar Solo Filas Válidas", type="primary", width='stretch', disabled=not archivo, key="planilla_cargar"):
-        if archivo:
+        if st.button(
+            "Preparar archivo y generar vista previa",
+            type="primary",
+            width="stretch",
+            key="planilla_preparar",
+        ):
+            st.session_state.pop("importacion_planilla_preview", None)
             try:
-                contenido = archivo.getvalue()
-                with get_db() as db:
-                    res = planilla_svc.cargar_planilla(contenido, id_usuario)
-                st.success(
-                    f"Se guardaron {res.get('guardadas', 0)} de {res.get('total', 0)} filas. "
-                    f"({res.get('reutilizadas', 0)} cliente(s) reutilizado(s) por teléfono existente)"
+                preparado = importacion_svc.preparar_planilla(contenido)
+                if preparado["ids_invalidos"]:
+                    alert(
+                        f"Se encontraron {preparado['ids_invalidos']} ID(s) de fila inválido(s). "
+                        "Corrige esas celdas y vuelve a subir el archivo.",
+                        "error",
+                    )
+                elif preparado["requiere_reupload"]:
+                    st.download_button(
+                        "Descargar planilla preparada",
+                        data=preparado["contenido_preparado"],
+                        file_name=f"{archivo.name.rsplit('.', 1)[0]}_preparada.xlsx",
+                        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        width="stretch",
+                        key="planilla_descargar_preparada",
+                    )
+                    st.warning(
+                        f"Se agregaron {preparado['ids_agregados']} ID(s) estables. "
+                        "Descarga el archivo, ábrelo y guárdalo en Excel o Google Sheets "
+                        "para recalcular la columna revision; luego vuelve a subirlo."
+                    )
+                else:
+                    resultado = importacion_svc.previsualizar_planilla(
+                        preparado["contenido_preparado"], id_usuario
+                    )
+                    st.session_state["importacion_planilla_preview"] = {
+                        "huella": huella_archivo,
+                        "id_usuario": str(id_usuario),
+                        "resultado": resultado,
+                    }
+            except Exception as exc:
+                alert(str(exc), "error")
+
+        vista_previa = st.session_state.get("importacion_planilla_preview")
+        if vista_previa:
+            if (
+                vista_previa["huella"] != huella_archivo
+                or vista_previa["id_usuario"] != str(id_usuario)
+            ):
+                st.warning(
+                    "El archivo o usuario cambió. Genera una nueva vista previa antes de importar."
                 )
-                if res.get("errores", 0) > 0:
-                    alert(f"{res['errores']} filas con error no se cargaron.", "warning")
-                    if res.get("detalle_errores"):
-                        for err in res["detalle_errores"]:
-                            st.caption(err)
-            except Exception as e:
-                alert(str(e), "error")
-    st.markdown('</div>', unsafe_allow_html=True)
+            else:
+                resultado = vista_previa["resultado"]
+                st.divider()
+                panel_title("Vista previa de importación")
+                _mostrar_resumen(resultado)
+
+                if resultado["errores"] or resultado["omitidas"]:
+                    st.caption(
+                        "Solo se importarán las filas listas. Las filas con error u omitidas "
+                        "permanecerán sin cambios en la base de datos."
+                    )
+
+                puede_importar = resultado["listos"] > 0
+                if st.button(
+                    f"Importar {resultado['listos']} fila(s) lista(s)",
+                    type="primary",
+                    width="stretch",
+                    disabled=not puede_importar,
+                    key="planilla_confirmar_importacion",
+                ):
+                    try:
+                        importado = importacion_svc.importar_planilla(contenido, id_usuario)
+                        st.session_state["importacion_planilla_preview"] = {
+                            "huella": huella_archivo,
+                            "id_usuario": str(id_usuario),
+                            "resultado": importado,
+                        }
+                        if importado["errores"]:
+                            st.session_state["importacion_planilla_aviso"] = {
+                                "tipo": "error",
+                                "mensaje": (
+                                    f"Se importaron {importado['importadas']} fila(s); "
+                                    f"{importado['errores']} no pudieron importarse. "
+                                    "Revisa el detalle de la vista previa."
+                                ),
+                            }
+                        elif importado["importadas"]:
+                            st.session_state["importacion_planilla_aviso"] = {
+                                "tipo": "success",
+                                "mensaje": (
+                                    f"Se importaron {importado['importadas']} fila(s) correctamente."
+                                ),
+                            }
+                        st.rerun()
+                    except Exception as exc:
+                        alert(str(exc), "error")
+
+    st.markdown("</div>", unsafe_allow_html=True)
 
     st.divider()
-
     st.markdown('<div class="panel">', unsafe_allow_html=True)
-    panel_title("Vista Previa de Columnas")
+    panel_title("Datos que se conservarán")
     st.markdown(
-        '<p style="color:#a1a1aa; font-size:0.875rem; margin-bottom:1rem;">Las columnas del sistema (id_*, created_at, fecha_pago, fecha_generacion) van bloqueadas y no se validan.</p>',
-        unsafe_allow_html=True,
+        "Cada fila representa una cotización y su sesión. Se conservan los datos "
+        "del cliente, el diseño, el estado, el abono, la cita y, si corresponde, "
+        "la cita anterior y la reprogramada."
     )
-    st.code(
-        "nombre, apellido, telefono, correo, instagram, sexo, edad, ciudad, medio_contacto, "
-        "estilo, categoria, zona_cuerpo, tamano, monto_cotizado, estado_caja, observaciones, "
-        "resultado_encuesta, fecha_cita, hora_bloque, tipo_pago, monto",
-        language="text",
-    )
-    st.markdown('</div>', unsafe_allow_html=True)
+    st.markdown("</div>", unsafe_allow_html=True)

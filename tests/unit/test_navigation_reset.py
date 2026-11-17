@@ -55,7 +55,12 @@ import utils.navigation as navigation
         ),
         (
             "planilla",
-            {"planilla_file": "archivo.xlsx", "planilla_file_reset": 0},
+            {
+                "planilla_file": "archivo.xlsx",
+                "planilla_file_reset": 0,
+                "importacion_planilla_preview": {"resultado": "anterior"},
+                "importacion_planilla_aviso": {"mensaje": "anterior"},
+            },
             {"planilla_file_reset": 1},
         ),
         (

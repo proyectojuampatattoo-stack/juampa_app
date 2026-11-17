@@ -20,14 +20,16 @@
 - **tatuajes**: estilo, zona_cuerpo, tamano lista cerrada
 - **motivos**: descripcion lista cerrada (5 valores)
 - **cotizaciones**: monto_cotizado > 0, estado_caja 5 estados, observaciones ≤ 500 chars, resultado_encuesta 1-5 o NULL
-- **citas**: hora_bloque IN (10:00,13:00,16:00,18:00), ISODOW 1-7 (lunes-domingo), estado_cita 4 estados, id_motivo requerido si Cancelada/Reagendada
+- **citas**: hora_bloque IN (10:00,13:00,16:00,18:00), ISODOW 1-7 (lunes-domingo), estado_cita 4 estados, id_motivo requerido si Cancelada/Reagendada; `id_cotizacion` mantiene relación uno-a-muchos, sin UNIQUE
 - **pagos**: monto > 0, tipo_pago IN (Abono,Saldo,Nuevo Abono), Abono/Nuevo Abono ≥ $20.000
 
 ## 3. Índices
 
-- `idx_citas_agenda_unica_activa`: UNIQUE parcial (fecha_cita, hora_bloque, id_tatuador) WHERE estado_cita IN ('Agendada','Reagendada')
+- `citas_pkey`: clave primaria de las citas
+- `idx_citas_agenda_unica_activa`: única regla de integridad de agenda; UNIQUE parcial (fecha_cita, hora_bloque, id_tatuador) WHERE estado_cita IN ('Agendada','Reagendada')
+- `idx_citas_fecha_bloque`: índice no único de rendimiento (fecha_cita, hora_bloque)
+- `idx_citas_fecha` y `idx_citas_tatuador`: índices no únicos para filtros por fecha y por tatuador/RLS
 - `idx_cotizaciones_estado_caja`, `idx_cotizaciones_tatuador`, `idx_cotizaciones_cliente`
-- `idx_citas_fecha`, `idx_citas_tatuador`
 - `idx_pagos_cotizacion`, `idx_pagos_fecha`
 - `idx_reactivaciones_cotizacion`
 - `idx_clientes_telefono`, `idx_usuarios_rol`

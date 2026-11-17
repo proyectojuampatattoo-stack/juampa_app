@@ -140,6 +140,20 @@ CREATE TABLE public.reactivaciones (
   CONSTRAINT reactivaciones_id_motivo_cierre_fkey FOREIGN KEY (id_motivo_cierre) REFERENCES public.motivos(id_motivo)
 );
 
+-- Registro de filas importadas para impedir duplicados al volver a cargar una planilla.
+CREATE TABLE public.importacion_filas (
+  id_fila uuid NOT NULL,
+  huella_contenido character(64) NOT NULL CHECK (huella_contenido ~ '^[0-9a-f]{64}$'),
+  id_cotizacion uuid NOT NULL UNIQUE,
+  id_usuario_importa uuid NOT NULL,
+  created_at timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT importacion_filas_pkey PRIMARY KEY (id_fila),
+  CONSTRAINT importacion_filas_id_cotizacion_fkey
+    FOREIGN KEY (id_cotizacion) REFERENCES public.cotizaciones(id_cotizacion),
+  CONSTRAINT importacion_filas_id_usuario_importa_fkey
+    FOREIGN KEY (id_usuario_importa) REFERENCES public.usuarios(id_usuario)
+);
+
 -- ============================================================================
 -- 2. ÍNDICES
 -- ============================================================================
@@ -150,7 +164,12 @@ CREATE UNIQUE INDEX idx_citas_agenda_unica_activa
   ON public.citas (fecha_cita, hora_bloque, id_tatuador)
   WHERE estado_cita IN ('Agendada', 'Reagendada');
 
--- Índices para búsquedas frecuentes
+-- Índice de rendimiento para consultas de agenda ordenadas por fecha y bloque.
+-- No impone unicidad; esa regla corresponde al índice parcial anterior.
+CREATE INDEX IF NOT EXISTS idx_citas_fecha_bloque
+  ON public.citas (fecha_cita, hora_bloque);
+
+-- Índices para consultas por fecha, seguridad por tatuador y otras búsquedas.
 CREATE INDEX idx_cotizaciones_estado_caja ON public.cotizaciones(estado_caja);
 CREATE INDEX idx_cotizaciones_tatuador ON public.cotizaciones(id_tatuador);
 CREATE INDEX idx_cotizaciones_cliente ON public.cotizaciones(id_cliente);
@@ -303,6 +322,7 @@ ALTER TABLE public.cotizaciones ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.citas ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.pagos ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.reactivaciones ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.importacion_filas ENABLE ROW LEVEL SECURITY;
 
 -- Políticas para usuarios
 CREATE POLICY pol_usuarios_dueno_todo ON public.usuarios
@@ -416,6 +436,20 @@ CREATE POLICY pol_reactivaciones_tatuador_propio ON public.reactivaciones
         AND c.id_tatuador = auth.uid()
     )
   );
+
+CREATE POLICY pol_importacion_filas_dueno_todo ON public.importacion_filas
+  FOR ALL TO authenticated
+  USING (
+    EXISTS (SELECT 1 FROM public.usuarios u2 WHERE u2.id_usuario = auth.uid() AND u2.rol = 'dueno')
+  )
+  WITH CHECK (
+    EXISTS (SELECT 1 FROM public.usuarios u2 WHERE u2.id_usuario = auth.uid() AND u2.rol = 'dueno')
+  );
+
+CREATE POLICY pol_importacion_filas_tatuador_propio ON public.importacion_filas
+  FOR ALL TO authenticated
+  USING (id_usuario_importa = auth.uid())
+  WITH CHECK (id_usuario_importa = auth.uid());
 
 -- ============================================================================
 -- 6. VISTAS PARA REPORTES

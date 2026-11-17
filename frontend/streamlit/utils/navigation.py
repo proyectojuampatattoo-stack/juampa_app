@@ -49,7 +49,11 @@ _MODULE_TEMPORARY_KEYS = {
         "ficha_nueva_enc",
     ),
     "seguimiento": ("cerrar_motivo_select",),
-    "planilla": ("planilla_file",),
+    "planilla": (
+        "planilla_file",
+        "importacion_planilla_preview",
+        "importacion_planilla_aviso",
+    ),
     "reportes": ("rep_inicio", "rep_fin"),
 }
 

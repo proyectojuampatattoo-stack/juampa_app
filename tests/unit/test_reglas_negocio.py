@@ -126,10 +126,11 @@ def bloque_disponible(citas_existentes, nueva_fecha, nuevo_bloque, nuevo_tatuado
     return True
 
 
-def test_agenda_unica_por_tatuador():
+@pytest.mark.parametrize("estado_activo", ["Agendada", "Reagendada"])
+def test_agenda_unica_por_tatuador(estado_activo):
     citas = [
         {"id_cita": "c1", "fecha_cita": "2025-01-15", "hora_bloque": "10:00:00",
-         "id_tatuador": "tat-1", "estado_cita": "Agendada"},
+         "id_tatuador": "tat-1", "estado_cita": estado_activo},
     ]
 
     # Mismo tatuador, misma fecha y bloque -> NO disponible
@@ -144,9 +145,15 @@ def test_agenda_unica_por_tatuador():
     # Mismo tatuador, mismo fecha, distinto bloque -> disponible
     assert bloque_disponible(citas, "2025-01-15", "13:00:00", "tat-1") is True
 
-    # Cita Cancelada no bloquea
-    citas_cancelada = [dict(citas[0], estado_cita="Cancelada")]
-    assert bloque_disponible(citas_cancelada, "2025-01-15", "10:00:00", "tat-1") is True
+
+@pytest.mark.parametrize("estado_no_activo", ["Cancelada", "Atendida"])
+def test_citas_no_activas_permiten_reutilizar_bloque(estado_no_activo):
+    citas = [
+        {"id_cita": "c1", "fecha_cita": "2025-01-15", "hora_bloque": "10:00:00",
+         "id_tatuador": "tat-1", "estado_cita": estado_no_activo},
+    ]
+
+    assert bloque_disponible(citas, "2025-01-15", "10:00:00", "tat-1") is True
 
 
 # --- Reglas de validación de campos clientes ---

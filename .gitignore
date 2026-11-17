@@ -1,3 +1,11 @@
 .env
+.env.*
+backend/.env
+backend/.env.*
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+.streamlit/secrets.toml
+secrets.toml
 .venv/
 __pycache__

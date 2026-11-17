@@ -1,6 +1,16 @@
+import math
+import numbers
 import pandas as pd
 import io
 from app.core.database import get_db_connection
+
+
+def _normalizar_valor_opcional(valor):
+    if valor is None:
+        return None
+    if isinstance(valor, numbers.Real) and math.isnan(float(valor)):
+        return None
+    return valor
 
 
 def cargar_planilla(contenido, id_usuario):
@@ -24,12 +34,21 @@ def cargar_planilla(contenido, id_usuario):
     try:
         with conn.cursor() as cur:
             for idx, fila in df.iterrows():
+                cur.execute("SAVEPOINT cargar_planilla_fila")
                 try:
                     # Validar campos obligatorios básicos
-                    nombre = fila.get("nombre")
-                    apellido = fila.get("apellido")
-                    telefono = fila.get("telefono")
-                    correo = fila.get("correo")
+                    nombre = _normalizar_valor_opcional(fila.get("nombre"))
+                    apellido = _normalizar_valor_opcional(fila.get("apellido"))
+                    telefono = _normalizar_valor_opcional(fila.get("telefono"))
+                    correo = _normalizar_valor_opcional(fila.get("correo"))
+
+                    if telefono is not None:
+                        if isinstance(telefono, numbers.Integral):
+                            telefono = str(int(telefono))
+                        elif isinstance(telefono, numbers.Real) and float(telefono).is_integer():
+                            telefono = str(int(telefono))
+                        else:
+                            telefono = str(telefono).strip()
 
                     if not nombre or not apellido or not telefono or not correo:
                         errores += 1
@@ -50,6 +69,16 @@ def cargar_planilla(contenido, id_usuario):
                             f"Fila {idx + 2}: Cliente reutilizado por teléfono existente"
                         )
                     else:
+                        instagram = _normalizar_valor_opcional(fila.get("instagram"))
+                        sexo = _normalizar_valor_opcional(fila.get("sexo"))
+                        edad = _normalizar_valor_opcional(fila.get("edad"))
+                        ciudad = _normalizar_valor_opcional(fila.get("ciudad"))
+                        medio_contacto = _normalizar_valor_opcional(
+                            fila.get("medio_contacto")
+                        )
+                        if isinstance(edad, numbers.Real) and float(edad).is_integer():
+                            edad = int(edad)
+
                         cur.execute(
                             """
                             INSERT INTO public.clientes
@@ -60,16 +89,18 @@ def cargar_planilla(contenido, id_usuario):
                             """,
                             (
                                 nombre, apellido, telefono, correo,
-                                fila.get("instagram"), fila.get("sexo"),
-                                fila.get("edad"), fila.get("ciudad"),
-                                fila.get("medio_contacto"), id_usuario,
+                                instagram, sexo, edad, ciudad, medio_contacto,
+                                id_usuario,
                             ),
                         )
                         id_cliente = cur.fetchone()["id_cliente"]
                         guardadas += 1
                 except Exception as e:
+                    cur.execute("ROLLBACK TO SAVEPOINT cargar_planilla_fila")
                     errores += 1
                     detalle_errores.append(f"Fila {idx + 2}: {str(e)}")
+                finally:
+                    cur.execute("RELEASE SAVEPOINT cargar_planilla_fila")
             conn.commit()
     except Exception as e:
         conn.rollback()

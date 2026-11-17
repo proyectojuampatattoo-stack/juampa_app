@@ -1,7 +1,8 @@
 import streamlit as st
 from types import SimpleNamespace
-from datetime import date
+from datetime import date, datetime as _dt
 from utils.db import get_db
+from utils.agenda import filtrar_citas_activas
 from components.kpi_cards import panel_title, alert, pagina_header
 from theme import load_theme
 from app.services import citas as citas_svc
@@ -13,8 +14,39 @@ BLOQUES = ["10:00", "13:00", "16:00", "18:00"]
 DIAS_SEMANA = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]
 
 
+def _mapa_ocupacion_citas(citas):
+    citas_activas = filtrar_citas_activas(citas)
+    citas_index = {}
+
+    for cita in citas_activas:
+        try:
+            fecha = cita["fecha_cita"]
+            if isinstance(fecha, str):
+                fecha = date.fromisoformat(fecha)
+            elif isinstance(fecha, _dt):
+                fecha = fecha.date()
+            elif not isinstance(fecha, date):
+                fecha = date.fromisoformat(str(fecha)[:10])
+        except Exception:
+            continue
+
+        hora = cita.get("hora_bloque")
+        if isinstance(hora, _dt):
+            hora = hora.strftime("%H:%M")
+        elif hasattr(hora, "strftime"):
+            hora = hora.strftime("%H:%M")
+        else:
+            hora = str(hora)[:5]
+
+        id_tatuador = cita.get("id_tatuador")
+        id_tatuador = str(id_tatuador) if id_tatuador is not None else None
+        citas_index[(fecha.isoformat(), hora, id_tatuador)] = cita
+
+    return citas_index
+
+
 def render_agenda_grid(citas, id_tatuador_filtro=None):
-    from datetime import timedelta as _td, datetime as _dt
+    from datetime import timedelta as _td
     hoy = date.today()
     lunes = hoy - _td(days=hoy.weekday())
 
@@ -31,34 +63,7 @@ def render_agenda_grid(citas, id_tatuador_filtro=None):
             "id_tatuador": str(c.get("id_tatuador", "")),
         })
 
-    citas_index = {}
-    for c in (citas or []):
-        try:
-            f = c["fecha_cita"]
-            if isinstance(f, str):
-                f = date.fromisoformat(f)
-            elif isinstance(f, _dt):
-                f = f.date()
-            elif not isinstance(f, date):
-                f = date.fromisoformat(str(f)[:10])
-        except Exception:
-            continue
-
-        # Normalizar hora_bloque a string "HH:MM"
-        hb = c.get("hora_bloque")
-        if isinstance(hb, _dt):
-            hb_str = hb.strftime("%H:%M")
-        elif hasattr(hb, "strftime"):
-            hb_str = hb.strftime("%H:%M")
-        else:
-            hb_str = str(hb)[:5]
-
-        # Normalizar id_tatuador a string
-        id_tat = c.get("id_tatuador")
-        id_tat_str = str(id_tat) if id_tat is not None else None
-
-        key = (f.isoformat(), hb_str, id_tat_str)
-        citas_index[key] = c
+    citas_index = _mapa_ocupacion_citas(citas)
 
     # --- DEBUG: fechas de celdas y comparación ---
     celdas_debug = []
