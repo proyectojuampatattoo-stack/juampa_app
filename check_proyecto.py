@@ -7,15 +7,11 @@ Uso (desde la raíz de juampa_app, con el .venv activado):
 """
 import ast
 import importlib.util
-import json
 import os
-import re
-import urllib.request
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent
 IGNORAR = {".venv", "__pycache__", ".git", "node_modules"}
-API_URL = os.getenv("API_URL", "http://localhost:8000")
 STREAMLIT_URL = "http://localhost:8501"
 
 resumen = {"ok": 0, "falta": 0, "aviso": 0}
@@ -52,17 +48,40 @@ def archivos_py():
 def revisar_archivos():
     titulo("1. Archivos del frontend")
     esperados = [
-        "main.py", "theme.py", "sidebar.py", "kpi_cards.py",
-        "session.py", "api_client.py",
-        "acceso.py", "inicio.py", "cotizacion.py",
-        "consultas.py", "planilla.py", "reportes.py",
+        "main.py",
+        "theme/__init__.py",
+        "components/sidebar.py",
+        "components/kpi_cards.py",
+        "components/tables.py",
+        "utils/session.py",
+        "utils/db.py",
+        "utils/auth.py",
+        "utils/navigation.py",
+        "vistas/acceso.py",
+        "vistas/inicio.py",
+        "vistas/cotizacion.py",
+        "vistas/agenda.py",
+        "vistas/clientes.py",
+        "vistas/seguimiento.py",
+        "vistas/planilla.py",
+        "vistas/reportes.py",
     ]
-    nombres = {r.name: r for r in archivos_py()}
-    for nombre in esperados:
-        if nombre in nombres:
-            ok(f"{nombre}  ->  {nombres[nombre].relative_to(RAIZ)}")
+    frontend_dir = RAIZ / "frontend" / "streamlit"
+    existentes = {
+        str(r.relative_to(frontend_dir)).replace("\\", "/"): r
+        for r in frontend_dir.rglob("*.py")
+    }
+    for ruta_rel in esperados:
+        if ruta_rel in existentes:
+            ok(f"{ruta_rel}  ->  {existentes[ruta_rel].relative_to(RAIZ)}")
         else:
-            falta(f"{nombre} (aún no existe)")
+            falta(f"{ruta_rel}  (aún no existe)")
+
+    # No deben existir estos archivos (se eliminaron por estar cubiertos por otras vistas)
+    prohibidos = ["vistas/consultas.py", "vistas/cotizacion_detalle.py", "vistas/cotizacion_cancelar.py"]
+    for ruta_rel in prohibidos:
+        if ruta_rel in existentes:
+            aviso(f"{ruta_rel}  (ya no debería existir; elimínalo)")
 
 
 # --------------------------------------------------------------------------
@@ -101,9 +120,8 @@ def revisar_sintaxis():
 def revisar_paquetes():
     titulo("3. Paquetes de Python")
     paquetes = {
-        "streamlit": "streamlit", "fastapi": "fastapi", "uvicorn": "uvicorn",
-        "requests": "requests", "pandas": "pandas", "openpyxl": "openpyxl",
-        "dotenv": "python-dotenv",
+        "streamlit": "streamlit", "requests": "requests", "pandas": "pandas",
+        "openpyxl": "openpyxl", "dotenv": "python-dotenv",
     }
     for modulo, pip_name in paquetes.items():
         if importlib.util.find_spec(modulo):
@@ -242,42 +260,6 @@ def revisar_bd(env):
     conn.close()
 
 
-# --------------------------------------------------------------------------
-# 6. Backend y frontend en ejecución
-# --------------------------------------------------------------------------
-def get(url):
-    with urllib.request.urlopen(url, timeout=5) as r:
-        return r.status, r.read().decode("utf-8", errors="ignore")
-
-
-def revisar_servicios():
-    titulo("6. Servicios en ejecución")
-    try:
-        status, _ = get(f"{API_URL}/health")
-        ok(f"Backend responde en {API_URL} (health = {status})")
-    except Exception:
-        falta(f"Backend apagado en {API_URL}. Mira el Paso 3 para encenderlo")
-        return
-    try:
-        _, cuerpo = get(f"{API_URL}/openapi.json")
-        rutas = list(json.loads(cuerpo).get("paths", {}))
-        print(f"  Rutas del backend: {len(rutas)}")
-        for clave in ("auth", "dashboard", "cotizacion", "cliente", "cita",
-                      "pago", "seguimiento", "reactivacion", "planilla",
-                      "importacion", "reporte"):
-            if any(clave in r for r in rutas):
-                ok(f"hay rutas de '{clave}'")
-            else:
-                falta(f"no hay rutas de '{clave}' todavía")
-    except Exception:
-        aviso("No pude leer /openapi.json")
-    try:
-        status, _ = get(STREAMLIT_URL)
-        ok(f"Streamlit responde en {STREAMLIT_URL}")
-    except Exception:
-        aviso(f"Streamlit apagado en {STREAMLIT_URL} (es normal si aún no lo enciendes)")
-
-
 if __name__ == "__main__":
     print("DIAGNÓSTICO JUAMPA TATTOO (solo lectura)")
     revisar_archivos()
@@ -285,7 +267,12 @@ if __name__ == "__main__":
     revisar_paquetes()
     env = revisar_env()
     revisar_bd(env)
-    revisar_servicios()
+    try:
+        import urllib.request
+        with urllib.request.urlopen(STREAMLIT_URL, timeout=5) as r:
+            ok(f"Streamlit responde en {STREAMLIT_URL}")
+    except Exception:
+        aviso(f"Streamlit apagado en {STREAMLIT_URL} (es normal si aún no lo enciendes)")
     titulo("RESUMEN")
     print(f"  OK: {resumen['ok']}   FALTA: {resumen['falta']}   AVISO: {resumen['aviso']}")
     print("  Copia las líneas [FALTA] y [AVISO] y pásamelas para el siguiente paso.")

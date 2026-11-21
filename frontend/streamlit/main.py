@@ -5,14 +5,12 @@ from utils.session import init_session
 from vistas.acceso import render as render_acceso
 from vistas.inicio import render as render_inicio
 from vistas.cotizacion import render as render_cotizacion
-from vistas.cotizacion_detalle import render as render_cotizacion_detalle
-from vistas.cotizacion_cancelar import render as render_cotizacion_cancelar
-from vistas.consultas import render as render_consultas
 from vistas.planilla import render as render_planilla
 from vistas.reportes import render as render_reportes
 from vistas.agenda import render as render_agenda
 from vistas.clientes import render as render_clientes
 from vistas.seguimiento import render as render_seguimiento
+from vistas.usuarios import render as render_usuarios
 
 
 def main():
@@ -100,12 +98,6 @@ def main():
         render_inicio()
     elif page == "cotizacion":
         render_cotizacion()
-    elif page == "cotizacion_detalle":
-        render_cotizacion_detalle()
-    elif page == "cotizacion_cancelar":
-        render_cotizacion_cancelar()
-    elif page == "consultas":
-        render_consultas()
     elif page == "planilla":
         render_planilla()
     elif page == "reportes":
@@ -116,6 +108,8 @@ def main():
         render_clientes()
     elif page == "seguimiento":
         render_seguimiento()
+    elif page == "usuarios":
+        render_usuarios()
     else:
         render_inicio()
 

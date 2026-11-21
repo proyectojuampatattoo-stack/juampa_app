@@ -1,23 +1,27 @@
-"""Pruebas de reglas de negocio críticas (equivalentes a triggers/constraints de BD).
+"""Pruebas de reglas de negocio críticas.
 
-Estas pruebas validan la lógica que los triggers de Supabase deberían aplicar,
-sin necesidad de conectar a la base de datos real.
+Importa los validadores reales de backend/app/validators en lugar de
+definir lógica duplicada localmente.
 """
 import pytest
 
+from app.validators.estado_caja import (
+    TRANSICIONES_PERMITIDAS,
+    transicion_valida,
+    validar_transicion_estado_caja,
+)
+from app.validators.pagos import ABONO_MINIMO, abono_valido, validar_abono
+from app.validators.agenda import (
+    bloque_disponible,
+    validar_bloque_disponible,
+    reagendamiento_disponible,
+    validar_reagendamiento_disponible,
+    motivo_requerido,
+    validar_motivo_requerido,
+)
+
+
 # --- Reglas de estado_caja (tabla 1.4 de ARCHITECTURE.md) ---
-
-TRANSICIONES_PERMITIDAS = {
-    "Solo cotizando": {"Abono pendiente", "Cancelado"},
-    "Abono pendiente": {"Abonado/confirmado", "Cancelado"},
-    "Abonado/confirmado": {"Finalizado", "Cancelado"},
-    "Finalizado": set(),
-    "Cancelado": set(),
-}
-
-
-def transicion_valida(origen, destino):
-    return destino in TRANSICIONES_PERMITIDAS.get(origen, set())
 
 
 @pytest.mark.parametrize(
@@ -43,17 +47,16 @@ def test_transicion_estado_caja(origen, destino, esperado):
     assert transicion_valida(origen, destino) == esperado
 
 
+def test_validar_transicion_estado_caja_acepta_valida():
+    validar_transicion_estado_caja("Solo cotizando", "Abono pendiente")
+
+
+def test_validar_transicion_estado_caja_rechaza_invalida():
+    with pytest.raises(ValueError):
+        validar_transicion_estado_caja("Finalizado", "Solo cotizando")
+
+
 # --- Reglas de abono mínimo ---
-
-ABONO_MINIMO = 20000
-
-
-def abono_valido(tipo_pago, monto):
-    if tipo_pago in ("Abono", "Nuevo Abono"):
-        return monto >= ABONO_MINIMO
-    if tipo_pago == "Saldo":
-        return monto > 0
-    return False
 
 
 @pytest.mark.parametrize(
@@ -73,7 +76,17 @@ def test_abono_minimo(tipo_pago, monto, esperado):
     assert abono_valido(tipo_pago, monto) == esperado
 
 
+def test_validar_abono_acepta_valido():
+    validar_abono("Abono", 20000)
+
+
+def test_validar_abono_rechaza_insuficiente():
+    with pytest.raises(ValueError):
+        validar_abono("Abono", 5000)
+
+
 # --- Reglas de cálculo de saldo pendiente ---
+
 
 def calcular_saldo_pendiente(monto_cotizado, pagos):
     return monto_cotizado - sum(p for p in pagos if p is not None)
@@ -88,42 +101,32 @@ def test_calculo_saldo_pendiente():
 
 # --- Reglas de reagendamiento (máximo 1 por abono de $20.000) ---
 
-def reagendamiento_disponible(total_abonos, total_reagendamientos_previos):
-    abonos_enteros = int(total_abonos // ABONO_MINIMO)
-    return total_reagendamientos_previos < abonos_enteros
-
 
 @pytest.mark.parametrize(
     "total_abonos,reagendamientos_previos,esperado",
     [
-        (0, 0, False),      # sin abonos, no hay reagendamiento cubierto
-        (20000, 0, True),   # 1 abono, 0 reagendamientos -> disponible
-        (20000, 1, False),  # 1 abono, 1 reagendamiento previo -> no disponible
-        (40000, 1, True),   # 2 abonos, 1 reagendamiento previo -> disponible (1 queda)
-        (40000, 2, False),  # 2 abonos, 2 reagendamientos previos -> no disponible
-        (60000, 2, True),   # 3 abonos, 2 reagendamientos previos -> disponible
+        (0, 0, False),
+        (20000, 0, True),
+        (20000, 1, False),
+        (40000, 1, True),
+        (40000, 2, False),
+        (60000, 2, True),
     ],
 )
 def test_regla_reagendamiento_por_abono(total_abonos, reagendamientos_previos, esperado):
     assert reagendamiento_disponible(total_abonos, reagendamientos_previos) == esperado
 
 
-# --- Reglas de agenda única por tatuador ---
+def test_validar_reagendamiento_disponible_acepta():
+    validar_reagendamiento_disponible(20000, 0)
 
-def bloque_disponible(citas_existentes, nueva_fecha, nuevo_bloque, nuevo_tatuador, id_cita_excluir=None):
-    for cita in citas_existentes:
-        if cita["id_tatuador"] != nuevo_tatuador:
-            continue
-        if cita["fecha_cita"] != nueva_fecha:
-            continue
-        if cita["hora_bloque"] != nuevo_bloque:
-            continue
-        if cita["estado_cita"] not in ("Agendada", "Reagendada"):
-            continue
-        if id_cita_excluir is not None and cita["id_cita"] == id_cita_excluir:
-            continue
-        return False
-    return True
+
+def test_validar_reagendamiento_disponible_rechaza():
+    with pytest.raises(ValueError):
+        validar_reagendamiento_disponible(20000, 1)
+
+
+# --- Reglas de agenda única por tatuador ---
 
 
 @pytest.mark.parametrize("estado_activo", ["Agendada", "Reagendada"])
@@ -133,17 +136,30 @@ def test_agenda_unica_por_tatuador(estado_activo):
          "id_tatuador": "tat-1", "estado_cita": estado_activo},
     ]
 
-    # Mismo tatuador, misma fecha y bloque -> NO disponible
     assert bloque_disponible(citas, "2025-01-15", "10:00:00", "tat-1") is False
-
-    # Distinto tatuador, misma fecha y bloque -> disponible (simultaneidad permitida)
     assert bloque_disponible(citas, "2025-01-15", "10:00:00", "tat-2") is True
-
-    # Mismo tatuador, distinta fecha -> disponible
     assert bloque_disponible(citas, "2025-01-16", "10:00:00", "tat-1") is True
-
-    # Mismo tatuador, mismo fecha, distinto bloque -> disponible
     assert bloque_disponible(citas, "2025-01-15", "13:00:00", "tat-1") is True
+
+
+def test_bloque_disponible_excluye_cita_actual():
+    citas = [
+        {"id_cita": "c1", "fecha_cita": "2025-01-15", "hora_bloque": "10:00:00",
+         "id_tatuador": "tat-1", "estado_cita": "Agendada"},
+    ]
+    # Excluir la misma cita -> disponible
+    assert bloque_disponible(
+        citas, "2025-01-15", "10:00:00", "tat-1", id_cita_excluir="c1"
+    ) is True
+
+
+def test_validar_bloque_disponible_rechaza_ocupado():
+    citas = [
+        {"id_cita": "c1", "fecha_cita": "2025-01-15", "hora_bloque": "10:00:00",
+         "id_tatuador": "tat-1", "estado_cita": "Agendada"},
+    ]
+    with pytest.raises(ValueError):
+        validar_bloque_disponible(citas, "2025-01-15", "10:00:00", "tat-1")
 
 
 @pytest.mark.parametrize("estado_no_activo", ["Cancelada", "Atendida"])
@@ -152,7 +168,6 @@ def test_citas_no_activas_permiten_reutilizar_bloque(estado_no_activo):
         {"id_cita": "c1", "fecha_cita": "2025-01-15", "hora_bloque": "10:00:00",
          "id_tatuador": "tat-1", "estado_cita": estado_no_activo},
     ]
-
     assert bloque_disponible(citas, "2025-01-15", "10:00:00", "tat-1") is True
 
 
@@ -179,8 +194,8 @@ def edad_valida(edad):
 @pytest.mark.parametrize("telefono,esperado", [
     ("+56912345678", True),
     ("56912345678", True),
-    ("+5691234", False),     # 7 digitos (menos de 8)
-    ("+56912345678901234", False),  # 17 digitos (mas de 15)
+    ("+5691234", False),
+    ("+56912345678901234", False),
     ("abc123", False),
     ("", False),
     (None, False),
@@ -215,14 +230,6 @@ def test_edad_valida(edad, esperado):
 
 # --- Reglas de estado_cita y id_motivo ---
 
-ESTADOS_CITA = {"Agendada", "Reagendada", "Cancelada", "Atendida"}
-
-
-def motivo_requerido(estado_cita, id_motivo):
-    if estado_cita in ("Cancelada", "Reagendada"):
-        return id_motivo is not None
-    return True
-
 
 @pytest.mark.parametrize("estado,id_motivo,esperado", [
     ("Agendada", None, True),
@@ -234,3 +241,12 @@ def motivo_requerido(estado_cita, id_motivo):
 ])
 def test_motivo_requerido_para_cancelada_reagendada(estado, id_motivo, esperado):
     assert motivo_requerido(estado, id_motivo) == esperado
+
+
+def test_validar_motivo_requerido_acepta():
+    validar_motivo_requerido("Agendada", None)
+
+
+def test_validar_motivo_requerido_rechaza():
+    with pytest.raises(ValueError):
+        validar_motivo_requerido("Cancelada", None)

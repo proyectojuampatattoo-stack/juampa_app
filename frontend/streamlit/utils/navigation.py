@@ -81,11 +81,7 @@ _MODULE_ROOT_STATE = {
     },
 }
 
-_PAGE_MODULE = {
-    "cotizacion_detalle": "cotizacion",
-    "cotizacion_cancelar": "cotizacion",
-    "consultas": "agenda",
-}
+_PAGE_MODULE = {}
 
 
 def reset_module_view(target_module):

@@ -5,6 +5,7 @@ import streamlit as st
 from components.kpi_cards import alert, pagina_header, panel_title
 from theme import load_theme
 from app.services import importacion_planilla as importacion_svc
+from utils.session import is_dueno, is_tatuador
 
 
 def _mostrar_resumen(resultado):
@@ -44,7 +45,12 @@ def render():
         return
 
     id_usuario = user.get("id_usuario")
-    pagina_header("Carga de Planilla")
+    if not (is_dueno() or is_tatuador()):
+        alert("Solo el dueño o el tatuador pueden importar planillas.", "error")
+        if st.button("Volver al Inicio", type="secondary", width='stretch'):
+            st.session_state.page = "inicio"
+            st.rerun()
+        return
     aviso_importacion = st.session_state.pop("importacion_planilla_aviso", None)
     if aviso_importacion:
         if aviso_importacion["tipo"] == "error":

@@ -1,4 +1,5 @@
 from app.core.database import get_db_connection
+from app.validators.estado_caja import validar_transicion_estado_caja
 
 
 def crear_cotizacion(db, datos):
@@ -20,6 +21,249 @@ def crear_cotizacion(db, datos):
         row = cur.fetchone()
         db.commit()
         return {"id_cotizacion": row["id_cotizacion"]}
+
+
+def crear_cotizacion_completa(db, cliente, tatuaje, cotizacion):
+    """Crea cliente, tatuaje y cotización en una sola transacción.
+
+    Args:
+        cliente: MagicMock/dict con campos de clientes.
+        tatuaje: MagicMock/dict con campos de tatuajes.
+        cotizacion: MagicMock/dict con campos de cotizaciones.
+
+    Returns:
+        dict con id_cliente, id_tatuaje, id_cotizacion.
+    """
+    with db.cursor() as cur:
+        # Insertar cliente
+        cur.execute(
+            """
+            INSERT INTO public.clientes
+                (nombre, apellido, telefono, correo, instagram,
+                 sexo, edad, ciudad, medio_contacto, id_usuario_creador)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            RETURNING id_cliente
+            """,
+            (
+                cliente.nombre, cliente.apellido, cliente.telefono, cliente.correo,
+                cliente.instagram, cliente.sexo, cliente.edad, cliente.ciudad,
+                cliente.medio_contacto, cotizacion.id_tatuador,
+            ),
+        )
+        id_cliente = cur.fetchone()["id_cliente"]
+
+        # Insertar tatuaje
+        cur.execute(
+            """
+            INSERT INTO public.tatuajes
+                (estilo, categoria, zona_cuerpo, tamano)
+            VALUES (%s, %s, %s, %s)
+            RETURNING id_tatuaje
+            """,
+            (
+                tatuaje.estilo, tatuaje.categoria, tatuaje.zona_cuerpo, tatuaje.tamano,
+            ),
+        )
+        id_tatuaje = cur.fetchone()["id_tatuaje"]
+
+        # Insertar cotización
+        cur.execute(
+            """
+            INSERT INTO public.cotizaciones
+                (id_cliente, id_tatuaje, id_tatuador, monto_cotizado,
+                 estado_caja, observaciones, resultado_encuesta)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+            RETURNING id_cotizacion
+            """,
+            (
+                id_cliente, id_tatuaje, cotizacion.id_tatuador,
+                cotizacion.monto_cotizado, cotizacion.estado_caja,
+                cotizacion.observaciones, cotizacion.resultado_encuesta,
+            ),
+        )
+        id_cotizacion = cur.fetchone()["id_cotizacion"]
+
+        db.commit()
+        return {
+            "id_cliente": id_cliente,
+            "id_tatuaje": id_tatuaje,
+            "id_cotizacion": id_cotizacion,
+        }
+
+
+def cambiar_estado_cotizacion(db, id_cotizacion, nuevo_estado, user):
+    """Cambia el estado_caja de una cotización validando la transición.
+
+    Args:
+        id_cotizacion: UUID de la cotización.
+        nuevo_estado: uno de los estados válidos de estado_caja.
+        user: dict con rol e id_usuario para validar propiedad.
+    """
+    user_rol = user.get("rol")
+    id_usuario = user.get("id_usuario")
+
+    with db.cursor() as cur:
+        # Verificar propiedad/rol
+        cur.execute(
+            """
+            SELECT estado_caja, id_tatuador
+            FROM public.cotizaciones
+            WHERE id_cotizacion = %s
+            """,
+            (id_cotizacion,),
+        )
+        row = cur.fetchone()
+        if not row:
+            raise ValueError(f"Cotización {id_cotizacion} no encontrada.")
+
+        estado_actual = row["estado_caja"]
+        id_tatuador = row["id_tatuador"]
+
+        if user_rol != "dueno" and id_tatuador != id_usuario:
+            raise ValueError("No tienes permiso para modificar esta cotización.")
+
+        validar_transicion_estado_caja(estado_actual, nuevo_estado)
+
+        cur.execute(
+            """
+            UPDATE public.cotizaciones
+            SET estado_caja = %s
+            WHERE id_cotizacion = %s
+            RETURNING id_cotizacion
+            """,
+            (nuevo_estado, id_cotizacion),
+        )
+        updated = cur.fetchone()
+        db.commit()
+        return {"id_cotizacion": updated["id_cotizacion"], "estado_caja": nuevo_estado}
+
+
+def cancelar_cotizacion(db, id_cotizacion, user):
+    """Cancela una cotización y todas sus citas activas.
+
+    Args:
+        id_cotizacion: UUID de la cotización.
+        user: dict con rol e id_usuario.
+    """
+    user_rol = user.get("rol")
+    id_usuario = user.get("id_usuario")
+
+    with db.cursor() as cur:
+        # Verificar propiedad/rol
+        cur.execute(
+            """
+            SELECT estado_caja, id_tatuador
+            FROM public.cotizaciones
+            WHERE id_cotizacion = %s
+            """,
+            (id_cotizacion,),
+        )
+        row = cur.fetchone()
+        if not row:
+            raise ValueError(f"Cotización {id_cotizacion} no encontrada.")
+
+        if row["estado_caja"] == "Cancelado":
+            raise ValueError("La cotización ya está cancelada.")
+
+        if user_rol != "dueno" and row["id_tatuador"] != id_usuario:
+            raise ValueError("No tienes permiso para cancelar esta cotización.")
+
+        # Obtener id_motivo para 'Cliente no asistió' (motivo por defecto de cancelación)
+        cur.execute(
+            """
+            SELECT id_motivo FROM public.motivos
+            WHERE descripcion = 'Cliente no asistió'
+            LIMIT 1
+            """
+        )
+        motivo_row = cur.fetchone()
+        id_motivo = motivo_row["id_motivo"] if motivo_row else None
+
+        # Cancelar citas activas de esta cotización
+        cur.execute(
+            """
+            UPDATE public.citas
+            SET estado_cita = 'Cancelada', id_motivo = %s
+            WHERE id_cotizacion = %s
+              AND estado_cita IN ('Agendada', 'Reagendada')
+            """,
+            (id_motivo, id_cotizacion),
+        )
+
+        # Cambiar estado de la cotización
+        validar_transicion_estado_caja(row["estado_caja"], "Cancelado")
+        cur.execute(
+            """
+            UPDATE public.cotizaciones
+            SET estado_caja = 'Cancelado'
+            WHERE id_cotizacion = %s
+            RETURNING id_cotizacion
+            """,
+            (id_cotizacion,),
+        )
+        updated = cur.fetchone()
+        db.commit()
+        return {"id_cotizacion": updated["id_cotizacion"], "estado_caja": "Cancelado"}
+
+
+def finalizar_cotizacion(db, id_cotizacion, resultado_encuesta=None, user=None):
+    """Finaliza una cotización: cita Atendida + estado Finalizado + encuesta opcional.
+
+    Args:
+        id_cotizacion: UUID de la cotización.
+        resultado_encuesta: integer 1-5 opcional.
+        user: dict con rol e id_usuario para validar propiedad.
+    """
+    user_rol = user.get("rol") if user else None
+    id_usuario = user.get("id_usuario") if user else None
+
+    with db.cursor() as cur:
+        # Verificar propiedad/rol
+        cur.execute(
+            """
+            SELECT estado_caja, id_tatuador
+            FROM public.cotizaciones
+            WHERE id_cotizacion = %s
+            """,
+            (id_cotizacion,),
+        )
+        row = cur.fetchone()
+        if not row:
+            raise ValueError(f"Cotización {id_cotizacion} no encontrada.")
+
+        if row["estado_caja"] == "Finalizado":
+            raise ValueError("La cotización ya está finalizada.")
+
+        if user_rol != "dueno" and row["id_tatuador"] != id_usuario:
+            raise ValueError("No tienes permiso para finalizar esta cotización.")
+
+        # Marcar la cita activa como Atendida
+        cur.execute(
+            """
+            UPDATE public.citas
+            SET estado_cita = 'Atendida'
+            WHERE id_cotizacion = %s
+              AND estado_cita = 'Agendada'
+            RETURNING id_cita
+            """,
+            (id_cotizacion,),
+        )
+
+        # Cambiar estado de la cotización a Finalizado
+        validar_transicion_estado_caja(row["estado_caja"], "Finalizado")
+        cur.execute(
+            """
+            UPDATE public.cotizaciones
+            SET estado_caja = 'Finalizado',
+                resultado_encuesta = COALESCE(%s, resultado_encuesta)
+            WHERE id_cotizacion = %s
+            RETURNING id_cotizacion
+            """,
+            (resultado_encuesta, id_cotizacion),
+        )
+        updated = cur.fetchone()
+        db.commit()
+        return {"id_cotizacion": updated["id_cotizacion"], "estado_caja": "Finalizado"}
 
 
 def obtener_cotizaciones(db, user):
@@ -77,10 +321,37 @@ def obtener_cotizaciones_seguimiento(db):
         return cur.fetchall()
 
 
-def obtener_detalle_cotizacion(id_cotizacion):
+def obtener_detalle_cotizacion(id_cotizacion, user=None):
+    """Obtiene el detalle completo de una cotización con validación de rol/propiedad.
+
+    Args:
+        id_cotizacion: UUID de la cotización.
+        user: dict con rol e id_usuario. Si se proporciona, valida que el
+              usuario sea dueño o el tatuador asignado.
+    """
+    user_rol = user.get("rol") if user else None
+    id_usuario = user.get("id_usuario") if user else None
+
     conn = get_db_connection()
     try:
         with conn.cursor() as cur:
+            # Validar propiedad si se proporciona user
+            if user_rol and user_rol != "dueno":
+                cur.execute(
+                    """
+                    SELECT id_tatuador FROM public.cotizaciones
+                    WHERE id_cotizacion = %s
+                    """,
+                    (id_cotizacion,),
+                )
+                prop = cur.fetchone()
+                if not prop:
+                    return None
+                if prop["id_tatuador"] != id_usuario:
+                    raise ValueError(
+                        "No tienes permiso para ver el detalle de esta cotización."
+                    )
+
             cur.execute(
                 """
                 SELECT c.id_cotizacion, c.id_cliente, c.id_tatuaje, c.id_tatuador,

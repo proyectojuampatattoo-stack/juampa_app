@@ -1,9 +1,11 @@
 import streamlit as st
 import urllib.parse
+import re
 from utils.db import get_db
 from components.kpi_cards import panel_title, alert, pagina_header, kpi_card, estado_badge
 from theme import load_theme
 from app.services import dashboard as dash_svc
+from app.services import reactivaciones as reactivaciones_svc
 
 
 def render():
@@ -22,9 +24,15 @@ def render():
     try:
         with get_db() as db:
             datos = dash_svc.obtener_seguimientos(db, user)
+            # Cargar motivos reales desde la tabla motivos
+            motivos = db.execute(
+                "SELECT id_motivo, descripcion FROM public.motivos ORDER BY id_motivo"
+            ).fetchall()
     except Exception as e:
         alert(str(e), "error")
         return
+
+    opciones_motivo = [(m.get("descripcion", ""), m.get("id_motivo")) for m in motivos]
 
     cots = datos.get("cotizaciones_sin_abono", [])
     recs = datos.get("recordatorios_manana", [])
@@ -35,8 +43,6 @@ def render():
         st.session_state.cerrar_id = None
     if "cerrar_tipo" not in st.session_state:
         st.session_state.cerrar_tipo = None
-    if "cerrar_motivo" not in st.session_state:
-        st.session_state.cerrar_motivo = ""
 
     # ============================================================
     # KPIs arriba
@@ -54,8 +60,34 @@ def render():
     def whatsapp_link(telefono, texto):
         if not telefono:
             return ""
+        # Solo digitos para wa.me (sin "+" ni espacios)
+        tel_digits = re.sub(r"\D", "", str(telefono))
+        if not tel_digits:
+            return ""
         texto_cod = urllib.parse.quote(texto)
-        return f'<a href="https://wa.me/{telefono}?text={texto_cod}" target="_blank" style="color:#e50914; text-decoration:none; font-weight:600;">📱</a>'
+        return f'<a href="https://wa.me/{tel_digits}?text={texto_cod}" target="_blank" style="color:#e50914; text-decoration:none; font-weight:600;">📱</a>'
+
+    def confirmar_envio(id_reactivacion):
+        try:
+            with get_db() as db:
+                res = reactivaciones_svc.confirmar_envio(db, id_reactivacion, user)
+            if res:
+                st.rerun()
+        except Exception as e:
+            alert(str(e), "error")
+
+    def cerrar_tarea(id_reactivacion, id_motivo_cierre):
+        try:
+            with get_db() as db:
+                res = reactivaciones_svc.cerrar_con_motivo(
+                    db, id_reactivacion, id_motivo_cierre
+                )
+            if res:
+                st.session_state.cerrar_id = None
+                st.session_state.cerrar_tipo = None
+                st.rerun()
+        except Exception as e:
+            alert(str(e), "error")
 
     # ============================================================
     # Panel de cierre (único, se muestra cuando se pulsa Cerrar)
@@ -66,19 +98,26 @@ def render():
 
         col_m, col_conf, col_cancel = st.columns([2, 1, 1])
         with col_m:
-            st.selectbox("Motivo de cierre", ["", "No responde", "No interesa", "Cotización cerrada", "Otro"],
-                         key="cerrar_motivo_select", width='stretch')
+            st.selectbox(
+                "Motivo de cierre",
+                [o[0] for o in opciones_motivo] if opciones_motivo else ["Sin motivos"],
+                key="cerrar_motivo_select",
+                width='stretch',
+            )
         with col_conf:
-            if st.button("Confirmar cierre", key="btn_confirar_cierre", type="primary", width='stretch'):
-                st.session_state.cerrar_id = None
-                st.session_state.cerrar_tipo = None
-                st.session_state.cerrar_motivo = ""
-                st.rerun()
+            if st.button(
+                "Confirmar cierre", key="btn_confirar_cierre", type="primary", width='stretch'
+            ):
+                motivo_desc = st.session_state.get("cerrar_motivo_select", "")
+                id_motivo = dict(opciones_motivo).get(motivo_desc) if opciones_motivo else None
+                if id_motivo is not None:
+                    cerrar_tarea(st.session_state.cerrar_id, id_motivo)
+                else:
+                    alert("Selecciona un motivo válido.", "error")
         with col_cancel:
             if st.button("Cancelar", key="btn_cancelar_cierre", type="secondary", width='stretch'):
                 st.session_state.cerrar_id = None
                 st.session_state.cerrar_tipo = None
-                st.session_state.cerrar_motivo = ""
                 st.rerun()
 
         st.markdown('<hr class="divider">', unsafe_allow_html=True)
@@ -119,6 +158,7 @@ def render():
             apellido = c.get("cliente_apellido", "")
             telefono = c.get("telefono", "")
             id_cot = c.get("id_cotizacion", "")
+            id_rea = c.get("id_reactivacion", "")
             monto = c.get("monto_cotizado", 0)
             estado = c.get("estado_caja", "")
             dias = c.get("dias_sin_abono", 0)
@@ -147,12 +187,31 @@ def render():
             with col_wa:
                 st.markdown(link, unsafe_allow_html=True)
             with col_env:
-                st.checkbox("Enviado", key=f"env_{id_cot}", label_visibility="collapsed")
+                id_rea = c.get("id_reactivacion")
+                if id_rea:
+                    st.checkbox(
+                        "Enviado",
+                        key=f"env_{id_rea}",
+                        label_visibility="collapsed",
+                        on_change=confirmar_envio,
+                        args=(id_rea,),
+                    )
+                else:
+                    st.checkbox(
+                        "Enviado",
+                        key=f"env_{id_cot}",
+                        label_visibility="collapsed",
+                        disabled=True,
+                    )
             with col_cerr:
-                if st.button("❌", key=f"cerrar_{id_cot}", width='stretch'):
-                    st.session_state.cerrar_id = id_cot
-                    st.session_state.cerrar_tipo = "reaccion"
-                    st.rerun()
+                id_rea = c.get("id_reactivacion")
+                if id_rea:
+                    if st.button("❌", key=f"cerrar_{id_rea}", width='stretch'):
+                        st.session_state.cerrar_id = id_rea
+                        st.session_state.cerrar_tipo = "reaccion"
+                        st.rerun()
+                else:
+                    st.button("❌", key=f"cerrar_{id_cot}", width='stretch', disabled=True)
 
         st.markdown('<hr class="divider">', unsafe_allow_html=True)
     else:
@@ -195,8 +254,11 @@ def render():
             apellido = r.get("cliente_apellido", "")
             telefono = r.get("telefono", "")
             id_cot = r.get("id_cotizacion", "")
+            id_rea = r.get("id_reactivacion", "")
             monto = r.get("monto_cotizado", 0)
             fecha_gen = str(r.get("fecha_generacion", ""))[:10] if r.get("fecha_generacion") else "—"
+            fecha_cita = str(r.get("fecha_cita", ""))[:10] if r.get("fecha_cita") else "—"
+            hora_cita = str(r.get("hora_bloque", ""))[:5] if r.get("hora_bloque") else "—"
 
             texto = f"Hola {nombre} {apellido}, recordatorio de Juampa Tattoo: tienes una cita agendada para mañana por ${monto:,.0f}. ¿Confirmas asistencia?"
             link = whatsapp_link(telefono, texto)
@@ -210,18 +272,24 @@ def render():
             with col_cot:
                 st.markdown(f'<div style="color:#a1a1aa;font-size:0.75rem;">C-{str(id_cot)[:8]}</div>', unsafe_allow_html=True)
             with col_fec:
-                st.markdown(f'<div style="color:#ffffff;font-size:0.85rem;">{fecha_gen}</div>', unsafe_allow_html=True)
+                st.markdown(f'<div style="color:#ffffff;font-size:0.85rem;">{fecha_cita}</div>', unsafe_allow_html=True)
             with col_blo:
-                st.markdown('<div style="color:#a1a1aa;font-size:0.8rem;">—</div>', unsafe_allow_html=True)
+                st.markdown(f'<div style="color:#a1a1aa;font-size:0.8rem;">{hora_cita}</div>', unsafe_allow_html=True)
             with col_res:
                 st.markdown('<div style="color:#a1a1aa;font-size:0.8rem;">—</div>', unsafe_allow_html=True)
             with col_wa:
                 st.markdown(link, unsafe_allow_html=True)
             with col_env:
-                st.checkbox("Enviado", key=f"env_rec_{id_cot}", label_visibility="collapsed")
+                st.checkbox(
+                    "Enviado",
+                    key=f"env_rec_{id_rea}",
+                    label_visibility="collapsed",
+                    on_change=confirmar_envio,
+                    args=(id_rea,),
+                )
             with col_cerr:
-                if st.button("❌", key=f"cerrar_rec_{id_cot}", width='stretch'):
-                    st.session_state.cerrar_id = id_cot
+                if st.button("❌", key=f"cerrar_rec_{id_rea}", width='stretch'):
+                    st.session_state.cerrar_id = id_rea
                     st.session_state.cerrar_tipo = "recordatorio"
                     st.rerun()
 
@@ -264,8 +332,10 @@ def render():
             apellido = e.get("cliente_apellido", "")
             telefono = e.get("telefono", "")
             id_cot = e.get("id_cotizacion", "")
+            id_rea = e.get("id_reactivacion", "")
             monto = e.get("monto_cotizado", 0)
             fecha_gen = str(e.get("fecha_generacion", ""))[:10] if e.get("fecha_generacion") else "—"
+            fecha_cita = str(e.get("fecha_cita", ""))[:10] if e.get("fecha_cita") else "—"
 
             texto = f"Hola {nombre} {apellido}, desde Juampa Tattoo te invitamos a calificar tu experiencia (1-5) sobre tu cotización de ${monto:,.0f}."
             link = whatsapp_link(telefono, texto)
@@ -279,16 +349,22 @@ def render():
             with col_cot:
                 st.markdown(f'<div style="color:#a1a1aa;font-size:0.75rem;">C-{str(id_cot)[:8]}</div>', unsafe_allow_html=True)
             with col_fec:
-                st.markdown(f'<div style="color:#ffffff;font-size:0.85rem;">{fecha_gen}</div>', unsafe_allow_html=True)
+                st.markdown(f'<div style="color:#ffffff;font-size:0.85rem;">{fecha_cita}</div>', unsafe_allow_html=True)
             with col_res:
                 st.markdown('<div style="color:#a1a1aa;font-size:0.8rem;">—</div>', unsafe_allow_html=True)
             with col_wa:
                 st.markdown(link, unsafe_allow_html=True)
             with col_env:
-                st.checkbox("Enviado", key=f"env_enc_{id_cot}", label_visibility="collapsed")
+                st.checkbox(
+                    "Enviado",
+                    key=f"env_enc_{id_rea}",
+                    label_visibility="collapsed",
+                    on_change=confirmar_envio,
+                    args=(id_rea,),
+                )
             with col_cerr:
-                if st.button("❌", key=f"cerrar_enc_{id_cot}", width='stretch'):
-                    st.session_state.cerrar_id = id_cot
+                if st.button("❌", key=f"cerrar_enc_{id_rea}", width='stretch'):
+                    st.session_state.cerrar_id = id_rea
                     st.session_state.cerrar_tipo = "encuesta"
                     st.rerun()
 

@@ -362,7 +362,7 @@ Implementación física en PostgreSQL Cloud (Supabase), blindada con candados de
 
 
 Enlace: 
-postgresql://docente_lector.qsevywiiemqgrpmkgrtj:IntegradorTransversal2026@aws-0-us-east-2.pooler.supabase.com:5432/postgres
+
 
 
 

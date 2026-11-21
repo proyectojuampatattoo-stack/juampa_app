@@ -7,6 +7,7 @@ from app.services import clientes as clientes_svc
 from app.services import cotizaciones as cotizaciones_svc
 from app.services import citas as citas_svc
 from utils.formato import clp
+from utils.session import is_tatuador
 
 
 def render():
@@ -452,6 +453,22 @@ def render():
     # ============================================================
     panel_title("Listado de Clientes")
 
+    rol_tatuador = user.get("rol") == "tatuador"
+
+    def _mascarar_telefono(tel):
+        if not tel or rol_tatuador is False:
+            return tel or "—"
+        tel = str(tel)
+        return "****" + tel[-4:] if len(tel) >= 4 else "****"
+
+    def _mascarar_correo(correo):
+        if not correo or rol_tatuador is False:
+            return correo or "—"
+        partes = str(correo).split("@")
+        if len(partes) == 2:
+            return partes[0][0] + "***" + "@" + partes[1]
+        return "***@***"
+
     if clientes_filtrados:
         cols_header = st.columns([1.5, 1.2, 1.2, 1.5, 1.2, 1.2, 1, 1])
         headers = ["Nombre", "Apellido", "Teléfono", "Correo", "Ciudad", "Medio", "Cotizaciones", "Acción"]
@@ -463,6 +480,8 @@ def render():
             apellido = c.get("apellido", "") or ""
             telefono = c.get("telefono", "—") or "—"
             correo = c.get("correo", "—") or "—"
+            telefono = _mascarar_telefono(telefono)
+            correo = _mascarar_correo(correo)
             ciudad = c.get("ciudad", "—") or "—"
             medio = c.get("medio_contacto", "—") or "—"
             id_cliente = c.get("id_cliente", "")

@@ -420,12 +420,10 @@ def _parsear_fila(fila, numero_fila):
         if datos["hora_bloque_reagendada"] is not None else None
     )
 
-    if fecha_cita and (fecha_cita < date(2020, 1, 1) or fecha_cita.weekday() > 4):
-        raise ValueError("fecha_cita debe ser un día hábil posterior al 01-01-2020.")
-    if fecha_reagendada and (
-        fecha_reagendada < date(2020, 1, 1) or fecha_reagendada.weekday() > 4
-    ):
-        raise ValueError("fecha_cita_reagendada debe ser un día hábil.")
+    if fecha_cita and fecha_cita < date(2020, 1, 1):
+        raise ValueError("fecha_cita debe ser posterior al 01-01-2020.")
+    if fecha_reagendada and fecha_reagendada < date(2020, 1, 1):
+        raise ValueError("fecha_cita_reagendada debe ser posterior al 01-01-2020.")
     if fecha_cita is None and hora_cita is not None:
         raise ValueError("hora_bloque requiere fecha_cita.")
     if fecha_cita is not None and hora_cita is None:

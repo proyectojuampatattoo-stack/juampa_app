@@ -3,6 +3,7 @@ from datetime import date, timedelta, datetime as _dt
 from collections import defaultdict
 from utils.db import get_db
 from utils.agenda import filtrar_citas_activas
+from utils.formato import hoy_chile, MESES
 from components.kpi_cards import alert
 from theme import load_theme
 from app.services import citas as citas_svc
@@ -53,11 +54,13 @@ def _mapas_ocupacion(citas):
     return citas_por_tatuador, citas_por_bloque
 
 
-def _tarjeta_cita(cita, bloque):
+def _tarjeta_cita(cita, bloque, user):
+    id_cita = cita.get("id_cita")
+    id_cotizacion = cita.get("id_cotizacion")
     nombre_cli = cita.get("cliente_nombre", "Cliente")
-    codigo_cot = str(cita.get("id_cotizacion", ""))[:8]
+    codigo_cot = str(id_cotizacion)[:8] if id_cotizacion else "—"
     estado = cita.get("estado_cita", "Agendada")
-    responsable = cita.get("responsable_nombre") or "—"
+    responsable = cita.get("tatuador_nombre") or "—"
     abono_valido = cita.get("estado_caja") or "—"
 
     clase_estado = {
@@ -88,10 +91,10 @@ def _tarjeta_cita(cita, bloque):
         unsafe_allow_html=True,
     )
 
-    if st.button("Abrir ficha", key=f"abrir_cita_{cita.get('id_cita')}", width='stretch'):
+    if st.button("Abrir ficha", key=f"abrir_cita_{id_cita}", width='stretch'):
         st.session_state.page = "cotizacion"
         st.session_state.cotizacion_estado = "ficha"
-        st.session_state.id_cotizacion_abierta = str(cita.get("id_cotizacion"))
+        st.session_state.id_cotizacion_abierta = str(id_cotizacion)
         st.rerun()
 
 
@@ -134,9 +137,11 @@ def render():
             st.session_state.cal_offset -= 1
             st.rerun()
     with col_nav2:
-        hoy_real = date.today()
+        hoy_real = hoy_chile()
         lunes_real = hoy_real - timedelta(days=hoy_real.weekday())
-        mes_actual = (lunes_real + timedelta(weeks=st.session_state.cal_offset)).strftime("%B %Y")
+        mes_idx = (lunes_real + timedelta(weeks=st.session_state.cal_offset)).month - 1
+        anio = (lunes_real + timedelta(weeks=st.session_state.cal_offset)).year
+        mes_actual = f"{MESES[mes_idx].capitalize()} {anio}"
         st.markdown(
             f'<div style="text-align:center; font-weight:700; font-size:1.125rem; color:#ffffff;">{mes_actual}</div>',
             unsafe_allow_html=True,
@@ -221,6 +226,6 @@ def render():
 
                 if citas_celda:
                     for cita in citas_celda:
-                        _tarjeta_cita(cita, bloque)
+                        _tarjeta_cita(cita, bloque, user)
                 else:
                     _celda_vacia(bloque)

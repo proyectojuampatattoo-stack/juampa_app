@@ -54,9 +54,13 @@ def obtener_seguimientos(db, current_user):
             SELECT c.id_cotizacion, cli.nombre AS cliente_nombre,
                    cli.apellido AS cliente_apellido, cli.telefono,
                    c.monto_cotizado, c.estado_caja, c.created_at,
-                   (CURRENT_DATE - c.created_at::date) AS dias_sin_abono
+                   (CURRENT_DATE - c.created_at::date) AS dias_sin_abono,
+                   r.id_reactivacion
             FROM public.cotizaciones c
             JOIN public.clientes cli ON c.id_cliente = cli.id_cliente
+            LEFT JOIN public.reactivaciones r ON r.id_cotizacion = c.id_cotizacion
+              AND r.tipo_mensaje = 'Reactivacion Cotizacion'
+              AND r.fecha_confirmado_envio IS NULL
             WHERE c.estado_caja IN ('Solo cotizando', 'Abono pendiente')
               AND (CURRENT_DATE - c.created_at::date) > 3
               """ + filtro + """
@@ -71,10 +75,14 @@ def obtener_seguimientos(db, current_user):
             SELECT r.id_reactivacion, r.id_cotizacion, r.tipo_mensaje,
                    r.fecha_generacion, r.fecha_confirmado_envio,
                    c.monto_cotizado, c.estado_caja,
-                   cli.nombre AS cliente_nombre, cli.apellido AS cliente_apellido
+                   cli.nombre AS cliente_nombre, cli.apellido AS cliente_apellido,
+                   cli.telefono,
+                   ci.fecha_cita
             FROM public.reactivaciones r
             JOIN public.cotizaciones c ON r.id_cotizacion = c.id_cotizacion
             JOIN public.clientes cli ON c.id_cliente = cli.id_cliente
+            LEFT JOIN public.citas ci ON ci.id_cotizacion = c.id_cotizacion
+              AND ci.estado_cita = 'Agendada'
             WHERE r.tipo_mensaje = 'Recordatorio Dia Previo'
               AND r.fecha_confirmado_envio IS NULL
               AND r.fecha_generacion::date = CURRENT_DATE + 1
@@ -90,10 +98,14 @@ def obtener_seguimientos(db, current_user):
             SELECT r.id_reactivacion, r.id_cotizacion, r.tipo_mensaje,
                    r.fecha_generacion, r.fecha_confirmado_envio,
                    c.monto_cotizado, c.estado_caja,
-                   cli.nombre AS cliente_nombre, cli.apellido AS cliente_apellido
+                   cli.nombre AS cliente_nombre, cli.apellido AS cliente_apellido,
+                   cli.telefono,
+                   ci.fecha_cita
             FROM public.reactivaciones r
             JOIN public.cotizaciones c ON r.id_cotizacion = c.id_cotizacion
             JOIN public.clientes cli ON c.id_cliente = cli.id_cliente
+            LEFT JOIN public.citas ci ON ci.id_cotizacion = c.id_cotizacion
+              AND ci.estado_cita = 'Atendida'
             WHERE r.tipo_mensaje = 'Encuesta Satisfaccion'
               AND r.fecha_confirmado_envio IS NULL
               """ + filtro + """
@@ -114,3 +126,24 @@ def _filtro_tatuador(current_user):
     if current_user.get("rol") == "dueno":
         return "", ()
     return " AND c.id_tatuador = %s", (current_user.get("id_usuario"),)
+
+
+def obtener_importes_por_estilo(db, current_user):
+    """Devuelve importes agrupados por estilo de tatuaje.
+
+    Usa la vista vw_importes_por_estilo (ya desduplicada en BD) y aplica
+    filtro de tatuador si el rol no es dueño.
+    """
+    filtro, params = _filtro_tatuador(current_user)
+    with db.cursor() as cur:
+        cur.execute(
+            """
+            SELECT estilo, total_cotizaciones, total_cotizado, total_pagado, saldo_pendiente
+            FROM public.vw_importes_por_estilo
+            WHERE estilo IS NOT NULL
+            """ + filtro + """
+            ORDER BY total_cotizado DESC
+            """,
+            params,
+        )
+        return cur.fetchall()

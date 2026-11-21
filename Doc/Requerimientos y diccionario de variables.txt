@@ -667,4 +667,3 @@ Variable
 	Opcional, motivo si la cotización se cancela desde el aviso.
 	Interna
 	Dueño, Tatuadora
-	postgresql://postgres.qsevywiiemqgrpmkgrtj:[YOUR-PASSWORD]@aws-0-us-east-2.pooler.supabase.com:5432/postgres

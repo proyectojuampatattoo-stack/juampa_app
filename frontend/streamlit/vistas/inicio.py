@@ -196,6 +196,31 @@ def _vista_dueno(db):
         _tabla_sesiones(sesiones)
         st.markdown("</div></div>", unsafe_allow_html=True)
 
+    # --- Importes por estilo (solo dueño)
+    st.markdown("<br>", unsafe_allow_html=True)
+    panel_title("Importes por estilo")
+    st.caption("Valor cotizado, pagado y saldo pendiente agrupado por estilo de tatuaje.")
+    try:
+        importes = dash.obtener_importes_por_estilo(db, user) or []
+    except Exception as e:
+        alert(f"No se pudieron cargar los importes por estilo: {str(e)}", "error")
+        importes = []
+    if importes:
+        filas = []
+        for imp in importes:
+            filas.append(
+                {
+                    "Estilo": imp.get("estilo") or "—",
+                    "Cotizaciones": imp.get("total_cotizaciones", 0),
+                    "Cotizado": clp(imp.get("total_cotizado", 0)),
+                    "Pagado": clp(imp.get("total_pagado", 0)),
+                    "Saldo pendiente": clp(imp.get("saldo_pendiente", 0)),
+                }
+            )
+        render_tabla_estilizada(filas, key="tabla_importes_por_estilo")
+    else:
+        st.info("Sin importes por estilo registrados.")
+
 
 # ------------------------------------------------------------ vista tatuador
 def _vista_tatuador(db):

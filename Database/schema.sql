@@ -217,7 +217,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- Función: validar reagendamiento disponible (un reagendamiento por abono)
+-- Función: validar reagendamiento disponible (un reagendamiento por abono, INSERT y UPDATE)
 CREATE OR REPLACE FUNCTION public.fn_validar_reagendamiento_disponible()
 RETURNS TRIGGER AS $$
 DECLARE
@@ -225,7 +225,7 @@ DECLARE
   total_reagendamientos integer;
   id_cot_actual uuid;
 BEGIN
-  IF TG_OP = 'INSERT' THEN
+  IF TG_OP IN ('INSERT', 'UPDATE') THEN
     IF NEW.estado_cita = 'Reagendada' THEN
       SELECT id_cotizacion INTO id_cot_actual FROM public.cotizaciones WHERE id_cotizacion = NEW.id_cotizacion;
       
@@ -235,7 +235,7 @@ BEGIN
       WHERE id_cotizacion = NEW.id_cotizacion
         AND tipo_pago IN ('Abono', 'Nuevo Abono');
       
-      -- Contar reagendamientos previos de esta cotización
+      -- Contar reagendamientos previos de esta cotización (excluyendo la cita actual)
       SELECT COUNT(*) INTO total_reagendamientos
       FROM public.citas
       WHERE id_cotizacion = NEW.id_cotizacion
@@ -455,8 +455,20 @@ CREATE POLICY pol_importacion_filas_tatuador_propio ON public.importacion_filas
 -- 6. VISTAS PARA REPORTES
 -- ============================================================================
 
--- Vista: reporte mensual de cotizaciones con datos completos
-CREATE OR REPLACE VIEW public.vw_reporte_cotizaciones AS
+-- Vista: reporte de cotizaciones con datos completos (subconsultas agregadas por separado)
+CREATE VIEW public.vw_reporte_cotizaciones AS
+WITH pagos_agregados AS (
+  SELECT id_cotizacion, COALESCE(SUM(monto), 0) AS total_pagado
+  FROM public.pagos
+  GROUP BY id_cotizacion
+),
+citas_agregadas AS (
+  SELECT id_cotizacion,
+         COUNT(*) AS total_citas,
+         COUNT(CASE WHEN estado_cita = 'Atendida' THEN 1 END) AS citas_atendidas
+  FROM public.citas
+  GROUP BY id_cotizacion
+)
 SELECT
   c.id_cotizacion,
   c.id_cliente,
@@ -477,45 +489,80 @@ SELECT
   c.observaciones,
   c.resultado_encuesta,
   c.created_at AS fecha_cotizacion,
-  COALESCE(SUM(p.monto), 0) AS total_pagado,
-  (c.monto_cotizado - COALESCE(SUM(p.monto), 0)) AS saldo_pendiente,
-  COUNT(DISTINCT ci.id_cita) AS total_citas,
-  COUNT(DISTINCT CASE WHEN ci.estado_cita = 'Atendida' THEN ci.id_cita END) AS citas_atendidas
+  COALESCE(pa.total_pagado, 0) AS total_pagado,
+  (c.monto_cotizado - COALESCE(pa.total_pagado, 0)) AS saldo_pendiente,
+  COALESCE(ca.total_citas, 0) AS total_citas,
+  COALESCE(ca.citas_atendidas, 0) AS citas_atendidas
 FROM public.cotizaciones c
 LEFT JOIN public.clientes cli ON c.id_cliente = cli.id_cliente
 LEFT JOIN public.tatuajes t ON c.id_tatuaje = t.id_tatuaje
 LEFT JOIN public.usuarios u ON c.id_tatuador = u.id_usuario
-LEFT JOIN public.pagos p ON c.id_cotizacion = p.id_cotizacion
-LEFT JOIN public.citas ci ON c.id_cotizacion = ci.id_cotizacion
-GROUP BY
-  c.id_cotizacion, c.id_cliente, cli.nombre, cli.apellido, cli.telefono, cli.correo,
-  c.id_tatuaje, t.estilo, t.categoria, t.zona_cuerpo, t.tamano,
-  c.id_tatuador, u.nombre, u.rol,
-  c.monto_cotizado, c.estado_caja, c.observaciones, c.resultado_encuesta, c.created_at;
+LEFT JOIN pagos_agregados pa ON c.id_cotizacion = pa.id_cotizacion
+LEFT JOIN citas_agregadas ca ON c.id_cotizacion = ca.id_cotizacion;
 
 -- Vista: métricas del dashboard (KPIs)
-CREATE OR REPLACE VIEW public.vw_dashboard_kpis AS
+CREATE VIEW public.vw_dashboard_kpis AS
+WITH totales AS (
+  SELECT
+    COALESCE(SUM(monto_cotizado), 0) AS total_cotizado,
+    COUNT(*) AS cotizaciones_total,
+    COUNT(*) FILTER (WHERE estado_caja IN ('Abonado/confirmado', 'Finalizado')) AS cotizaciones_reservadas,
+    COUNT(*) FILTER (
+      WHERE estado_caja IN ('Solo cotizando', 'Abono pendiente')
+        AND (CURRENT_DATE - created_at::date) > 3
+    ) AS sin_abono_3_dias
+  FROM public.cotizaciones
+  WHERE estado_caja <> 'Cancelado'
+),
+pagos_validos AS (
+  SELECT c.id_cotizacion, COALESCE(SUM(p.monto), 0) AS total_pagado
+  FROM public.cotizaciones c
+  LEFT JOIN public.pagos p ON p.id_cotizacion = c.id_cotizacion
+  WHERE c.estado_caja <> 'Cancelado'
+  GROUP BY c.id_cotizacion
+),
+resumen_pagos AS (
+  SELECT COALESCE(SUM(total_pagado), 0) AS total_pagado FROM pagos_validos
+),
+reactivadas AS (
+  SELECT COUNT(DISTINCT r.id_cotizacion) AS reactivadas
+  FROM public.reactivaciones r
+  WHERE r.tipo_mensaje = 'Reactivacion Cotizacion'
+    AND EXISTS (
+      SELECT 1 FROM public.pagos p
+      WHERE p.id_cotizacion = r.id_cotizacion
+    )
+)
 SELECT
-  (SELECT COALESCE(SUM(monto_cotizado), 0) FROM public.cotizaciones) AS total_cotizado,
-  (SELECT COALESCE(SUM(monto), 0) FROM public.pagos) AS total_pagado,
-  (SELECT COALESCE(SUM(monto_cotizado), 0) - COALESCE(SUM(monto), 0)
-   FROM public.cotizaciones c LEFT JOIN public.pagos p ON c.id_cotizacion = p.id_cotizacion) AS cuentas_por_cobrar,
-  (SELECT COUNT(*) FROM public.cotizaciones WHERE estado_caja = 'Abonado/confirmado')::numeric /
-    NULLIF((SELECT COUNT(*) FROM public.cotizaciones), 0) AS tasa_reserva,
-  (SELECT COUNT(*) FROM public.reactivaciones WHERE tipo_mensaje = 'Reactivacion Cotizacion')::numeric /
-    NULLIF((SELECT COUNT(*) FROM public.cotizaciones WHERE estado_caja IN ('Solo cotizando', 'Abono pendiente')), 0) AS tasa_reactivacion;
+  t.total_cotizado,
+  rp.total_pagado,
+  (t.total_cotizado - rp.total_pagado) AS cuentas_por_cobrar,
+  CASE WHEN t.cotizaciones_total > 0 THEN t.cotizaciones_reservadas::numeric / t.cotizaciones_total ELSE 0 END AS tasa_reserva,
+  t.cotizaciones_total,
+  t.cotizaciones_reservadas,
+  t.sin_abono_3_dias,
+  rc.reactivadas,
+  CASE WHEN t.sin_abono_3_dias > 0 THEN rc.reactivadas::numeric / t.sin_abono_3_dias ELSE 0 END AS tasa_reactivacion
+FROM totales t
+CROSS JOIN resumen_pagos rp
+CROSS JOIN reactivadas rc;
 
--- Vista: importes por estilo
-CREATE OR REPLACE VIEW public.vw_importes_por_estilo AS
+-- Vista: importes por estilo (sin duplicación de filas por pagos)
+CREATE VIEW public.vw_importes_por_estilo AS
+WITH pagos_agregados AS (
+  SELECT id_cotizacion, COALESCE(SUM(monto), 0) AS total_pagado
+  FROM public.pagos
+  GROUP BY id_cotizacion
+)
 SELECT
   t.estilo,
   COUNT(c.id_cotizacion) AS total_cotizaciones,
   COALESCE(SUM(c.monto_cotizado), 0) AS total_cotizado,
-  COALESCE(SUM(p.monto), 0) AS total_pagado,
-  (COALESCE(SUM(c.monto_cotizado), 0) - COALESCE(SUM(p.monto), 0)) AS saldo_pendiente
+  COALESCE(SUM(pa.total_pagado), 0) AS total_pagado,
+  (COALESCE(SUM(c.monto_cotizado), 0) - COALESCE(SUM(pa.total_pagado), 0)) AS saldo_pendiente
 FROM public.cotizaciones c
 LEFT JOIN public.tatuajes t ON c.id_tatuaje = t.id_tatuaje
-LEFT JOIN public.pagos p ON c.id_cotizacion = p.id_cotizacion
+LEFT JOIN pagos_agregados pa ON c.id_cotizacion = pa.id_cotizacion
 GROUP BY t.estilo;
 
 -- Vista: citas por tatuador y fecha (agenda)
@@ -557,8 +604,8 @@ JOIN public.clientes cli ON c.id_cliente = cli.id_cliente
 WHERE c.estado_caja IN ('Solo cotizando', 'Abono pendiente')
   AND (CURRENT_DATE - c.created_at::date) > 3;
 
--- Vista: historial de pagos por cotización
-CREATE OR REPLACE VIEW public.vw_historial_pagos AS
+-- Vista: historial de pagos por cotización con saldo acumulado
+CREATE VIEW public.vw_historial_pagos AS
 SELECT
   p.id_pago,
   p.id_cotizacion,
@@ -567,7 +614,11 @@ SELECT
   p.tipo_pago,
   p.fecha_pago,
   u.nombre AS usuario_registra,
-  (c.monto_cotizado - COALESCE(SUM(p2.monto) OVER (PARTITION BY p.id_cotizacion ORDER BY p2.fecha_pago ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW), 0)) AS saldo_despues_pago
+  (c.monto_cotizado - COALESCE(SUM(p.monto) OVER (
+    PARTITION BY p.id_cotizacion
+    ORDER BY p.fecha_pago, p.id_pago
+    ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+  ), 0)) AS saldo_despues_pago
 FROM public.pagos p
 JOIN public.cotizaciones c ON p.id_cotizacion = c.id_cotizacion
 JOIN public.usuarios u ON p.id_usuario_registra = u.id_usuario;

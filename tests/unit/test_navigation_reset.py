@@ -113,7 +113,7 @@ def test_reset_module_view_clears_previous_module_before_switching(
 ):
     session_state.update(
         {
-            "page": "cotizacion_detalle",
+            "page": "cotizacion",
             "access_token": "token-1",
             "user": {"id_usuario": "user-1", "rol": "dueno"},
             "cotizacion_estado": "ficha",

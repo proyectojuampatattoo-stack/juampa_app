@@ -1,3 +1,4 @@
+import html
 import streamlit as st
 from types import SimpleNamespace
 from utils.db import get_db
@@ -5,11 +6,17 @@ from components.kpi_cards import panel_title, alert, pagina_header, kpi_card, es
 from theme import load_theme
 from app.services import citas as citas_svc
 from app.services import clientes as clientes_svc
-from app.services import tatuajes as tatuajes_svc
 from app.services import cotizaciones as cotizaciones_svc
 from app.services import pagos as pagos_svc
+from app.services import usuarios as usuarios_svc
 from utils.formato import clp
+from utils.agenda import ESTADOS_CITA_ACTIVA
 from datetime import date
+
+
+def _e(valor):
+    """Escapa texto de BD o usuario para usarlo dentro de HTML."""
+    return html.escape(str(valor)) if valor not in (None, "") else "—"
 
 
 def render():
@@ -37,6 +44,14 @@ def render():
         st.session_state.mostrar_abono = False
     if "mostrar_agendar" not in st.session_state:
         st.session_state.mostrar_agendar = False
+    if "mostrar_reagendar" not in st.session_state:
+        st.session_state.mostrar_reagendar = False
+    if "mostrar_cancelar_cita" not in st.session_state:
+        st.session_state.mostrar_cancelar_cita = False
+    if "mostrar_cancelar_cot" not in st.session_state:
+        st.session_state.mostrar_cancelar_cot = False
+    if "mostrar_finalizar" not in st.session_state:
+        st.session_state.mostrar_finalizar = False
 
     # ============================================================
     # ESTADO 1: LISTADO DE COTIZACIONES
@@ -276,26 +291,31 @@ def render():
                             if cliente_encontrado:
                                 st.session_state.id_cliente = cliente_encontrado["id_cliente"]
                                 st.session_state.cliente_nombre = f"{cliente_encontrado.get('nombre', '')} {cliente_encontrado.get('apellido', '')}"
+                                st.session_state.wizard_cli_nombre = cliente_encontrado.get("nombre", "")
+                                st.session_state.wizard_cli_apellido = cliente_encontrado.get("apellido", "")
+                                st.session_state.wizard_cli_telefono = cliente_encontrado.get("telefono", "")
+                                st.session_state.wizard_cli_correo = cliente_encontrado.get("correo", "")
+                                st.session_state.wizard_cli_instagram = cliente_encontrado.get("instagram", "")
+                                st.session_state.wizard_cli_sexo = cliente_encontrado.get("sexo", "")
+                                st.session_state.wizard_cli_edad = cliente_encontrado.get("edad")
+                                st.session_state.wizard_cli_ciudad = cliente_encontrado.get("ciudad", "")
+                                st.session_state.wizard_cli_medio = cliente_encontrado.get("medio_contacto", "")
                                 st.session_state.cotizacion_paso = 2
                                 st.info(f"Cliente ya existente: {st.session_state.cliente_nombre}. Continuando con el tatuaje...")
                                 st.rerun()
                             else:
-                                try:
-                                    datos = SimpleNamespace(
-                                        nombre=nombre, apellido=apellido, telefono=telefono,
-                                        correo=correo, instagram=instagram or None,
-                                        sexo=sexo or None, edad=edad,
-                                        ciudad=ciudad or None, medio_contacto=medio or None,
-                                    )
-                                    with get_db() as db:
-                                        res = clientes_svc.crear_cliente(db, datos, id_usuario)
-                                    st.session_state.id_cliente = res["id_cliente"]
-                                    st.session_state.cliente_nombre = f"{nombre} {apellido}"
-                                    st.session_state.cotizacion_paso = 2
-                                    st.success("Cliente guardado correctamente. Continuando con el tatuaje...")
-                                    st.rerun()
-                                except Exception as e:
-                                    alert(str(e), "error")
+                                st.session_state.wizard_cli_nombre = nombre
+                                st.session_state.wizard_cli_apellido = apellido
+                                st.session_state.wizard_cli_telefono = telefono
+                                st.session_state.wizard_cli_correo = correo
+                                st.session_state.wizard_cli_instagram = instagram or None
+                                st.session_state.wizard_cli_sexo = sexo or None
+                                st.session_state.wizard_cli_edad = edad
+                                st.session_state.wizard_cli_ciudad = ciudad or None
+                                st.session_state.wizard_cli_medio = medio or None
+                                st.session_state.cotizacion_paso = 2
+                                st.success("Cliente listado. Continuando con el tatuaje...")
+                                st.rerun()
  
                     if cancelar:
                         st.session_state.cotizacion_estado = "listado"
@@ -325,11 +345,33 @@ def render():
                     with col_tam:
                         tamano = st.selectbox("Tamaño *", ["Pequeño (<5cm)", "Mediano (5-15cm)", "Grande (>15cm)"], key="wizard_tat_tamano")
                     with col_mon:
-                        monto = st.number_input("Monto Cotizado (CLP) *", min_value=20000, step=5000, key="wizard_cot_monto")
+                        monto = st.number_input("Monto Cotizado (CLP) *", min_value=1, step=1000, key="wizard_cot_monto")
                         st.markdown(f'<div style="color:#8b949e;font-size:0.7rem;">→ {clp(monto)}</div>', unsafe_allow_html=True)
- 
-                    responsable = st.text_input("Responsable (Tatuador) *", value=st.session_state.get("user", {}).get("nombre", ""), key="wizard_tat_resp")
- 
+
+                    if user.get("rol") == "tatuador":
+                        responsable_nombre = st.session_state.get("user", {}).get("nombre", "")
+                        responsable_id = st.session_state.get("user", {}).get("id_usuario", "")
+                        st.markdown(
+                            f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;margin-top:0.5rem;">Responsable (Tatuador)</div>', unsafe_allow_html=True
+                        )
+                        st.markdown(f'<div style="color:#ffffff;font-weight:600;">{responsable_nombre}</div>', unsafe_allow_html=True)
+                    else:
+                        try:
+                            with get_db() as db:
+                                tatuadores = usuarios_svc.listar_tatuadores_activos(db, user) or []
+                        except Exception:
+                            tatuadores = []
+                        opciones_tat = [(t.get("nombre", ""), t.get("id_usuario", "")) for t in tatuadores]
+                        if not opciones_tat:
+                            alert("No hay tatuadores activos disponibles.", "error")
+                            opciones_tat = [("", "")]
+                        responsable_nombre = st.selectbox(
+                            "Responsable (Tatuador) *",
+                            [o[0] for o in opciones_tat],
+                            key="wizard_tat_resp",
+                        )
+                        responsable_id = dict(opciones_tat).get(responsable_nombre, "")
+
                     col_btn1, col_btn2, col_btn3 = st.columns(3)
                     with col_btn1:
                         submitted = st.form_submit_button("Guardar Tatuaje y Siguiente", type="primary", width="stretch")
@@ -337,23 +379,16 @@ def render():
                         atras = st.form_submit_button("Volver al Cliente", type="secondary", width="stretch")
                     with col_btn3:
                         cancelar = st.form_submit_button("Cancelar", type="secondary", width="stretch")
- 
+
                     if submitted:
-                        try:
-                            datos = SimpleNamespace(
-                                estilo=estilo, categoria=None,
-                                zona_cuerpo=zona, tamano=tamano,
-                            )
-                            with get_db() as db:
-                                res = tatuajes_svc.crear_tatuaje(db, datos)
-                            st.session_state.id_tatuaje = res["id_tatuaje"]
-                            st.session_state.cotizacion_paso = 3
-                            st.session_state.wizard_cot_monto_valor = monto
-                            st.session_state.wizard_cot_responsable = responsable
-                            st.success("Tatuaje guardado correctamente. Continuando con la cotización...")
-                            st.rerun()
-                        except Exception as e:
-                            alert(str(e), "error")
+                        st.session_state.wizard_tat_estilo = estilo
+                        st.session_state.wizard_tat_zona = zona
+                        st.session_state.wizard_tat_tamano = tamano
+                        st.session_state.wizard_cot_monto_valor = monto
+                        st.session_state.wizard_cot_responsable = responsable_nombre
+                        st.session_state.wizard_cot_responsable_id = responsable_id
+                        st.session_state.cotizacion_paso = 3
+                        st.rerun()
  
                     if atras:
                         st.session_state.cotizacion_paso = 1
@@ -433,37 +468,46 @@ def render():
  
                 if guardar:
                     id_cliente = st.session_state.get("id_cliente", "")
-                    id_tatuaje = st.session_state.get("id_tatuaje", "")
-                    id_tatuador = st.session_state.get("user", {}).get("id_usuario", "")
- 
-                    if not id_cliente or not id_tatuaje or not id_tatuador:
-                        alert("Faltan datos del cliente, tatuaje o tatuador. Vuelve al inicio del formulario.", "error")
+                    nombre_tat = st.session_state.get("wizard_cot_responsable") or st.session_state.get("user", {}).get("nombre", "")
+                    responsable_id = st.session_state.get("wizard_cot_responsable_id") or st.session_state.get("user", {}).get("id_usuario", "")
+
+                    if not nombre_tat or not responsable_id:
+                        alert("Falta el responsable (tatuador). Vuelve al paso 2.", "error")
                     else:
                         try:
-                            # --- DEBUG: Antes de crear ---
-                            st.error(f"DEBUG ANTES: cotizacion_estado={st.session_state.cotizacion_estado}")
- 
-                            datos = SimpleNamespace(
-                                id_cliente=id_cliente, id_tatuaje=id_tatuaje, id_tatuador=id_tatuador,
-                                monto_cotizado=st.session_state.get("wizard_cot_monto_valor", 0), estado_caja=estado_caja,
-                                observaciones=observaciones or None, resultado_encuesta=encuesta,
+                            datos_cliente = SimpleNamespace(
+                                nombre=st.session_state.get("wizard_cli_nombre", ""),
+                                apellido=st.session_state.get("wizard_cli_apellido", ""),
+                                telefono=st.session_state.get("wizard_cli_telefono", ""),
+                                correo=st.session_state.get("wizard_cli_correo", ""),
+                                instagram=st.session_state.get("wizard_cli_instagram"),
+                                sexo=st.session_state.get("wizard_cli_sexo"),
+                                edad=st.session_state.get("wizard_cli_edad"),
+                                ciudad=st.session_state.get("wizard_cli_ciudad"),
+                                medio_contacto=st.session_state.get("wizard_cli_medio"),
+                            )
+                            datos_tatuaje = SimpleNamespace(
+                                estilo=st.session_state.get("wizard_tat_estilo", ""),
+                                categoria=None,
+                                zona_cuerpo=st.session_state.get("wizard_tat_zona", ""),
+                                tamano=st.session_state.get("wizard_tat_tamano", ""),
+                            )
+                            datos_cotizacion = SimpleNamespace(
+                                id_tatuador=responsable_id,
+                                monto_cotizado=st.session_state.get("wizard_cot_monto_valor", 0),
+                                estado_caja=estado_caja,
+                                observaciones=observaciones or None,
+                                resultado_encuesta=encuesta,
                             )
                             with get_db() as db:
-                                res = cotizaciones_svc.crear_cotizacion(db, datos)
-                            st.success(f"ID generado: {res['id_cotizacion']}")
- 
-                            # --- DEBUG: Después de crear ---
-                            st.error(f"DEBUG DESPUES: res={res}")
-                            st.error(f"DEBUG DESPUES: res['id_cotizacion']={res.get('id_cotizacion') if res else None}")
- 
+                                res = cotizaciones_svc.crear_cotizacion_completa(db, datos_cliente, datos_tatuaje, datos_cotizacion)
+                            st.success(f"Cotización creada: {res['id_cotizacion']}")
+
+                            st.session_state.id_cliente = res["id_cliente"]
+                            st.session_state.id_tatuaje = res["id_tatuaje"]
                             st.session_state.id_cotizacion_abierta = str(res["id_cotizacion"])
                             st.session_state.cotizacion_estado = "ficha"
- 
-                            # --- DEBUG: Antes de rerun ---
-                            st.error(f"DEBUG ANTES RERUN: id_cotizacion_abierta={st.session_state.id_cotizacion_abierta}")
-                            st.error(f"DEBUG ANTES RERUN: cotizacion_estado={st.session_state.cotizacion_estado}")
-                            st.error("DEBUG: VOY A FICHA")
- 
+
                             st.rerun()
                         except Exception as e:
                             alert(str(e), "error")
@@ -503,35 +547,34 @@ def render():
         responsable = tatdor.get("nombre") or "—"
         codigo = str(id_cotizacion)[:8]
  
-        # ¿Hay cita agendada?
+        # ¿Hay cita activa (Agendada o Reagendada)?
+        citas_activas = [
+            c for c in citas_lista
+            if c.get("estado_cita") in ESTADOS_CITA_ACTIVA
+        ]
         cita_agendada = None
-        for c in citas_lista:
-            if c.get("estado_cita") == "Agendada":
-                cita_agendada = c
-                break
+        if citas_activas:
+            # Tomar la de fecha más reciente
+            cita_agendada = max(
+                citas_activas,
+                key=lambda c: str(c.get("fecha_cita", "")) + str(c.get("hora_bloque", "")),
+            )
 
-        # Estado comercial calculado según pagos y cita (Reglas de negocio)
-        if total_pagado == 0:
-            estado_efectivo = "Solo cotizando"
-        elif total_pagado < 20000:
-            estado_efectivo = "Abono pendiente"
-        elif total_pagado >= 20000 and not cita_agendada:
-            estado_efectivo = "Abono pendiente"
-        else:
-            estado_efectivo = "Abonado/confirmado"
+        # Estado real de la BD (sin estado_efectivo calculado)
+        estado_real = cot.get("estado_caja") or "Solo cotizando"
  
         pagina_header(
             f"Cotización {codigo}",
-            f"Cliente: {nombre_cliente}  ·  Registrada: {fecha_str}",
+            f"Cliente: {_e(nombre_cliente)}  ·  Registrada: {fecha_str}",
         )
- 
+
         # ---------- CABECERA ----------
         st.markdown(
             f"""
             <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1rem;">
                 <div>
                     <div style="font-size:0.75rem;color:#8b949e;text-transform:uppercase;letter-spacing:0.05em;">Cliente</div>
-                    <div style="font-size:1.25rem;font-weight:700;color:#ffffff;">{nombre_cliente}</div>
+                    <div style="font-size:1.25rem;font-weight:700;color:#ffffff;">{_e(nombre_cliente)}</div>
                 </div>
                 <div style="text-align:right;">
                     <div style="font-size:0.75rem;color:#8b949e;text-transform:uppercase;">Código</div>
@@ -543,11 +586,11 @@ def render():
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
                 <div>
                     <div style="font-size:0.75rem;color:#8b949e;text-transform:uppercase;">Estado comercial</div>
-                    {estado_badge(estado_efectivo)}
+                    {estado_badge(estado_real)}
                 </div>
                 <div>
                     <div style="font-size:0.75rem;color:#8b949e;text-transform:uppercase;">Responsable</div>
-                    <div style="font-size:0.875rem;color:#ffffff;font-weight:600;">{responsable}</div>
+                    <div style="font-size:0.875rem;color:#ffffff;font-weight:600;">{_e(responsable)}</div>
                 </div>
             </div>
             """,
@@ -564,9 +607,9 @@ def render():
             kpi_card("Saldo pendiente", clp(saldo_pendiente))
  
         # ---------- MENSAJE DE ESTADO ----------
-        if total_pagado >= 20000 and not cita_agendada:
+        if estado_real == "Abonado/confirmado" and not citas_activas:
             st.success("✅ Ya puedes reservar un bloque.")
- 
+  
         # ---------- BOTONES ----------
         st.markdown('<hr class="divider">', unsafe_allow_html=True)
         acc1, acc2, acc3, acc4 = st.columns(4)
@@ -575,7 +618,7 @@ def render():
                 st.session_state.mostrar_abono = True
                 st.rerun()
         with acc2:
-            puede_reservar = total_pagado >= 20000 and not cita_agendada
+            puede_reservar = estado_real == "Abonado/confirmado" and not citas_activas
             if st.button(
                 "Agendar Cita",
                 key="btn_agendar_cita",
@@ -586,8 +629,15 @@ def render():
                 st.session_state.mostrar_agendar = True
                 st.rerun()
         with acc3:
-            if st.button("Editar Cotización", key="btn_editar_cotizacion", type="secondary", width="stretch"):
-                st.session_state.cotizacion_paso = 3
+            puede_reagendar = bool(citas_activas)
+            if st.button(
+                "Reagendar Cita",
+                key="btn_reagendar_cita",
+                type="secondary",
+                width="stretch",
+                disabled=not puede_reagendar,
+            ):
+                st.session_state.mostrar_reagendar = True
                 st.rerun()
         with acc4:
             if st.button("Volver al listado", key="btn_volver_listado", type="secondary", width="stretch"):
@@ -595,6 +645,45 @@ def render():
                 st.session_state.id_cotizacion_abierta = None
                 st.session_state.cotizacion_paso = 1
                 st.rerun()
+
+        # Segunda fila de acciones
+        b1, b2, b3, b4 = st.columns(4)
+        with b1:
+            tiene_cita_activa = bool(citas_activas)
+            if st.button(
+                "Marcar Atendida",
+                key="btn_marcar_atendida",
+                type="secondary",
+                width="stretch",
+                disabled=not tiene_cita_activa,
+            ):
+                try:
+                    with get_db() as db:
+                        citas_svc.marcar_atendida(db, id_cotizacion, user)
+                    st.rerun()
+                except Exception as e:
+                    alert(str(e), "error")
+        with b2:
+            if estado_real == "Abonado/confirmado":
+                if st.button("Finalizar Cotización", key="btn_finalizar_cotizacion", type="secondary", width="stretch"):
+                    st.session_state.mostrar_finalizar = True
+                    st.rerun()
+            else:
+                st.button("Finalizar Cotización", key="btn_finalizar_cotizacion_disabled", type="secondary", width="stretch", disabled=True)
+        with b3:
+            if not citas_activas:
+                st.button("Cancelar Cita", key="btn_cancelar_cita", type="secondary", width="stretch", disabled=True)
+            else:
+                if st.button("Cancelar Cita", key="btn_cancelar_cita", type="secondary", width="stretch"):
+                    st.session_state.mostrar_cancelar_cita = True
+                    st.rerun()
+        with b4:
+            if estado_real in ("Cancelado", "Finalizado"):
+                st.button("Cancelar Cotización", key="btn_cancelar_cot_disabled", type="secondary", width="stretch", disabled=True)
+            else:
+                if st.button("Cancelar Cotización", key="btn_cancelar_cotizacion", type="secondary", width="stretch"):
+                    st.session_state.mostrar_cancelar_cot = True
+                    st.rerun()
  
         # ---------- CLIENTE ----------
         st.markdown('<hr class="divider">', unsafe_allow_html=True)
@@ -602,20 +691,20 @@ def render():
         cl1, cl2 = st.columns(2)
         with cl1:
             st.markdown(f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Nombre</div>', unsafe_allow_html=True)
-            st.markdown(f'<div style="color:#ffffff;font-weight:600;margin-bottom:0.75rem;">{cli.get("nombre") or "—"}</div>', unsafe_allow_html=True)
+            st.markdown(f'<div style="color:#ffffff;font-weight:600;margin-bottom:0.75rem;">{_e(cli.get("nombre"))}</div>', unsafe_allow_html=True)
             st.markdown(f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Teléfono</div>', unsafe_allow_html=True)
-            st.markdown(f'<div style="color:#ffffff;margin-bottom:0.75rem;">{cli.get("telefono") or "—"}</div>', unsafe_allow_html=True)
+            st.markdown(f'<div style="color:#ffffff;margin-bottom:0.75rem;">{_e(cli.get("telefono"))}</div>', unsafe_allow_html=True)
             st.markdown(f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Instagram</div>', unsafe_allow_html=True)
-            st.markdown(f'<div style="color:#ffffff;margin-bottom:0;">{cli.get("instagram") or "—"}</div>', unsafe_allow_html=True)
+            st.markdown(f'<div style="color:#ffffff;margin-bottom:0;">{_e(cli.get("instagram"))}</div>', unsafe_allow_html=True)
         with cl2:
             st.markdown(f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Apellido</div>', unsafe_allow_html=True)
-            st.markdown(f'<div style="color:#ffffff;font-weight:600;margin-bottom:0.75rem;">{cli.get("apellido") or "—"}</div>', unsafe_allow_html=True)
+            st.markdown(f'<div style="color:#ffffff;font-weight:600;margin-bottom:0.75rem;">{_e(cli.get("apellido"))}</div>', unsafe_allow_html=True)
             st.markdown(f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Correo</div>', unsafe_allow_html=True)
-            st.markdown(f'<div style="color:#ffffff;margin-bottom:0.75rem;">{cli.get("correo") or "—"}</div>', unsafe_allow_html=True)
+            st.markdown(f'<div style="color:#ffffff;margin-bottom:0.75rem;">{_e(cli.get("correo"))}</div>', unsafe_allow_html=True)
             st.markdown(f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Ciudad</div>', unsafe_allow_html=True)
-            st.markdown(f'<div style="color:#ffffff;margin-bottom:0;">{cli.get("ciudad") or "—"}</div>', unsafe_allow_html=True)
+            st.markdown(f'<div style="color:#ffffff;margin-bottom:0;">{_e(cli.get("ciudad"))}</div>', unsafe_allow_html=True)
             st.markdown(f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Medio contacto</div>', unsafe_allow_html=True)
-            st.markdown(f'<div style="color:#ffffff;margin-bottom:0;">{cli.get("medio_contacto") or "—"}</div>', unsafe_allow_html=True)
+            st.markdown(f'<div style="color:#ffffff;margin-bottom:0;">{_e(cli.get("medio_contacto"))}</div>', unsafe_allow_html=True)
  
         # ---------- DISEÑO ----------
         st.markdown('<hr class="divider">', unsafe_allow_html=True)
@@ -623,16 +712,16 @@ def render():
         d1, d2 = st.columns(2)
         with d1:
             st.markdown(f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Estilo</div>', unsafe_allow_html=True)
-            st.markdown(f'<div style="color:#ffffff;font-weight:600;margin-bottom:0.75rem;">{tat.get("estilo") or "—"}</div>', unsafe_allow_html=True)
+            st.markdown(f'<div style="color:#ffffff;font-weight:600;margin-bottom:0.75rem;">{_e(tat.get("estilo"))}</div>', unsafe_allow_html=True)
             st.markdown(f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Zona cuerpo</div>', unsafe_allow_html=True)
-            st.markdown(f'<div style="color:#ffffff;margin-bottom:0;">{tat.get("zona_cuerpo") or "—"}</div>', unsafe_allow_html=True)
+            st.markdown(f'<div style="color:#ffffff;margin-bottom:0;">{_e(tat.get("zona_cuerpo"))}</div>', unsafe_allow_html=True)
         with d2:
             st.markdown(f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Categoría</div>', unsafe_allow_html=True)
-            st.markdown(f'<div style="color:#ffffff;font-weight:600;margin-bottom:0.75rem;">{tat.get("categoria") or "—"}</div>', unsafe_allow_html=True)
+            st.markdown(f'<div style="color:#ffffff;font-weight:600;margin-bottom:0.75rem;">{_e(tat.get("categoria"))}</div>', unsafe_allow_html=True)
             st.markdown(f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Tamaño</div>', unsafe_allow_html=True)
-            st.markdown(f'<div style="color:#ffffff;margin-bottom:0;">{tat.get("tamano") or "—"}</div>', unsafe_allow_html=True)
+            st.markdown(f'<div style="color:#ffffff;margin-bottom:0;">{_e(tat.get("tamano"))}</div>', unsafe_allow_html=True)
         st.markdown(f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;margin-top:0.5rem;">Observaciones</div>', unsafe_allow_html=True)
-        st.markdown(f'<div style="color:#ffffff;">{cot.get("observaciones") or "—"}</div>', unsafe_allow_html=True)
+        st.markdown(f'<div style="color:#ffffff;">{_e(cot.get("observaciones"))}</div>', unsafe_allow_html=True)
  
         # ---------- PRÓXIMA CITA ----------
         st.markdown('<hr class="divider">', unsafe_allow_html=True)
@@ -640,21 +729,22 @@ def render():
         if cita_agendada:
             fecha_cita_str = str(cita_agendada.get("fecha_cita", ""))[:10]
             hora_cita = cita_agendada.get("hora_bloque", "—")
+            estado_cita_str = cita_agendada.get("estado_cita", "Agendada")
             st.markdown(
                 f"""
                 <div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1.5rem;margin-bottom:1rem;">
                     <div style="font-size:0.75rem;color:#8b949e;text-transform:uppercase;">Fecha</div>
-                    <div style="color:#ffffff;font-weight:600;">{fecha_cita_str}</div>
+                    <div style="color:#ffffff;font-weight:600;">{_e(fecha_cita_str)}</div>
                     <div style="font-size:0.75rem;color:#8b949e;text-transform:uppercase;margin-top:0.5rem;">Hora</div>
-                    <div style="color:#ffffff;font-weight:600;">{hora_cita}</div>
+                    <div style="color:#ffffff;font-weight:600;">{_e(hora_cita)}</div>
                     <div style="font-size:0.75rem;color:#8b949e;text-transform:uppercase;margin-top:0.5rem;">Estado</div>
-                    <div style="color:#00d084;font-weight:600;">Agendada</div>
+                    {estado_badge(estado_cita_str)}
                 </div>
                 """,
                 unsafe_allow_html=True,
             )
         else:
-            st.info("No hay cita agendada para esta cotización.")
+            st.info("No hay cita activa para esta cotización.")
  
         # ---------- HISTORIAL ----------
         st.markdown('<hr class="divider">', unsafe_allow_html=True)
@@ -706,13 +796,15 @@ def render():
                 with st.form("form_abono_ficha"):
                     col_monto, col_tipo = st.columns(2)
                     with col_monto:
-                        monto_pago = st.number_input("Monto (CLP)", min_value=20000, step=5000, key="abono_monto_ficha")
+                        monto_pago = st.number_input("Monto (CLP)", min_value=1, step=1000, key="abono_monto_ficha")
                     with col_tipo:
                         tipo_pago = st.selectbox("Tipo de Pago", ["Abono", "Saldo", "Nuevo Abono"], key="abono_tipo_ficha")
  
                     if st.form_submit_button("Registrar Abono", type="primary", width="stretch"):
-                        if monto_pago < 20000:
-                            alert("El abono mínimo es $20.000", "error")
+                        if tipo_pago in ("Abono", "Nuevo Abono") and monto_pago < 20000:
+                            alert("El abono mínimo para confirmar la cita es $20.000.", "error")
+                        elif tipo_pago == "Saldo" and monto_pago <= 0:
+                            alert("El monto de saldo debe ser mayor a 0.", "error")
                         else:
                             try:
                                 datos = SimpleNamespace(
@@ -730,8 +822,8 @@ def render():
  
         # ---------- EXPANDER: AGENDAR CITA ----------
         if st.session_state.get("mostrar_agendar"):
-            puede_reservar_bloque = total_pagado >= 20000
- 
+            puede_reservar_bloque = estado_real == "Abonado/confirmado"
+
             with st.expander("Agendar Cita", expanded=True):
                 st.markdown(
                     f"""
@@ -749,39 +841,274 @@ def render():
                     """,
                     unsafe_allow_html=True,
                 )
- 
+
                 if not puede_reservar_bloque:
-                    alert("Se requiere al menos $20.000 en pagos para agendar una cita.", "error")
+                    alert("La cotización debe estar en estado Abonado/confirmado para agendar.", "error")
                 elif cita_agendada:
                     alert("Esta cotización ya tiene una cita agendada.", "error")
                 else:
-                    with st.form("form_agendar_ficha"):
-                        col_fecha, col_bloque = st.columns(2)
-                        with col_fecha:
-                            fecha_cita = st.date_input("Fecha *", min_value=date.today(), key="agendar_fecha_ficha")
-                        with col_bloque:
-                            hora_bloque = st.selectbox("Bloque *", ["10:00", "13:00", "16:00", "18:00"], key="agendar_bloque_ficha")
- 
-                        id_tatuador = cot.get("id_tatuador")
-                        st.markdown(
-                            f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;margin-top:0.5rem;">Responsable (Tatuador)</div>', unsafe_allow_html=True
-                        )
-                        st.markdown(f'<div style="color:#ffffff;font-weight:600;">{responsable}</div>', unsafe_allow_html=True)
- 
-                        if st.form_submit_button("Agendar Cita", type="primary", width="stretch"):
-                            try:
-                                datos = SimpleNamespace(
-                                    id_cotizacion=id_cotizacion,
-                                    fecha_cita=str(fecha_cita),
-                                    hora_bloque=hora_bloque,
-                                    id_tatuador=id_tatuador,
-                                    id_motivo=1,
-                                    estado_cita="Agendada",
+                    id_tatuador = cot.get("id_tatuador")
+
+                    # Determinar la fecha seleccionada (estado de sesión o hoy)
+                    fecha_sel = st.session_state.get("agendar_fecha_seleccionada", str(date.today()))
+
+                    # Obtener bloques libres para esa fecha y tatuador
+                    bloques_libres = []
+                    try:
+                        with get_db() as db:
+                            bloques_libres = citas_svc.obtener_bloques_libres(db, fecha_sel, id_tatuador)
+                    except Exception:
+                        bloques_libres = []
+
+                    if not bloques_libres:
+                        alert("No hay bloques libres ese día para este tatuador.", "warning")
+                    else:
+                        with st.form("form_agendar_ficha"):
+                            col_fecha, col_bloque = st.columns(2)
+                            with col_fecha:
+                                fecha_cita = st.date_input(
+                                    "Fecha *",
+                                    min_value=date.today(),
+                                    value=date.fromisoformat(fecha_sel) if isinstance(fecha_sel, str) else date.today(),
+                                    key="agendar_fecha_ficha",
                                 )
-                                with get_db() as db:
-                                    citas_svc.crear_cita(db, datos, user)
-                                st.session_state.mostrar_agendar = False
-                                st.rerun()
-                            except Exception as e:
-                                alert(str(e), "error")
+                            with col_bloque:
+                                hora_bloque = st.selectbox(
+                                    "Bloque *",
+                                    bloques_libres,
+                                    key="agendar_bloque_ficha",
+                                )
+
+                            st.markdown(
+                                f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;margin-top:0.5rem;">Responsable (Tatuador)</div>', unsafe_allow_html=True
+                            )
+                            st.markdown(f'<div style="color:#ffffff;font-weight:600;">{responsable}</div>', unsafe_allow_html=True)
+
+                            if st.form_submit_button("Agendar Cita", type="primary", width="stretch"):
+                                try:
+                                    st.session_state.agendar_fecha_seleccionada = str(fecha_cita)
+                                    datos = SimpleNamespace(
+                                        id_cotizacion=id_cotizacion,
+                                        fecha_cita=str(fecha_cita),
+                                        hora_bloque=hora_bloque,
+                                        id_tatuador=id_tatuador,
+                                        id_motivo=1,
+                                        estado_cita="Agendada",
+                                    )
+                                    with get_db() as db:
+                                        citas_svc.crear_cita(db, datos, user)
+                                    st.session_state.mostrar_agendar = False
+                                    st.rerun()
+                                except Exception as e:
+                                    alert(str(e), "error")
+
+        # ---------- EXPANDER: REAGENDAR CITA ----------
+        if st.session_state.get("mostrar_reagendar"):
+            cita_para_reagendar = None
+            for c in citas_lista:
+                if c.get("estado_cita") in ("Agendada", "Reagendada"):
+                    cita_para_reagendar = c
+                    break
+
+            with st.expander("Reagendar Cita", expanded=True):
+                if not cita_para_reagendar:
+                    alert("No hay cita activa para reagendar.", "error")
+                else:
+                    st.markdown(
+                        f"""
+                        <div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1.5rem;margin-bottom:1.5rem;">
+                            <div style="font-weight:700;color:#ffffff;margin-bottom:0.5rem;">Reagendar Cita - Cotización {codigo}</div>
+                            <div style="display:flex;justify-content:space-between;margin-bottom:0.25rem;">
+                                <span style="color:#a1a1aa;">Fecha actual:</span>
+                                <span style="color:#ffffff;font-weight:600;">{str(cita_para_reagendar.get('fecha_cita', ''))[:10]}</span>
+                            </div>
+                            <div style="display:flex;justify-content:space-between;margin-bottom:0.25rem;">
+                                <span style="color:#a1a1aa;">Bloque actual:</span>
+                                <span style="color:#ffffff;font-weight:600;">{cita_para_reagendar.get('hora_bloque', '—')}</span>
+                            </div>
+                        </div>
+                        """,
+                        unsafe_allow_html=True,
+                    )
+
+                    try:
+                        with get_db() as db:
+                            motivos = db.execute(
+                                "SELECT id_motivo, descripcion FROM public.motivos ORDER BY id_motivo"
+                            ).fetchall()
+                    except Exception:
+                        motivos = []
+
+                    opciones_motivo = [(m.get("descripcion", ""), m.get("id_motivo")) for m in motivos]
+
+                    fecha_sel = st.session_state.get("reagendar_fecha_seleccionada", str(date.today()))
+
+                    bloques_libres = []
+                    try:
+                        with get_db() as db:
+                            bloques_libres = citas_svc.obtener_bloques_libres(db, fecha_sel, cot.get("id_tatuador"))
+                    except Exception:
+                        bloques_libres = []
+
+                    if not bloques_libres:
+                        alert("No hay bloques libres para esa fecha.", "warning")
+                    elif not opciones_motivo:
+                        alert("No hay motivos disponibles.", "error")
+                    else:
+                        with st.form("form_reagendar_ficha"):
+                            col_fecha, col_bloque = st.columns(2)
+                            with col_fecha:
+                                nueva_fecha = st.date_input(
+                                    "Nueva Fecha *",
+                                    min_value=date.today(),
+                                    value=date.fromisoformat(fecha_sel) if isinstance(fecha_sel, str) else date.today(),
+                                    key="reagendar_fecha_ficha",
+                                )
+                            with col_bloque:
+                                nueva_hora = st.selectbox(
+                                    "Nuevo Bloque *",
+                                    bloques_libres,
+                                    key="reagendar_bloque_ficha",
+                                )
+
+                            motivo_desc = st.selectbox(
+                                "Motivo *",
+                                [o[0] for o in opciones_motivo],
+                                key="reagendar_motivo_ficha",
+                            )
+                            id_motivo_sel = dict(opciones_motivo).get(motivo_desc)
+
+                            st.markdown(
+                                f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;margin-top:0.5rem;">Responsable (Tatuador)</div>', unsafe_allow_html=True
+                            )
+                            st.markdown(f'<div style="color:#ffffff;font-weight:600;">{responsable}</div>', unsafe_allow_html=True)
+
+                            if st.form_submit_button("Reagendar", type="primary", width="stretch"):
+                                try:
+                                    st.session_state.reagendar_fecha_seleccionada = str(nueva_fecha)
+                                    with get_db() as db:
+                                        citas_svc.reagendar_cita(
+                                            db, cita_para_reagendar["id_cita"],
+                                            str(nueva_fecha), nueva_hora, user, id_motivo=id_motivo_sel
+                                        )
+                                    st.session_state.mostrar_reagendar = False
+                                    st.rerun()
+                                except Exception as e:
+                                    alert(str(e), "error")
+
+        # ---------- EXPANDER: CANCELAR CITA ----------
+        if st.session_state.get("mostrar_cancelar_cita"):
+            cita_para_cancelar = None
+            for c in citas_lista:
+                if c.get("estado_cita") == "Agendada":
+                    cita_para_cancelar = c
+                    break
+
+            with st.expander("Cancelar Cita", expanded=True):
+                if not cita_para_cancelar:
+                    alert("No hay cita agendada para cancelar.", "error")
+                else:
+                    st.markdown(
+                        f"""
+                        <div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1.5rem;margin-bottom:1.5rem;">
+                            <div style="font-weight:700;color:#ffffff;margin-bottom:0.5rem;">Cancelar Cita - Cotización {codigo}</div>
+                            <div style="display:flex;justify-content:space-between;margin-bottom:0.25rem;">
+                                <span style="color:#a1a1aa;">Fecha:</span>
+                                <span style="color:#ffffff;font-weight:600;">{str(cita_para_cancelar.get('fecha_cita', ''))[:10]}</span>
+                            </div>
+                            <div style="display:flex;justify-content:space-between;margin-bottom:0.25rem;">
+                                <span style="color:#a1a1aa;">Bloque:</span>
+                                <span style="color:#ffffff;font-weight:600;">{cita_para_cancelar.get('hora_bloque', '—')}</span>
+                            </div>
+                        </div>
+                        """,
+                        unsafe_allow_html=True,
+                    )
+
+                    try:
+                        with get_db() as db:
+                            motivos = db.execute(
+                                "SELECT id_motivo, descripcion FROM public.motivos ORDER BY id_motivo"
+                            ).fetchall()
+                    except Exception:
+                        motivos = []
+
+                    opciones_motivo = [(m.get("descripcion", ""), m.get("id_motivo")) for m in motivos]
+
+                    if not opciones_motivo:
+                        alert("No hay motivos disponibles.", "error")
+                    else:
+                        with st.form("form_cancelar_cita_ficha"):
+                            motivo_desc = st.selectbox(
+                                "Motivo de cancelación *",
+                                [o[0] for o in opciones_motivo],
+                                key="cancelar_cita_motivo_ficha",
+                            )
+                            id_motivo_sel = dict(opciones_motivo).get(motivo_desc)
+
+                            if st.form_submit_button("Confirmar Cancelación", type="primary", width="stretch"):
+                                try:
+                                    with get_db() as db:
+                                        citas_svc.cancelar_cita(
+                                            db, cita_para_cancelar["id_cita"], id_motivo_sel, user
+                                        )
+                                    st.session_state.mostrar_cancelar_cita = False
+                                    st.rerun()
+                                except Exception as e:
+                                    alert(str(e), "error")
+
+        # ---------- EXPANDER: CANCELAR COTIZACIÓN ----------
+        if st.session_state.get("mostrar_cancelar_cot"):
+            with st.expander("Cancelar Cotización", expanded=True):
+                st.markdown(
+                    f"""
+                    <div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1.5rem;margin-bottom:1.5rem;">
+                        <div style="font-weight:700;color:#ffffff;margin-bottom:0.5rem;">Confirmar Cancelación de Cotización</div>
+                        <div style="color:#e50914;font-size:0.875rem;">
+                            <b>Advertencia:</b> Al cancelar, el estado cambiará a <b>Cancelado</b> y no se podrán registrar nuevos pagos ni citas.
+                        </div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+
+                confirma = st.checkbox("Confirmo la cancelación", key="chk_confirma_cancelar_cot")
+
+                if st.button("Cancelar Cotización", key="btn_confirma_cancelar_cot", type="primary", width="stretch", disabled=not confirma):
+                    try:
+                        with get_db() as db:
+                            cotizaciones_svc.cancelar_cotizacion(db, id_cotizacion, user)
+                        st.session_state.mostrar_cancelar_cot = False
+                        st.rerun()
+                    except Exception as e:
+                        alert(str(e), "error")
+
+        # ---------- EXPANDER: FINALIZAR COTIZACIÓN ----------
+        if st.session_state.get("mostrar_finalizar"):
+            with st.expander("Finalizar Cotización", expanded=True):
+                st.markdown(
+                    f"""
+                    <div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1.5rem;margin-bottom:1.5rem;">
+                        <div style="font-weight:700;color:#ffffff;margin-bottom:0.5rem;">Finalizar Cotización - {codigo}</div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+
+                with st.form("form_finalizar_ficha"):
+                    encuesta_val = st.number_input(
+                        "Resultado Encuesta 1-5 (opcional)", min_value=1, max_value=5, value=None,
+                        key="finalizar_encuesta_ficha",
+                    )
+
+                    if st.form_submit_button("Finalizar", type="primary", width="stretch"):
+                        try:
+                            with get_db() as db:
+                                cotizaciones_svc.finalizar_cotizacion(
+                                    db, id_cotizacion, resultado_encuesta=encuesta_val, user=user
+                                )
+                            st.session_state.mostrar_finalizar = False
+                            st.rerun()
+                        except Exception as e:
+                            alert(str(e), "error")
  

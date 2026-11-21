@@ -1,5 +1,4 @@
 from vistas.agenda import _mapas_ocupacion
-from vistas.consultas import _mapa_ocupacion_citas
 from utils.agenda import filtrar_citas_activas
 
 
@@ -17,11 +16,9 @@ def test_solo_estados_activos_ocupan_en_ambos_calendarios():
     for estado in ("Agendada", "Reagendada"):
         cita = crear_cita(estado)
         por_tatuador, por_bloque = _mapas_ocupacion([cita])
-        mapa_consultas = _mapa_ocupacion_citas([cita])
 
         assert por_tatuador[("2026-11-16", "10:00", "tat-1")] is cita
         assert por_bloque[("2026-11-16", "10:00")] == [cita]
-        assert mapa_consultas[("2026-11-16", "10:00", "tat-1")] is cita
 
 
 def test_cancelada_atendida_nula_y_desconocida_no_ocupan():
@@ -33,11 +30,9 @@ def test_cancelada_atendida_nula_y_desconocida_no_ocupan():
     ]
 
     por_tatuador, por_bloque = _mapas_ocupacion(citas)
-    mapa_consultas = _mapa_ocupacion_citas(citas)
 
     assert por_tatuador == {}
     assert por_bloque == {}
-    assert mapa_consultas == {}
 
 
 def test_filtrar_citas_activas_no_modifica_la_lista_de_historial():
@@ -64,8 +59,6 @@ def test_bloque_compartido_por_tatuadores_distintos_se_muestra_en_ambos():
     ]
 
     por_tatuador, por_bloque = _mapas_ocupacion(citas)
-    mapa_consultas = _mapa_ocupacion_citas(citas)
 
     assert len(por_tatuador) == 2
     assert len(por_bloque[("2026-11-16", "10:00")]) == 2
-    assert len(mapa_consultas) == 2

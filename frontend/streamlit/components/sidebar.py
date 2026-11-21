@@ -1,7 +1,7 @@
 import base64
 import streamlit as st
 from pathlib import Path
-from utils.session import logout
+from utils.session import logout, is_dueno, is_tatuador
 from utils.navigation import reset_module_view
 
 
@@ -56,15 +56,19 @@ def render_sidebar():
 
             st.markdown('<div class="premium-nav">', unsafe_allow_html=True)
 
+            rol = st.session_state.user.get("rol", "")
+
             items = [
                 ("inicio", "Inicio"),
                 ("cotizacion", "Cotizaciones"),
                 ("agenda", "Agenda"),
                 ("clientes", "Clientes"),
                 ("seguimiento", "Seguimiento"),
-                ("planilla", "Importación"),
-                ("reportes", "Reportes"),
             ]
+            if rol == "dueno":
+                items.append(("planilla", "Importación"))
+                items.append(("reportes", "Reportes"))
+                items.append(("usuarios", "Usuarios"))
 
             for page_key, label in items:
                 is_active = st.session_state.get("page") == page_key
