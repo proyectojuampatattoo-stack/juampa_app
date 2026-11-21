@@ -390,7 +390,9 @@ def obtener_detalle_cotizacion(id_cotizacion, user=None):
                 if not prop:
                     return None
                 # Si es tatuador, solo puede ver sus propias cotizaciones
-                if user_rol == "tatuador" and prop["id_tatuador"] != id_usuario:
+                # Usar el id_tatuador almacenado en session (mapeado durante login)
+                id_tatuador_session = st.session_state.get("id_tatuador")
+                if user_rol == "tatuador" and prop["id_tatuador"] != id_tatuador_session:
                     return None
                 # Si es otro rol distinto de dueño y no es su cotización, denegar
                 if user_rol != "tatuador" and user_rol != "dueno":

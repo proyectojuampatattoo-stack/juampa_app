@@ -61,7 +61,7 @@ def registrar_pago(db, datos, id_usuario):
         # Transición de estado_caja (paso a paso según tabla 1.4)
         nuevo_estado = estado_actual
         if datos.tipo_pago in ("Abono", "Nuevo Abono"):
-            if estado_actual == "Solo cotizando":
+            if estado_actual == "Solo cotizando" and total_pagado > 0:
                 nuevo_estado = "Abono pendiente"
         elif datos.tipo_pago == "Saldo":
             if estado_actual == "Abono pendiente" and total_pagado >= monto_cotizado:

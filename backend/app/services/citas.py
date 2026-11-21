@@ -271,7 +271,7 @@ def obtener_bloques_libres(db, fecha, id_tatuador, agora=None):
         for bloque in bloques:
             if agora and _fecha_hora_cita(fecha, bloque) <= agora_chile:
                 continue
-            if fecha_dt == hoy and _fecha_hora_cita(fecha, bloque) <= agora_chile:
+            if (agora is not None and fecha_dt == hoy) and _fecha_hora_cita(fecha, bloque) <= agora_chile:
                 continue
             cur.execute(
                 """

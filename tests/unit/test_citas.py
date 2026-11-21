@@ -529,3 +529,6 @@ def test_marcar_citas_vencidas_atendidas_recibe_conexion_no_contextmanager():
     with pytest.raises(AttributeError, match="cursor"):
         from app.services.citas import marcar_citas_vencidas_atendidas
         marcar_citas_vencidas_atendidas(fake_db, {"id_usuario": "u", "rol": "dueno"}, "cot-1")
+
+
+# 

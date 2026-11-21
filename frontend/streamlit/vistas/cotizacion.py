@@ -977,55 +977,51 @@ def render():
                     except Exception:
                         bloques_libres = []
 
-                    if not bloques_libres:
-                        alert("No hay bloques libres ese día para este tatuador.", "warning")
-                    else:
-                        with st.form("form_agendar_ficha"):
-                            col_fecha, col_bloque = st.columns(2)
-                            with col_fecha:
-                                fecha_cita = st.date_input(
-                                    "Fecha *",
-                                    min_value=date.today(),
-                                    value=date.fromisoformat(fecha_sel) if isinstance(fecha_sel, str) else date.today(),
-                                    key="agendar_fecha_ficha",
-                                )
-                            with col_bloque:
-                                hora_bloque = st.selectbox(
-                                    "Bloque *",
-                                    bloques_libres,
-                                    key="agendar_bloque_ficha",
-                                    index=None,
-                                    placeholder="Elige una opción",
-                                )
-                            if hora_bloque is None:
-                                st.info("Elige una opción.")
-
-                            st.markdown(
-                                f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;margin-top:0.5rem;">Responsable (Tatuador)</div>', unsafe_allow_html=True
+                    with st.form("form_agendar_ficha"):
+                        col_fecha, col_bloque = st.columns(2)
+                        with col_fecha:
+                            fecha_cita = st.date_input(
+                                "Fecha *",
+                                min_value=date.today(),
+                                value=date.fromisoformat(fecha_sel) if isinstance(fecha_sel, str) else date.today(),
+                                key="agendar_fecha_ficha",
                             )
-                            st.markdown(f'<div style="color:#ffffff;font-weight:600;">{responsable}</div>', unsafe_allow_html=True)
+                        with col_bloque:
+                            hora_bloque = st.selectbox(
+                                "Bloque *",
+                                bloques_libres,
+                                key="agendar_bloque_ficha",
+                                index=None,
+                                placeholder="Elige una opción",
+                            )
+                        if hora_bloque is None:
+                            st.info("Elige una opción.")
 
-                            if st.form_submit_button("Agendar Cita", type="primary", width="stretch"):
-                                if hora_bloque is None:
-                                    alert("Elige una opción.", "error")
-                                    st.stop()
-                                try:
-                                    st.session_state.agendar_fecha_seleccionada = str(fecha_cita)
-                                    datos = SimpleNamespace(
-                                        id_cotizacion=id_cotizacion,
-                                        fecha_cita=str(fecha_cita),
-                                        hora_bloque=hora_bloque,
-                                        id_tatuador=id_tatuador,
-                                        id_motivo=None,
-                                        estado_cita="Agendada",
-                                    )
-                                    with get_db() as db:
-                                        citas_svc.crear_cita(db, datos, user)
-                                    st.session_state.mostrar_agendar = False
-                                    st.rerun()
-                                except Exception as e:
-                                    alert(str(e), "error")
+                        st.markdown(
+                            f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;margin-top:0.5rem;">Responsable (Tatuador)</div>', unsafe_allow_html=True
+                        )
+                        st.markdown(f'<div style="color:#ffffff;font-weight:600;">{responsable}</div>', unsafe_allow_html=True)
 
+                        if st.form_submit_button("Agendar Cita", type="primary", width="stretch"):
+                            if hora_bloque is None:
+                                alert("Elige una opción.", "error")
+                                st.stop()
+                            try:
+                                st.session_state.agendar_fecha_seleccionada = str(fecha_cita)
+                                datos = SimpleNamespace(
+                                    id_cotizacion=id_cotizacion,
+                                    fecha_cita=str(fecha_cita),
+                                    hora_bloque=hora_bloque,
+                                    id_tatuador=id_tatuador,
+                                    id_motivo=None,
+                                    estado_cita="Agendada",
+                                )
+                                with get_db() as db:
+                                    citas_svc.crear_cita(db, datos, user)
+                                st.session_state.mostrar_agendar = False
+                                st.rerun()
+                            except Exception as e:
+                                alert(str(e), "error")
         # ---------- EXPANDER: REAGENDAR CITA ----------
         if st.session_state.get("mostrar_reagendar"):
             cita_para_reagendar = None
