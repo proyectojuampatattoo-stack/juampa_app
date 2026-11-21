@@ -511,3 +511,21 @@ def test_obtener_bloques_libres_ninguno_disponible(mock_db):
     resultado = obtener_bloques_libres(conn, "2025-01-15", "tat-1")
 
     assert resultado == []
+
+
+def test_marcar_citas_vencidas_atendidas_recibe_conexion_no_contextmanager():
+    """Detecta el bug: si get_db() se llama sin 'with', se pasa un context manager
+    a marcar_citas_vencidas_atendidas, que espera un objeto con .cursor()."""
+    from contextlib import contextmanager
+    import pytest
+
+    # Simula qué pasa si get_db() devuelve un context manager en lugar de una conexión
+    @contextmanager
+    def _fake_get_db():
+        yield "FAKE_CONTEXT_MANAGER"
+
+    fake_db = _fake_get_db()
+
+    with pytest.raises(AttributeError, match="cursor"):
+        from app.services.citas import marcar_citas_vencidas_atendidas
+        marcar_citas_vencidas_atendidas(fake_db, {"id_usuario": "u", "rol": "dueno"}, "cot-1")

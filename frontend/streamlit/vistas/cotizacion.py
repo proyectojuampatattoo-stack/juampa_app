@@ -633,7 +633,15 @@ def render():
         responsable = tatdor.get("nombre") or "—"
         codigo = str(id_cotizacion)[:8]
  
-        # ¿Hay cita activa (Agendada o Reagendada)?
+        # Aplicar lógica de "vencidas → Atendida" igual que obtener_citas
+        # (solo si no ya fue aplicado por el session state)
+        if f"_vh_aplicado_{id_cotizacion}" not in st.session_state:
+            with get_db() as db:
+                citas_svc.marcar_citas_vencidas_atendidas(
+                    db, user, id_cotizacion
+                )
+            st.session_state[f"_vh_aplicado_{id_cotizacion}"] = True
+
         citas_activas = [
             c for c in citas_lista
             if c.get("estado_cita") in ESTADOS_CITA_ACTIVA
@@ -648,9 +656,16 @@ def render():
         tiene_sesion_atendida = any(
             c.get("estado_cita") == "Atendida" for c in citas_lista
         )
-        texto_agendar = (
-            "Agregar sesión" if tiene_sesion_atendida else "Agendar Cita"
-        )
+
+        # Lógica del botón: "Agregar sesión" si hay cita Atendida y no hay activa;
+        # si no hay citas, "Agendar Cita". El abono no es requisito para agregar sesión.
+        if not citas_activas and total_pagado >= ABONO_MINIMO:
+            if tiene_sesion_atendida:
+                texto_agendar = "Agregar sesión"
+            else:
+                texto_agendar = "Agendar Cita"
+        else:
+            texto_agendar = "Agendar Cita"
 
         # Estado real de la BD (sin estado_efectivo calculado)
         estado_real = cot.get("estado_caja") or "Solo cotizando"
@@ -712,7 +727,8 @@ def render():
                 st.session_state.abono_tipo_ficha = None
                 st.rerun()
         with acc2:
-            puede_reservar = total_pagado >= ABONO_MINIMO and not citas_activas
+            # Puede reservar si no hay cita activa y ya se pagó el abono mínimo
+            puede_reservar = not citas_activas and total_pagado >= ABONO_MINIMO
             if st.button(
                 texto_agendar,
                 key="btn_agendar_cita",
@@ -883,15 +899,14 @@ def render():
                     )
 
                 monto_minimo = 1 if tipo_pago == "Saldo" else 20000
-                monto_actual = st.session_state.get("abono_monto_ficha")
-                if monto_actual is not None and monto_actual < monto_minimo:
-                    st.session_state.abono_monto_ficha = monto_minimo
+                # Asegurar valor por defecto en session_state
+                if "abono_monto_ficha" not in st.session_state:
+                    st.session_state.abono_monto_ficha = 20000
 
                 with col_monto:
                     monto_pago = st.number_input(
                         "Monto (CLP)",
                         min_value=monto_minimo,
-                        value=20000,
                         step=5000,
                         key="abono_monto_ficha",
                     )

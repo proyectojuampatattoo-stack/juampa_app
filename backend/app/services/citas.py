@@ -251,7 +251,7 @@ def crear_cita(db, datos, user):
         return {"id_cita": row["id_cita"]}
 
 
-def obtener_bloques_libres(db, fecha, id_tatuador, ahora=None):
+def obtener_bloques_libres(db, fecha, id_tatuador, agora=None):
     """Devuelve la lista de bloques horarios disponibles para un tatuador en una fecha.
 
     Args:
@@ -264,10 +264,14 @@ def obtener_bloques_libres(db, fecha, id_tatuador, ahora=None):
     """
     bloques = ["10:00", "13:00", "16:00", "18:00"]
     libres = []
-    ahora_chile = _ahora_chile(ahora)
+    fecha_dt = date.fromisoformat(fecha) if isinstance(fecha, str) else fecha
+    hoy = date.today()
+    agora_chile = _ahora_chile(agora) if agora else None
     with db.cursor() as cur:
         for bloque in bloques:
-            if _fecha_hora_cita(fecha, bloque) <= ahora_chile:
+            if agora and _fecha_hora_cita(fecha, bloque) <= agora_chile:
+                continue
+            if fecha_dt == hoy and _fecha_hora_cita(fecha, bloque) <= agora_chile:
                 continue
             cur.execute(
                 """
