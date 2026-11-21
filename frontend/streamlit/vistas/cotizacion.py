@@ -1001,7 +1001,7 @@ def render():
                                         fecha_cita=str(fecha_cita),
                                         hora_bloque=hora_bloque,
                                         id_tatuador=id_tatuador,
-                                        id_motivo=1,
+                                        id_motivo=None,
                                         estado_cita="Agendada",
                                     )
                                     with get_db() as db:
