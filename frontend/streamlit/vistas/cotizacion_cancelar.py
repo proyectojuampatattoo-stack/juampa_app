@@ -28,6 +28,19 @@ def render():
     try:
         with get_db() as db:
             with db.cursor() as cur:
+                # Verificar que el tatuador solo pueda cancelar sus propias cotizaciones
+                user = st.session_state.get("user")
+                if user and user.get("rol") == "tatuador":
+                    cur.execute(
+                        "SELECT id_tatuador FROM public.cotizaciones WHERE id_cotizacion = %s",
+                        (id_cotizacion,),
+                    )
+                    cot_tatuador = cur.fetchone()
+                    if not cot_tatuador or cot_tatuador["id_tatuador"] != user.get("id_usuario"):
+                        alert("No tienes permiso para cancelar esta cotización.", "error")
+                        st.session_state.page = "cotizacion_detalle"
+                        st.rerun()
+                        return
                 cur.execute(
                     """
                     SELECT c.estado_caja, c.monto_cotizado,

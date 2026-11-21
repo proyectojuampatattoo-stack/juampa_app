@@ -326,8 +326,8 @@ def obtener_detalle_cotizacion(id_cotizacion, user=None):
 
     Args:
         id_cotizacion: UUID de la cotización.
-        user: dict con rol e id_usuario. Si se proporciona, valida que el
-              usuario sea dueño o el tatuador asignado.
+        user: dict con rol e id_usuario. Si es tatuador, solo verá sus propias cotizaciones.
+              Si es dueño, verá todas. Si es None, no hay validación de propiedad (usar con cuidado).
     """
     user_rol = user.get("rol") if user else None
     id_usuario = user.get("id_usuario") if user else None
@@ -335,7 +335,7 @@ def obtener_detalle_cotizacion(id_cotizacion, user=None):
     conn = get_db_connection()
     try:
         with conn.cursor() as cur:
-            # Validar propiedad si se proporciona user
+            # Validar propiedad si se proporciona user y no es dueño
             if user_rol and user_rol != "dueno":
                 cur.execute(
                     """
@@ -347,10 +347,13 @@ def obtener_detalle_cotizacion(id_cotizacion, user=None):
                 prop = cur.fetchone()
                 if not prop:
                     return None
-                if prop["id_tatuador"] != id_usuario:
-                    raise ValueError(
-                        "No tienes permiso para ver el detalle de esta cotización."
-                    )
+                # Si es tatuador, solo puede ver sus propias cotizaciones
+                if user_rol == "tatuador" and prop["id_tatuador"] != id_usuario:
+                    return None
+                # Si es otro rol distinto de dueño y no es su cotización, denegar
+                if user_rol != "tatuador" and user_rol != "dueno":
+                    if prop["id_tatuador"] != id_usuario:
+                        return None
 
             cur.execute(
                 """

@@ -11,6 +11,7 @@ from vistas.agenda import render as render_agenda
 from vistas.clientes import render as render_clientes
 from vistas.seguimiento import render as render_seguimiento
 from vistas.usuarios import render as render_usuarios
+from vistas.mi_cuenta import render as render_mi_cuenta
 
 
 def main():
@@ -110,6 +111,8 @@ def main():
         render_seguimiento()
     elif page == "usuarios":
         render_usuarios()
+    elif page == "mi_cuenta":
+        render_mi_cuenta()
     else:
         render_inicio()
 

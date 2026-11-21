@@ -519,9 +519,10 @@ def render():
     # ============================================================
     elif st.session_state.cotizacion_estado == "ficha" and st.session_state.id_cotizacion_abierta:
         id_cotizacion = st.session_state.id_cotizacion_abierta
+        user = st.session_state.get("user")
  
         try:
-            detalle = cotizaciones_svc.obtener_detalle_cotizacion(id_cotizacion)
+            detalle = cotizaciones_svc.obtener_detalle_cotizacion(id_cotizacion, user)
         except Exception as e:
             alert(str(e), "error")
             detalle = None

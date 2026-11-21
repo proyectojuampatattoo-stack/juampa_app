@@ -93,6 +93,15 @@ def render():
     try:
         with get_db() as db:
             detalle = _obtener_detalle_cotizacion(db, id_cotizacion)
+            # Validar que el tatuador solo vea sus propias cotizaciones
+            user = st.session_state.get("user")
+            if user and user.get("rol") == "tatuador":
+                # El tatuador solo puede ver cotizaciones donde sea el id_tatuador
+                if detalle and detalle.get("id_tatuador") != user.get("id_usuario"):
+                    alert("No tienes permiso para ver este detalle de cotización.", "error")
+                    st.session_state.page = "cotizacion"
+                    st.rerun()
+                    return
             pagos = _obtener_pagos_cotizacion(db, id_cotizacion) or []
             citas = _obtener_citas_cotizacion(db, id_cotizacion) or []
     except Exception as e:

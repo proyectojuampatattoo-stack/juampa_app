@@ -69,6 +69,7 @@ def render_sidebar():
                 items.append(("planilla", "Importación"))
                 items.append(("reportes", "Reportes"))
                 items.append(("usuarios", "Usuarios"))
+            items.append(("mi_cuenta", "Mi cuenta"))
 
             for page_key, label in items:
                 is_active = st.session_state.get("page") == page_key

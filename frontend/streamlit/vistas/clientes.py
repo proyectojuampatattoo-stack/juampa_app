@@ -149,9 +149,10 @@ def render():
 
         # Pagos: obtener detalle de cada cotización para leer pagos
         pagos_cliente = []
+        user = st.session_state.get("user")
         for cot in cotizaciones_cliente:
             try:
-                detalle = cotizaciones_svc.obtener_detalle_cotizacion(cot["id_cotizacion"])
+                detalle = cotizaciones_svc.obtener_detalle_cotizacion(cot["id_cotizacion"], user)
                 if detalle and detalle.get("pagos"):
                     for p in detalle["pagos"]:
                         pagos_cliente.append({
