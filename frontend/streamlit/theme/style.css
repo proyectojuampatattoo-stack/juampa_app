@@ -376,6 +376,18 @@ h1, h2, h3, h4, h5, h6 {
     border-color: #e50914;
 }
 
+[data-testid="stFormSubmitButton"] button:not([kind*="primary"]) {
+    background-color: #1c252f !important;
+    color: #f3f6fa !important;
+    border: 1px solid #465361 !important;
+}
+
+[data-testid="stFormSubmitButton"] button:not([kind*="primary"]):hover {
+    background-color: #2b3541 !important;
+    color: #ffffff !important;
+    border-color: #ff2d55 !important;
+}
+
 /* ========== TABLAS ========== */
 .stDataFrame {
     background-color: #161b22;
@@ -878,6 +890,18 @@ section[data-testid="stSidebar"] > div {
     height: 100%;
 }
 
+.st-key-dashboard_embudo [data-testid="stVerticalBlockBorderWrapper"],
+.st-key-dashboard_seguimientos [data-testid="stVerticalBlockBorderWrapper"],
+.st-key-dashboard_proximas_sesiones [data-testid="stVerticalBlockBorderWrapper"],
+.st-key-dashboard_embudo[data-testid="stVerticalBlockBorderWrapper"],
+.st-key-dashboard_seguimientos[data-testid="stVerticalBlockBorderWrapper"],
+.st-key-dashboard_proximas_sesiones[data-testid="stVerticalBlockBorderWrapper"] {
+    padding: 1.25rem;
+    background: #232d38;
+    border: 1px solid #3a4654;
+    border-radius: 16px;
+}
+
 .premium-card-header {
     min-height: 2.5rem;
     display: flex;
@@ -1052,6 +1076,42 @@ section[data-testid="stSidebar"] > div {
     font-size: 0.8125rem;
     padding: 0.625rem 0.875rem;
     border-bottom: 1px solid #1a1a1a;
+}
+
+.tabla-sesiones-dashboard {
+    width: 100%;
+    table-layout: fixed;
+}
+
+.tabla-sesiones-dashboard th,
+.tabla-sesiones-dashboard td {
+    padding: 0.55rem 0.4rem;
+    overflow-wrap: anywhere;
+}
+
+.tabla-sesiones-dashboard th:nth-child(1),
+.tabla-sesiones-dashboard td:nth-child(1) {
+    width: 20%;
+}
+
+.tabla-sesiones-dashboard th:nth-child(2),
+.tabla-sesiones-dashboard td:nth-child(2) {
+    width: 12%;
+}
+
+.tabla-sesiones-dashboard th:nth-child(3),
+.tabla-sesiones-dashboard td:nth-child(3) {
+    width: 24%;
+}
+
+.tabla-sesiones-dashboard th:nth-child(4),
+.tabla-sesiones-dashboard td:nth-child(4) {
+    width: 22%;
+}
+
+.tabla-sesiones-dashboard th:nth-child(5),
+.tabla-sesiones-dashboard td:nth-child(5) {
+    width: 22%;
 }
 
 .tabla-estilizada tr:last-child td {

@@ -76,6 +76,9 @@
 - Bloques: 10:00, 13:00, 16:00, 18:00 (lunes a domingo).
 - Restricción única: `fecha_cita + hora_bloque + id_tatuador`.
 - Estados: Agendada, Reagendada, Cancelada, Atendida.
+- Al consultar cotizaciones o agenda después de la fecha y bloque, las citas activas no canceladas se marcan como Atendida.
+- Una cotización puede tener varias sesiones; cada cita nueva mantiene el mismo `id_cotizacion` y conserva los pagos asociados.
+- Una sesión nueva después de una cita atendida no consume ni exige otro abono inicial; reagendar una cita existente sigue las reglas de reagendamiento.
 - `id_motivo` obligatorio si estado es Cancelada o Reagendada.
 - Reagendamiento: máximo uno por abono pagado.
 
@@ -172,6 +175,8 @@ motivos (1) ----< (N) reactivaciones  (id_motivo_cierre FK)
 
 Valores: `Agendada`, `Reagendada`, `Cancelada`, `Atendida`.
 
+Las citas `Agendada` o `Reagendada` pasan a `Atendida` cuando ya pasó su fecha y hora de bloque, al consultar la cotización o la agenda. Una cancelación registrada antes de ese momento mantiene la cita como `Cancelada`.
+
 ### 4.3 Reglas de Pago y Abono
 
 1. Abono mínimo para confirmar cita: **$20.000 CLP**.
@@ -179,6 +184,7 @@ Valores: `Agendada`, `Reagendada`, `Cancelada`, `Atendida`.
 3. Si el cliente no asiste a la sesión ya reagendada, se exige un **nuevo abono de $20.000**.
 4. `saldo_pendiente = monto_cotizado - total_pagos_validos` (pagos anulados/rechazados no cuentan).
 5. `tipo_pago` = 'Abono' o 'Nuevo Abono' requiere `monto >= 20000`.
+6. Las sesiones adicionales del mismo tatuaje se agregan a la cotización existente y conservan sus pagos; no consumen ni exigen otro abono mínimo.
 
 ### 4.4 Reglas de Reagendamiento
 

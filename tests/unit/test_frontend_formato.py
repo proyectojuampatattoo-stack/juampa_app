@@ -1,5 +1,13 @@
 """Pruebas unitarias para frontend/streamlit/utils/formato.py"""
-from utils.formato import clp, pct, fecha_larga, hora_corta
+from utils.formato import (
+    clp,
+    pct,
+    fecha_larga,
+    hora_corta,
+    telefono_valido,
+    correo_valido,
+    monto_cotizado_valido,
+)
 
 
 def test_clp_formato_miles():
@@ -29,3 +37,25 @@ def test_pct_valor_none():
 def test_hora_corta():
     assert hora_corta("13:00:00") == "13:00"
     assert hora_corta("10:00:00") == "10:00"
+
+
+def test_telefono_valido_sigue_la_regla_existente():
+    assert telefono_valido("+56912345678") is True
+    assert telefono_valido("12345678") is True
+    assert telefono_valido("+56 912345678") is False
+    assert telefono_valido("123") is False
+
+
+def test_correo_valido_sigue_la_regla_existente():
+    assert correo_valido("juan.perez@gmail.com") is True
+    assert correo_valido("usuario@dominio.cl") is True
+    assert correo_valido("juanperez.gmail.com") is False
+    assert correo_valido("juan @gmail.com") is False
+
+
+def test_monto_cotizado_respeta_minimo_e_incrementos():
+    assert monto_cotizado_valido(20000) is True
+    assert monto_cotizado_valido(25000) is True
+    assert monto_cotizado_valido(50000) is True
+    assert monto_cotizado_valido(19999) is False
+    assert monto_cotizado_valido(21000) is False

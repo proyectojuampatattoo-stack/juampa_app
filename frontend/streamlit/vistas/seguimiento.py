@@ -101,6 +101,8 @@ def render():
             st.selectbox(
                 "Motivo de cierre",
                 [o[0] for o in opciones_motivo] if opciones_motivo else ["Sin motivos"],
+                index=None,
+                placeholder="Elige una opción",
                 key="cerrar_motivo_select",
                 width='stretch',
             )

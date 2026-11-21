@@ -1,12 +1,12 @@
 import streamlit as st
 from types import SimpleNamespace
 from utils.db import get_db
-from components.kpi_cards import panel_title, alert, pagina_header, kpi_card, estado_badge
+from components.kpi_cards import panel_title, alert, pagina_header, kpi_card, estado_badge, estado_campo
 from theme import load_theme
 from app.services import clientes as clientes_svc
 from app.services import cotizaciones as cotizaciones_svc
 from app.services import citas as citas_svc
-from utils.formato import clp
+from utils.formato import clp, telefono_valido, correo_valido
 from utils.session import is_tatuador
 
 
@@ -86,23 +86,54 @@ def render():
             with col1:
                 f_nombre = st.text_input("Nombre", value=cliente_sel.get("nombre", "") or "", max_chars=50)
                 f_telefono = st.text_input("Teléfono/WhatsApp", value=cliente_sel.get("telefono", "") or "", placeholder="+56912345678")
+                if f_telefono:
+                    if telefono_valido(f_telefono):
+                        estado_campo("Formato válido: 8 a 15 dígitos, con + opcional.", True)
+                    else:
+                        estado_campo("Teléfono inválido. Usa solo números y un + inicial opcional.", False)
                 f_instagram = st.text_input("Instagram", value=cliente_sel.get("instagram", "") or "", placeholder="@usuario")
                 f_edad = st.number_input("Edad", min_value=14, max_value=100, value=cliente_sel.get("edad") or None, key="ficha_edad")
-                f_medio = st.selectbox("Medio de contacto", ["", "Instagram", "WhatsApp", "Recomendación"],
-                                       index=(["", "Instagram", "WhatsApp", "Recomendación"].index(cliente_sel.get("medio_contacto", ""))
-                                              if cliente_sel.get("medio_contacto") in ["", "Instagram", "WhatsApp", "Recomendación"] else 0),
-                                       key="ficha_medio")
+                opciones_medio = ["Instagram", "WhatsApp", "Recomendación"]
+                medio_actual = cliente_sel.get("medio_contacto")
+                f_medio = st.selectbox(
+                    "Medio de contacto",
+                    opciones_medio,
+                    index=opciones_medio.index(medio_actual)
+                    if medio_actual in opciones_medio
+                    else None,
+                    placeholder="Elige una opción",
+                    key="ficha_medio",
+                )
             with col2:
                 f_apellido = st.text_input("Apellido", value=cliente_sel.get("apellido", "") or "", max_chars=50)
                 f_correo = st.text_input("Correo electrónico", value=cliente_sel.get("correo", "") or "", placeholder="usuario@dominio.cl")
-                f_sexo = st.selectbox("Sexo", ["", "Mujer", "Hombre", "No Especifica"],
-                                      index=(["", "Mujer", "Hombre", "No Especifica"].index(cliente_sel.get("sexo", ""))
-                                             if cliente_sel.get("sexo") in ["", "Mujer", "Hombre", "No Especifica"] else 0),
-                                      key="ficha_sexo")
-                f_ciudad = st.selectbox("Ciudad", ["", "Coquimbo", "La Serena", "Santiago", "Otra Ciudad"],
-                                        index=(["", "Coquimbo", "La Serena", "Santiago", "Otra Ciudad"].index(cliente_sel.get("ciudad", ""))
-                                               if cliente_sel.get("ciudad") in ["", "Coquimbo", "La Serena", "Santiago", "Otra Ciudad"] else 0),
-                                        key="ficha_ciudad")
+                if f_correo:
+                    if correo_valido(f_correo):
+                        estado_campo("Formato de correo válido.", True)
+                    else:
+                        estado_campo("Correo inválido. Ejemplo: usuario@dominio.cl", False)
+                opciones_sexo = ["Mujer", "Hombre", "No Especifica"]
+                sexo_actual = cliente_sel.get("sexo")
+                f_sexo = st.selectbox(
+                    "Sexo",
+                    opciones_sexo,
+                    index=opciones_sexo.index(sexo_actual)
+                    if sexo_actual in opciones_sexo
+                    else None,
+                    placeholder="Elige una opción",
+                    key="ficha_sexo",
+                )
+                opciones_ciudad = ["Coquimbo", "La Serena", "Santiago", "Otra Ciudad"]
+                ciudad_actual = cliente_sel.get("ciudad")
+                f_ciudad = st.selectbox(
+                    "Ciudad",
+                    opciones_ciudad,
+                    index=opciones_ciudad.index(ciudad_actual)
+                    if ciudad_actual in opciones_ciudad
+                    else None,
+                    placeholder="Elige una opción",
+                    key="ficha_ciudad",
+                )
 
             col_btn_save, col_btn_cancel = st.columns(2)
             with col_btn_save:
@@ -111,6 +142,12 @@ def render():
                 cancelar_ficha = st.form_submit_button("Cancelar", type="secondary", width='stretch')
 
             if guardar_ficha:
+                if not f_telefono or not telefono_valido(f_telefono):
+                    alert("Teléfono inválido. Usa solo números, con un + inicial opcional y 8 a 15 dígitos.", "error")
+                    st.stop()
+                if not f_correo or not correo_valido(f_correo):
+                    alert("Correo inválido. Ejemplo: usuario@dominio.cl", "error")
+                    st.stop()
                 try:
                     datos = SimpleNamespace(
                         nombre=f_nombre or None, apellido=f_apellido or None,

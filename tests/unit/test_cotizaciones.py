@@ -1,12 +1,121 @@
 """Pruebas unitarias para backend/app/services/cotizaciones.py"""
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 from app.services.cotizaciones import (
     crear_cotizacion,
+    crear_cotizacion_completa,
+    finalizar_cotizacion,
     obtener_cotizaciones,
     obtener_cotizaciones_seguimiento,
     obtener_detalle_cotizacion,
 )
+
+
+def test_finalizar_cotizacion_no_marca_cita_activa_como_atendida(
+    mock_db, usuario_dueno
+):
+    conn, cur = mock_db
+    cur.fetchall.return_value = []
+    cur.fetchone.side_effect = [
+        {"estado_caja": "Abonado/confirmado", "id_tatuador": "tat-1"},
+        {"id_cita": "cita-futura"},
+    ]
+
+    with pytest.raises(ValueError, match="mientras tenga una cita activa"):
+        finalizar_cotizacion(conn, "cot-1", user=usuario_dueno)
+
+    assert not any(
+        "UPDATE public.citas" in llamada.args[0]
+        for llamada in cur.execute.call_args_list
+    )
+    conn.commit.assert_not_called()
+
+
+def test_crear_cotizacion_completa_crea_cliente_nuevo(
+    mock_db, usuario_dueno, datos_cliente, datos_tatuaje, datos_cotizacion
+):
+    conn, cur = mock_db
+    datos_cliente.id_cliente = None
+    datos_cotizacion.rol_usuario = usuario_dueno["rol"]
+    datos_cotizacion.resultado_encuesta = 4
+    cur.fetchone.side_effect = [
+        {"id_cliente": "cli-nuevo"},
+        {"id_tatuaje": "tat-1"},
+        {"id_cotizacion": "cot-1"},
+    ]
+
+    resultado = crear_cotizacion_completa(
+        conn, datos_cliente, datos_tatuaje, datos_cotizacion
+    )
+
+    assert resultado == {
+        "id_cliente": "cli-nuevo",
+        "id_tatuaje": "tat-1",
+        "id_cotizacion": "cot-1",
+    }
+    assert "INSERT INTO public.clientes" in cur.execute.call_args_list[0].args[0]
+    assert cur.execute.call_args_list[2].args[1][-1] is None
+    conn.commit.assert_called_once()
+
+
+def test_crear_cotizacion_completa_reutiliza_cliente_del_tatuador(
+    mock_db, usuario_tatuador, datos_cliente, datos_tatuaje, datos_cotizacion
+):
+    conn, cur = mock_db
+    datos_cliente.id_cliente = "cli-existente"
+    datos_cotizacion.rol_usuario = usuario_tatuador["rol"]
+    datos_cotizacion.id_tatuador = usuario_tatuador["id_usuario"]
+    cur.fetchone.side_effect = [
+        {"id_cliente": "cli-existente"},
+        {"id_tatuaje": "tat-1"},
+        {"id_cotizacion": "cot-1"},
+    ]
+
+    resultado = crear_cotizacion_completa(
+        conn, datos_cliente, datos_tatuaje, datos_cotizacion
+    )
+
+    assert resultado["id_cliente"] == "cli-existente"
+    consulta_cliente, parametros = cur.execute.call_args_list[0].args
+    assert "id_usuario_creador = %s" in consulta_cliente
+    assert parametros == ("cli-existente", usuario_tatuador["id_usuario"])
+    assert "INSERT INTO public.clientes" not in consulta_cliente
+    conn.commit.assert_called_once()
+
+
+def test_crear_cotizacion_completa_rechaza_cliente_de_otro_tatuador(
+    mock_db, usuario_tatuador, datos_cliente, datos_tatuaje, datos_cotizacion
+):
+    conn, cur = mock_db
+    datos_cliente.id_cliente = "cli-ajeno"
+    datos_cotizacion.rol_usuario = usuario_tatuador["rol"]
+    datos_cotizacion.id_tatuador = usuario_tatuador["id_usuario"]
+    cur.fetchone.return_value = None
+
+    with pytest.raises(ValueError, match="no existe o no está disponible"):
+        crear_cotizacion_completa(
+            conn, datos_cliente, datos_tatuaje, datos_cotizacion
+        )
+
+    assert cur.execute.call_count == 1
+    conn.commit.assert_not_called()
+
+
+def test_crear_cotizacion_completa_rechaza_datos_obligatorios_de_tatuaje_vacios(
+    mock_db, datos_cliente, datos_tatuaje, datos_cotizacion
+):
+    conn, cur = mock_db
+    datos_tatuaje.estilo = ""
+
+    with pytest.raises(ValueError, match="estilo, la zona del cuerpo y el tamaño"):
+        crear_cotizacion_completa(
+            conn, datos_cliente, datos_tatuaje, datos_cotizacion
+        )
+
+    cur.execute.assert_not_called()
+    conn.commit.assert_not_called()
 
 
 def test_crear_cotizacion_devuelve_id(mock_db):
@@ -22,9 +131,11 @@ def test_crear_cotizacion_devuelve_id(mock_db):
         observaciones="Prueba",
         resultado_encuesta=None,
     )
+    datos.resultado_encuesta = 4
     resultado = crear_cotizacion(conn, datos)
 
     assert resultado == {"id_cotizacion": "cot-123"}
+    assert cur.execute.call_args.args[1][-1] is None
     conn.commit.assert_called_once()
 
 

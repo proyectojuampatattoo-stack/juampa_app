@@ -47,12 +47,16 @@ def _tabla_sesiones(sesiones):
             {
                 "Fecha": fecha_larga(s["fecha_cita"]),
                 "Hora": hora_corta(s["hora_bloque"]),
-                "Cliente / sesión": cliente,
+                "Cliente": cliente,
                 "Responsable": s.get("responsable_nombre") or "—",
-                "Estado de la cita": s["estado_cita"],
+                "Estado": s["estado_cita"],
             }
         )
-    render_tabla_estilizada(filas, key="tabla_proximas_sesiones")
+    render_tabla_estilizada(
+        filas,
+        key="tabla_proximas_sesiones",
+        class_name="tabla-sesiones-dashboard",
+    )
 
 
 def _fila_resumen(etiqueta, cantidad):
@@ -114,87 +118,79 @@ def _vista_dueno(db):
 
     st.markdown("<br>", unsafe_allow_html=True)
 
-    # --- Grid de cards premium (2 columnas)
-    c1, c2 = st.columns(2)
+    # --- Resumen y agenda
+    c1, c2 = st.columns([1, 1.25])
 
     with c1:
-        st.markdown(
-            """
-            <div class="premium-card">
+        with st.container(border=True, key="dashboard_embudo"):
+            st.markdown(
+                """
                 <div class="premium-card-header">
                     <div class="premium-card-title">De la consulta a la reserva</div>
                     <div class="premium-card-subtitle">Estado de cotización, no de cita</div>
                 </div>
-                <div class="premium-card-body">
-            """,
-            unsafe_allow_html=True,
-        )
-        try:
-            embudo = dash.obtener_embudo(db, user) or []
-        except Exception as e:
-            alert(f"No se pudo cargar el embudo: {str(e)}", "error")
-            embudo = []
-        if embudo:
-            st.markdown(
-                "".join(_fila_resumen(e["estado_caja"], e["cantidad"]) for e in embudo),
+                """,
                 unsafe_allow_html=True,
             )
-            st.caption(
-                "Los finalizados con saldo pendiente requieren conciliación. "
-                "No se presumen pagos ausentes."
-            )
-        else:
-            st.caption("Sin datos de embudo.")
-        st.markdown("</div></div>", unsafe_allow_html=True)
+            try:
+                embudo = dash.obtener_embudo(db, user) or []
+            except Exception as e:
+                alert(f"No se pudo cargar el embudo: {str(e)}", "error")
+                embudo = []
+            if embudo:
+                st.markdown(
+                    "".join(_fila_resumen(e["estado_caja"], e["cantidad"]) for e in embudo),
+                    unsafe_allow_html=True,
+                )
+                st.caption(
+                    "Los finalizados con saldo pendiente requieren conciliación. "
+                    "No se presumen pagos ausentes."
+                )
+            else:
+                st.caption("Sin datos de embudo.")
 
-        st.markdown("<br>", unsafe_allow_html=True)
-
-        st.markdown(
-            """
-            <div class="premium-card">
+        with st.container(border=True, key="dashboard_seguimientos"):
+            st.markdown(
+                """
                 <div class="premium-card-header">
                     <div class="premium-card-title">Seguimientos pendientes</div>
                     <div class="premium-card-subtitle">Gestión manual por WhatsApp</div>
                 </div>
-                <div class="premium-card-body">
-            """,
-            unsafe_allow_html=True,
-        )
-        try:
-            seg = dash.obtener_seguimientos(db, user) or {}
-        except Exception as e:
-            alert(f"No se pudieron cargar los seguimientos: {str(e)}", "error")
-            seg = {}
-        if seg:
-            st.markdown(
-                _fila_resumen("Sin abono hace más de 3 días", len(seg.get("cotizaciones_sin_abono", [])))
-                + _fila_resumen("Recordatorios para mañana", len(seg.get("recordatorios_manana", [])))
-                + _fila_resumen("Encuestas de satisfacción", len(seg.get("encuestas_pendientes", []))),
+                """,
                 unsafe_allow_html=True,
             )
-        else:
-            st.info("No hay seguimientos pendientes.")
-        st.markdown("</div></div>", unsafe_allow_html=True)
+            try:
+                seg = dash.obtener_seguimientos(db, user) or {}
+            except Exception as e:
+                alert(f"No se pudieron cargar los seguimientos: {str(e)}", "error")
+                seg = {}
+            if seg:
+                st.markdown(
+                    _fila_resumen("Sin abono hace más de 3 días", len(seg.get("cotizaciones_sin_abono", [])))
+                    + _fila_resumen("Recordatorios para mañana", len(seg.get("recordatorios_manana", [])))
+                    + _fila_resumen("Encuestas de satisfacción", len(seg.get("encuestas_pendientes", []))),
+                    unsafe_allow_html=True,
+                )
+            else:
+                st.info("No hay seguimientos pendientes.")
 
     with c2:
-        st.markdown(
-            """
-            <div class="premium-card">
+        with st.container(border=True, key="dashboard_proximas_sesiones"):
+            st.markdown(
+                """
                 <div class="premium-card-header">
                     <div class="premium-card-title">Próximas sesiones</div>
                     <div class="premium-card-subtitle">Agenda de citas próximas</div>
                 </div>
-                <div class="premium-card-body">
-            """,
-            unsafe_allow_html=True,
-        )
-        try:
-            sesiones = dash.obtener_proximas_sesiones(db, user) or []
-        except Exception as e:
-            alert(f"No se pudieron cargar las sesiones: {str(e)}", "error")
-            sesiones = []
-        _tabla_sesiones(sesiones)
-        st.markdown("</div></div>", unsafe_allow_html=True)
+                """,
+                unsafe_allow_html=True,
+            )
+            try:
+                sesiones = dash.obtener_proximas_sesiones(db, user) or []
+            except Exception as e:
+                alert(f"No se pudieron cargar las sesiones: {str(e)}", "error")
+                sesiones = []
+            _tabla_sesiones(sesiones)
 
     # --- Importes por estilo (solo dueño)
     st.markdown("<br>", unsafe_allow_html=True)

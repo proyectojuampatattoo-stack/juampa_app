@@ -36,6 +36,20 @@ def alert(message, tipo="error"):
     )
 
 
+def estado_campo(mensaje, valido):
+    color = "#00d084" if valido else "#ff9f43"
+    fondo = "rgba(0, 208, 132, 0.12)" if valido else "rgba(255, 159, 67, 0.12)"
+    icono = "✓" if valido else "!"
+    st.markdown(
+        f'<div role="status" style="margin-top:-0.35rem;margin-bottom:0.75rem;'
+        f'padding:0.5rem 0.7rem;border:1px solid {color};border-radius:8px;'
+        f'background:{fondo};font-size:0.8125rem;font-weight:600;line-height:1.4;">'
+        f'<span style="color:{color};">{icono}</span>&nbsp;'
+        f'<span style="color:#f3f6fa;">{mensaje}</span></div>',
+        unsafe_allow_html=True,
+    )
+
+
 def estado_badge(valor):
     """Devuelve un badge HTML con el color según el estado de la cotización."""
     mapa = {

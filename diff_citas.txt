@@ -1,0 +1,150 @@
+﻿diff --git a/backend/app/services/citas.py b/backend/app/services/citas.py
+index e78b21f..3143004 100644
+--- a/backend/app/services/citas.py
++++ b/backend/app/services/citas.py
+@@ -1,3 +1,6 @@
++from datetime import date, datetime, time
++from zoneinfo import ZoneInfo
++
+ from app.core.database import get_db_connection
+ from app.validators.agenda import (
+     bloque_disponible,
+@@ -12,7 +15,79 @@ from app.validators.estado_caja import (
+ from app.validators.pagos import ABONO_MINIMO
+ 
+ 
++_ZONA_HORARIA_CHILE = ZoneInfo("America/Santiago")
++
++
++def _ahora_chile(ahora=None):
++    if ahora is None:
++        return datetime.now(_ZONA_HORARIA_CHILE)
++    if ahora.tzinfo is None:
++        return ahora.replace(tzinfo=_ZONA_HORARIA_CHILE)
++    return ahora.astimezone(_ZONA_HORARIA_CHILE)
++
++
++def _fecha_hora_cita(fecha, hora):
++    if isinstance(fecha, str):
++        fecha = date.fromisoformat(fecha[:10])
++    if isinstance(hora, str):
++        hora = time.fromisoformat(hora)
++    return datetime.combine(fecha, hora).replace(tzinfo=_ZONA_HORARIA_CHILE)
++
++
++def marcar_citas_vencidas_atendidas(db, user, id_cotizacion=None, ahora=None):
++    """Marca como atendidas las citas cuyo bloque ya pas├│, sin alterar canceladas."""
++    rol = user.get("rol") if user else None
++    parametros = []
++    condiciones = [
++        "ci.id_cotizacion = c.id_cotizacion",
++        "ci.estado_cita IN ('Agendada', 'Reagendada')",
++    ]
++
++    if rol != "dueno":
++        id_usuario = user.get("id_usuario") if user else None
++        if rol != "tatuador" or not id_usuario:
++            raise ValueError("No tienes permiso para actualizar estas citas.")
++        condiciones.append("c.id_tatuador = %s")
++        parametros.append(id_usuario)
++
++    if id_cotizacion:
++        condiciones.append("ci.id_cotizacion = %s")
++        parametros.append(id_cotizacion)
++
++    ahora_chile = _ahora_chile(ahora)
++
++    with db.cursor() as cur:
++        cur.execute(
++            f"""
++            SELECT ci.id_cita, ci.fecha_cita, ci.hora_bloque
++            FROM public.citas ci
++            JOIN public.cotizaciones c ON ci.id_cotizacion = c.id_cotizacion
++            WHERE {" AND ".join(condiciones)}
++            """,
++            tuple(parametros),
++        )
++        citas = cur.fetchall()
++        vencidas = []
++        for cita in citas:
++            fecha_hora_cita = _fecha_hora_cita(
++                cita["fecha_cita"], cita["hora_bloque"]
++            )
++            if fecha_hora_cita <= ahora_chile:
++                cur.execute(
++                    """
++                    UPDATE public.citas
++                    SET estado_cita = 'Atendida'
++                    WHERE id_cita = %s
++                      AND estado_cita IN ('Agendada', 'Reagendada')
++                    """,
++                    (cita["id_cita"],),
++                )
++                vencidas.append(cita["id_cita"])
++        return vencidas
++
++
+ def obtener_citas(db, user):
++    marcar_citas_vencidas_atendidas(db, user)
+     rol = user.get("rol")
+     id_usuario = user.get("id_usuario")
+     with db.cursor() as cur:
+@@ -97,6 +172,9 @@ def _actualizar_estado_caja(cur, id_cotizacion):
+ def crear_cita(db, datos, user):
+     id_usuario = user.get("id_usuario")
+     id_cotizacion = datos.id_cotizacion
++    if _fecha_hora_cita(datos.fecha_cita, datos.hora_bloque) <= _ahora_chile():
++        raise ValueError("No se puede agendar un bloque que ya pas├│.")
++    marcar_citas_vencidas_atendidas(db, user, id_cotizacion)
+ 
+     with db.cursor() as cur:
+         # Verificar que el bloque est├® disponible (usando fn_bloque_disponible de BD)
+@@ -173,7 +251,7 @@ def crear_cita(db, datos, user):
+         return {"id_cita": row["id_cita"]}
+ 
+ 
+-def obtener_bloques_libres(db, fecha, id_tatuador):
++def obtener_bloques_libres(db, fecha, id_tatuador, ahora=None):
+     """Devuelve la lista de bloques horarios disponibles para un tatuador en una fecha.
+ 
+     Args:
+@@ -186,8 +264,11 @@ def obtener_bloques_libres(db, fecha, id_tatuador):
+     """
+     bloques = ["10:00", "13:00", "16:00", "18:00"]
+     libres = []
++    ahora_chile = _ahora_chile(ahora)
+     with db.cursor() as cur:
+         for bloque in bloques:
++            if _fecha_hora_cita(fecha, bloque) <= ahora_chile:
++                continue
+             cur.execute(
+                 """
+                 SELECT public.fn_bloque_disponible(%s, %s, %s) AS disponible
+@@ -201,6 +282,9 @@ def obtener_bloques_libres(db, fecha, id_tatuador):
+ 
+ def reagendar_cita(db, id_cita, nueva_fecha, nueva_hora, user, id_motivo=None):
+     id_usuario = user.get("id_usuario")
++    if _fecha_hora_cita(nueva_fecha, nueva_hora) <= _ahora_chile():
++        raise ValueError("No se puede reagendar a un bloque que ya pas├│.")
++    marcar_citas_vencidas_atendidas(db, user)
+     with db.cursor() as cur:
+         # Obtener la cita vigente y su cotizaci├│n
+         cur.execute(
+@@ -268,6 +352,7 @@ def reagendar_cita(db, id_cita, nueva_fecha, nueva_hora, user, id_motivo=None):
+ 
+ def cancelar_cita(db, id_cita, id_motivo, user):
+     id_usuario = user.get("id_usuario")
++    marcar_citas_vencidas_atendidas(db, user)
+     with db.cursor() as cur:
+         # Verificar que la cita exista y el usuario tenga acceso
+         cur.execute(
+@@ -287,6 +372,9 @@ def cancelar_cita(db, id_cita, id_motivo, user):
+         if user_rol != "dueno" and cita["id_tatuador"] != id_usuario:
+             raise ValueError("No tienes permiso para cancelar esta cita.")
+ 
++        if cita["estado_cita"] not in ("Agendada", "Reagendada"):
++            raise ValueError("Solo se puede cancelar una cita activa.")
++
+         validar_motivo_requerido("Cancelada", id_motivo)
+ 
+         cur.execute(

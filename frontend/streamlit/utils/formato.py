@@ -1,10 +1,36 @@
 from datetime import date, datetime
+import re
 
 DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
 MESES = [
     "enero", "febrero", "marzo", "abril", "mayo", "junio",
     "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
 ]
+
+TELEFONO_RE = re.compile(r"^\+?[0-9]{8,15}$")
+CORREO_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+MONTO_COTIZADO_MINIMO = 20000
+INCREMENTO_MONTO_COTIZADO = 5000
+
+
+def telefono_valido(telefono):
+    """Valida el formato definido en el diccionario de datos y la base."""
+    return bool(TELEFONO_RE.fullmatch(str(telefono or "").strip()))
+
+
+def correo_valido(correo):
+    """Valida el formato definido en el diccionario de datos y la base."""
+    return bool(CORREO_RE.fullmatch(str(correo or "").strip()))
+
+
+def monto_cotizado_valido(monto):
+    """Valida el mínimo y los incrementos permitidos para una cotización."""
+    return (
+        isinstance(monto, int)
+        and not isinstance(monto, bool)
+        and monto >= MONTO_COTIZADO_MINIMO
+        and (monto - MONTO_COTIZADO_MINIMO) % INCREMENTO_MONTO_COTIZADO == 0
+    )
 
 
 def clp(valor):

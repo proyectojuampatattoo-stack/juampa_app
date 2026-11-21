@@ -15,7 +15,7 @@ def crear_cotizacion(db, datos):
             (
                 datos.id_cliente, datos.id_tatuaje, datos.id_tatuador,
                 datos.monto_cotizado, datos.estado_caja,
-                datos.observaciones, datos.resultado_encuesta,
+                datos.observaciones, None,
             ),
         )
         row = cur.fetchone()
@@ -24,33 +24,68 @@ def crear_cotizacion(db, datos):
 
 
 def crear_cotizacion_completa(db, cliente, tatuaje, cotizacion):
-    """Crea cliente, tatuaje y cotización en una sola transacción.
+    """Crea una cotización en una sola transacción, reutilizando el cliente permitido.
 
     Args:
         cliente: MagicMock/dict con campos de clientes.
         tatuaje: MagicMock/dict con campos de tatuajes.
         cotizacion: MagicMock/dict con campos de cotizaciones.
-
     Returns:
         dict con id_cliente, id_tatuaje, id_cotizacion.
     """
+    if any(
+        not getattr(tatuaje, campo, None)
+        or not str(getattr(tatuaje, campo)).strip()
+        for campo in ("estilo", "zona_cuerpo", "tamano")
+    ):
+        raise ValueError("El estilo, la zona del cuerpo y el tamaño del tatuaje son obligatorios.")
+
     with db.cursor() as cur:
-        # Insertar cliente
-        cur.execute(
-            """
-            INSERT INTO public.clientes
-                (nombre, apellido, telefono, correo, instagram,
-                 sexo, edad, ciudad, medio_contacto, id_usuario_creador)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-            RETURNING id_cliente
-            """,
-            (
-                cliente.nombre, cliente.apellido, cliente.telefono, cliente.correo,
-                cliente.instagram, cliente.sexo, cliente.edad, cliente.ciudad,
-                cliente.medio_contacto, cotizacion.id_tatuador,
-            ),
-        )
-        id_cliente = cur.fetchone()["id_cliente"]
+        cliente_existente_id = getattr(cliente, "id_cliente", None)
+        if cliente_existente_id:
+            rol = getattr(cotizacion, "rol_usuario", None)
+            id_usuario = cotizacion.id_tatuador
+            if rol == "dueno":
+                cur.execute(
+                    """
+                    SELECT id_cliente
+                    FROM public.clientes
+                    WHERE id_cliente = %s
+                    """,
+                    (cliente_existente_id,),
+                )
+            elif rol == "tatuador" and id_usuario:
+                cur.execute(
+                    """
+                    SELECT id_cliente
+                    FROM public.clientes
+                    WHERE id_cliente = %s AND id_usuario_creador = %s
+                    """,
+                    (cliente_existente_id, id_usuario),
+                )
+            else:
+                raise ValueError("No tienes permiso para usar este cliente.")
+
+            cliente_row = cur.fetchone()
+            if not cliente_row:
+                raise ValueError("El cliente seleccionado no existe o no está disponible.")
+            id_cliente = cliente_row["id_cliente"]
+        else:
+            cur.execute(
+                """
+                INSERT INTO public.clientes
+                    (nombre, apellido, telefono, correo, instagram,
+                     sexo, edad, ciudad, medio_contacto, id_usuario_creador)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                RETURNING id_cliente
+                """,
+                (
+                    cliente.nombre, cliente.apellido, cliente.telefono, cliente.correo,
+                    cliente.instagram, cliente.sexo, cliente.edad, cliente.ciudad,
+                    cliente.medio_contacto, cotizacion.id_tatuador,
+                ),
+            )
+            id_cliente = cur.fetchone()["id_cliente"]
 
         # Insertar tatuaje
         cur.execute(
@@ -78,7 +113,7 @@ def crear_cotizacion_completa(db, cliente, tatuaje, cotizacion):
             (
                 id_cliente, id_tatuaje, cotizacion.id_tatuador,
                 cotizacion.monto_cotizado, cotizacion.estado_caja,
-                cotizacion.observaciones, cotizacion.resultado_encuesta,
+                cotizacion.observaciones, None,
             ),
         )
         id_cotizacion = cur.fetchone()["id_cotizacion"]
@@ -207,7 +242,7 @@ def cancelar_cotizacion(db, id_cotizacion, user):
 
 
 def finalizar_cotizacion(db, id_cotizacion, resultado_encuesta=None, user=None):
-    """Finaliza una cotización: cita Atendida + estado Finalizado + encuesta opcional.
+    """Finaliza una cotización sin alterar el estado de citas futuras.
 
     Args:
         id_cotizacion: UUID de la cotización.
@@ -216,6 +251,10 @@ def finalizar_cotizacion(db, id_cotizacion, resultado_encuesta=None, user=None):
     """
     user_rol = user.get("rol") if user else None
     id_usuario = user.get("id_usuario") if user else None
+    from app.services.citas import marcar_citas_vencidas_atendidas
+
+    if user:
+        marcar_citas_vencidas_atendidas(db, user, id_cotizacion)
 
     with db.cursor() as cur:
         # Verificar propiedad/rol
@@ -237,20 +276,23 @@ def finalizar_cotizacion(db, id_cotizacion, resultado_encuesta=None, user=None):
         if user_rol != "dueno" and row["id_tatuador"] != id_usuario:
             raise ValueError("No tienes permiso para finalizar esta cotización.")
 
-        # Marcar la cita activa como Atendida
         cur.execute(
             """
-            UPDATE public.citas
-            SET estado_cita = 'Atendida'
+            SELECT id_cita
+            FROM public.citas
             WHERE id_cotizacion = %s
-              AND estado_cita = 'Agendada'
-            RETURNING id_cita
+              AND estado_cita IN ('Agendada', 'Reagendada')
+            LIMIT 1
             """,
             (id_cotizacion,),
         )
+        if cur.fetchone():
+            raise ValueError(
+                "No se puede finalizar la cotización mientras tenga una cita activa."
+            )
 
-        # Cambiar estado de la cotización a Finalizado
         validar_transicion_estado_caja(row["estado_caja"], "Finalizado")
+        # La atención de las citas se registra al pasar su fecha y bloque.
         cur.execute(
             """
             UPDATE public.cotizaciones
