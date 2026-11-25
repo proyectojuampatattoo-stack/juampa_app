@@ -132,26 +132,17 @@ def render():
 
         # Mensaje informativo
 
-            st.markdown(
-
-            f"""
-
-            <div style="background:#121417;border:1px solid #30363d;border-radius:10px;padding:1rem 1.25rem;margin-bottom:1.5rem;>
-
-            <div style="font-size:0.875rem;color:#a1a1aa;line-height:1.5;>
-
-            Editar el contacto no cambia la historia.<br>
-
-            Los pagos, cotizaciones y citas anteriores conservan sus registros.<br>
-
-            Esta ficha no tiene Activo/Inactivo; ese atributo corresponde a usuarios.
-
-            </div>
-
-            """,
-
+        st.markdown(
+            """
+<div style="background:#121417;border:1px solid #30363d;border-radius:10px;padding:1rem 1.25rem;margin-bottom:1.5rem;">
+<div style="font-size:0.875rem;color:#a1a1aa;line-height:1.5;">
+Editar el contacto no cambia la historia.<br>
+Los pagos, cotizaciones y citas anteriores conservan sus registros.<br>
+Esta ficha no tiene Activo/Inactivo; ese atributo corresponde a usuarios.
+</div>
+</div>
+""",
             unsafe_allow_html=True,
-
         )
 
 
@@ -748,7 +739,8 @@ def render():
 
             if enc_values:
 
-                prom = sum(enc_values) / len(enc_values)
+                enc_nums = [int(v) for v in enc_values if isinstance(v, (int, float)) or (isinstance(v, str) and v.strip().isdigit())]
+                prom = (sum(enc_nums) / len(enc_nums)) if enc_nums else None
 
                 estrellas = "★" * int(round(prom)) + "☆" * (5 - int(round(prom)))
 
@@ -810,27 +802,18 @@ def render():
 
 
 
-st.markdown(
-
-    """
-
-    <div style="background:#121417;border:1px solid #30363d;border-radius:10px;padding:1rem 1.25rem;margin-bottom:1.5rem;>
-
-    <div style="font-size:0.875rem;color:#a1a1aa;line-height:1.5;>
-
-        Editar el contacto no cambia la historia.<br>
-
-        Los pagos, cotizaciones y citas anteriores conservan sus registros.<br>
-
-        Esta ficha no tiene Activo/Inactivo; ese atributo corresponde a usuarios.
-
-    </div>
-
-    "",
-
-    unsafe_allow_html=True,
-
-)
+    st.markdown(
+        """
+<div style="background:#121417;border:1px solid #30363d;border-radius:10px;padding:1rem 1.25rem;margin-bottom:1.5rem;">
+<div style="font-size:0.875rem;color:#a1a1aa;line-height:1.5;">
+Editar el contacto no cambia la historia.<br>
+Los pagos, cotizaciones y citas anteriores conservan sus registros.<br>
+Esta ficha no tiene Activo/Inactivo; ese atributo corresponde a usuarios.
+</div>
+</div>
+""",
+        unsafe_allow_html=True,
+    )
 
 
 
