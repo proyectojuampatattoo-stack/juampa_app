@@ -274,7 +274,7 @@ def render():
                     with col_sexo:
                         sexo = st.selectbox(
                             "Sexo (opcional)",
-                            ["Mujer", "Hombre", "No Especifica"],
+                            list(SEXOS),
                             index=None,
                             placeholder="Elige una opción",
                             key="wizard_cli_sexo",
@@ -284,7 +284,7 @@ def render():
                     with col_ciudad:
                         ciudad = st.selectbox(
                             "Ciudad (opcional)",
-                            ["Coquimbo", "La Serena", "Santiago", "Otra Ciudad"],
+                            list(CIUDADES),
                             index=None,
                             placeholder="Elige una opción",
                             key="wizard_cli_ciudad",
@@ -492,7 +492,7 @@ def render():
                 with col_sexo:
                     sexo_opt = st.selectbox(
                         "Sexo (opcional)",
-                        ["Mujer", "Hombre", "No Especifica"],
+                        list(SEXOS),
                         index=None,
                         placeholder="Elige una opción",
                         key="wizard_opt_sexo",
@@ -502,7 +502,7 @@ def render():
                 with col_ciudad:
                     ciudad_opt = st.selectbox(
                         "Ciudad (opcional)",
-                        ["Coquimbo", "La Serena", "Santiago", "Otra Ciudad"],
+                        list(CIUDADES),
                         index=None,
                         placeholder="Elige una opción",
                         key="wizard_opt_ciudad",
