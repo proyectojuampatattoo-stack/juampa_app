@@ -34,7 +34,7 @@ def render_tabla_estilizada(data, key="tabla", class_name=None):
     table_classes = "tabla-estilizada"
     if class_name:
         table_classes += f" {class_name}"
-    html = [f'<table class="{table_classes}">']
+    html = [f'<div class="tabla-scroll"><table class="{table_classes}">']
     html.append("<thead><tr>")
     for col in df.columns:
         align = ' style="text-align:right;"' if col in monto_cols else ""
@@ -61,7 +61,7 @@ def render_tabla_estilizada(data, key="tabla", class_name=None):
             html.append(f"<td{align}>{celda}</td>")
         html.append("</tr>")
 
-    html.append("</tbody></table>")
+    html.append("</tbody></table></div>")
     st.markdown("".join(html), unsafe_allow_html=True)
 
 

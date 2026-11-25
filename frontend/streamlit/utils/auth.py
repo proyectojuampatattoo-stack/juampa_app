@@ -49,47 +49,103 @@ def iniciar_sesion(correo: str, password: str) -> dict | None:
         "token": token,
     }
 
-def enviar_recuperacion_clave(correo: str) -> tuple[bool, str]:
-    """Envía enlace de recuperación de clave a Supabase Auth.
+def _configuracion_supabase_auth() -> tuple[str, str]:
+    url = os.environ.get("SUPABASE_URL")
+    clave = os.environ.get("SUPABASE_ANON_KEY")
+    if not url or not clave:
+        raise ValueError("Falta configurar SUPABASE_URL o SUPABASE_ANON_KEY.")
+    return url.rstrip("/"), clave
 
-    Devuelve (True, mensaje) o (False, error_legible).
-    Usa SUPABASE_URL y SUPABASE_ANON_KEY ya configurados.
-    """
+
+def _detalle_error_auth(resp) -> str:
     try:
-        url = os.environ["SUPABASE_URL"]
-        clave = os.environ["SUPABASE_ANON_KEY"]
+        body = resp.json()
+    except ValueError:
+        body = None
 
+    if isinstance(body, dict):
+        for campo in ("msg", "error_description", "message", "error"):
+            valor = body.get(campo)
+            if valor:
+                detalle = str(valor).strip()
+                if detalle:
+                    return detalle
+
+    return (resp.text or "").strip()[:300] or "Respuesta sin detalle"
+
+
+def enviar_recuperacion_clave(correo: str) -> tuple[bool, str]:
+    """Envía un enlace de recuperación mediante Supabase Auth."""
+    try:
+        url, clave = _configuracion_supabase_auth()
         resp = requests.post(
             f"{url}/auth/v1/recover",
-            headers={"apikey": clave},
+            headers={"apikey": clave, "Content-Type": "application/json"},
             json={"email": correo},
             timeout=10,
         )
-        if resp.status_code not in (200, 201, 204):
-            try:
-                body = resp.json()
-                # Try multiple possible keys for the error message
-                error_msg = (
-                    body.get("message")
-                    or body.get("msg")
-                    or body.get("error_description")
-                    or body.get("error")
-                    or str(resp.status_code)
-                )
-                # Spanish-friendly error mapping
-                error_map = {
-                    "400": "Correo inválido o formato incorrecto",
-                    "403": "Acceso denegado - revisa tus credenciales",
-                    "429": "Demasiados intentos, intenta más tarde",
-                    "default": "Error al enviar el enlace",
-                }
-                error_msg = error_map.get(error_msg, error_msg)
-            except Exception:
-                error_msg = "Error al procesar la respuesta"
-            return False, error_msg
-        return True, "Se ha enviado un enlace de recuperación a tu correo."
     except requests.exceptions.RequestException as e:
-        return False, f"Error de conexión: {str(e)[:100]}"
-    except Exception as e:
-        return False, f"Error inesperado: {str(e)[:100]}"
+        return False, f"Error de conexión con Supabase Auth: {str(e)[:160]}"
+    except ValueError as e:
+        return False, str(e)
+
+    if resp.status_code not in (200, 201, 204):
+        detalle = _detalle_error_auth(resp)
+        return False, f"Supabase Auth respondió ({resp.status_code}): {detalle}"
+    return True, "Se ha enviado un enlace de recuperación a tu correo."
+
+
+def verificar_recuperacion(token_hash: str) -> dict:
+    """Canjea un token_hash de recuperación por el access_token de Supabase."""
+    url, clave = _configuracion_supabase_auth()
+    try:
+        resp = requests.post(
+            f"{url}/auth/v1/verify",
+            headers={"apikey": clave, "Content-Type": "application/json"},
+            json={"token_hash": token_hash, "type": "recovery"},
+            timeout=10,
+        )
+    except requests.exceptions.RequestException as e:
+        raise ValueError(f"Error de conexión con Supabase Auth: {str(e)[:160]}") from e
+
+    if resp.status_code != 200:
+        detalle = _detalle_error_auth(resp)
+        raise ValueError(f"No se pudo validar el enlace ({resp.status_code}): {detalle}")
+
+    try:
+        data = resp.json()
+    except ValueError as e:
+        raise ValueError("Supabase Auth devolvió una respuesta inválida al validar el enlace.") from e
+
+    access_token = data.get("access_token") if isinstance(data, dict) else None
+    if not access_token:
+        raise ValueError("Supabase Auth no devolvió un token de acceso para recuperación.")
+    return {"access_token": access_token, "user": data.get("user")}
+
+
+def actualizar_clave_recuperacion(
+    access_token: str, nueva_password: str
+) -> tuple[bool, str]:
+    """Actualiza la contraseña usando el access_token de recuperación."""
+    try:
+        url, clave = _configuracion_supabase_auth()
+        resp = requests.put(
+            f"{url}/auth/v1/user",
+            headers={
+                "apikey": clave,
+                "Authorization": f"Bearer {access_token}",
+                "Content-Type": "application/json",
+            },
+            json={"password": nueva_password},
+            timeout=10,
+        )
+    except requests.exceptions.RequestException as e:
+        return False, f"Error de conexión con Supabase Auth: {str(e)[:160]}"
+    except ValueError as e:
+        return False, str(e)
+
+    if resp.status_code not in (200, 204):
+        detalle = _detalle_error_auth(resp)
+        return False, f"No se pudo actualizar la contraseña ({resp.status_code}): {detalle}"
+    return True, "Contraseña actualizada con éxito."
 

@@ -23,6 +23,44 @@ def render():
 
     pagina_header("Gestión de Usuarios")
     st.caption("Listar, activar y desactivar usuarios del sistema.")
+    if st.session_state.pop("_tatuador_creado", False):
+        alert("Cuenta de tatuador creada correctamente.", "success")
+
+    st.markdown('<hr class="divider">', unsafe_allow_html=True)
+    panel_title("Crear cuenta de tatuador")
+
+    with st.container(border=True):
+        with st.form("form_crear_tatuador"):
+            col_nombre, col_correo = st.columns(2)
+            with col_nombre:
+                nombre_nuevo = st.text_input("Nombre", key="nuevo_tatuador_nombre")
+            with col_correo:
+                correo_nuevo = st.text_input("Correo", key="nuevo_tatuador_correo")
+            clave_nueva = st.text_input(
+                "Contraseña inicial",
+                type="password",
+                key="nuevo_tatuador_clave",
+            )
+            enviado = st.form_submit_button("Crear tatuador", type="primary")
+
+        if enviado:
+            if not nombre_nuevo.strip() or not correo_nuevo.strip() or not clave_nueva:
+                alert("Completa el nombre, el correo y la contraseña inicial.", "error")
+            else:
+                try:
+                    with get_db() as db:
+                        usuarios_svc.crear_usuario(
+                            db,
+                            user,
+                            nombre_nuevo.strip(),
+                            correo_nuevo.strip(),
+                            "tatuador",
+                            clave_nueva,
+                        )
+                    st.session_state["_tatuador_creado"] = True
+                    st.rerun()
+                except Exception as e:
+                    alert(str(e), "error")
 
     try:
         with get_db() as db:
@@ -44,28 +82,32 @@ def render():
             # Encabezados
             h_nombre, h_estado, h_accion = st.columns([2, 1, 1])
             with h_nombre:
-                st.markdown('<div style="color:#a1a1aa;font-size:0.7rem;text-transform:uppercase;font-weight:600;">Nombre</div>', unsafe_allow_html=True)
+                st.markdown('<div style="color:var(--text-muted);font-size:0.7rem;text-transform:uppercase;font-weight:600;">Nombre</div>', unsafe_allow_html=True)
             with h_estado:
-                st.markdown('<div style="color:#a1a1aa;font-size:0.7rem;text-transform:uppercase;font-weight:600;">Estado</div>', unsafe_allow_html=True)
+                st.markdown('<div style="color:var(--text-muted);font-size:0.7rem;text-transform:uppercase;font-weight:600;">Estado</div>', unsafe_allow_html=True)
             with h_accion:
-                st.markdown('<div style="color:#a1a1aa;font-size:0.7rem;text-transform:uppercase;font-weight:600;">Acción</div>', unsafe_allow_html=True)
+                st.markdown('<div style="color:var(--text-muted);font-size:0.7rem;text-transform:uppercase;font-weight:600;">Acción</div>', unsafe_allow_html=True)
 
-            st.markdown('<div style="margin-top:0.5rem;"></div>', unsafe_allow_html=True)
-
-            for u in tatuadores:
+            for indice, u in enumerate(tatuadores):
                 id_u = u.get("id_usuario")
                 nombre = u.get("nombre", "—")
                 correo = u.get("correo", "—")
                 activo = u.get("activo", False)
-                rol = u.get("rol", "tatuador")
+                rol = "tatuador"
 
                 col_nom, col_est, col_acc = st.columns([2, 1, 1])
                 with col_nom:
-                    st.markdown(f'<div style="color:#ffffff;font-size:0.85rem;">{nombre}</div>', unsafe_allow_html=True)
-                    st.markdown(f'<div style="color:#a1a1aa;font-size:0.7rem;">{correo}</div>', unsafe_allow_html=True)
+                    st.markdown(
+                        f'<div style="color:var(--text-primary);font-size:0.85rem;">{nombre}</div>',
+                        unsafe_allow_html=True,
+                    )
+                    st.markdown(
+                        f'<div style="color:var(--text-muted);font-size:0.7rem;">{correo}</div>',
+                        unsafe_allow_html=True,
+                    )
                 with col_est:
                     estado_texto = "Activo" if activo else "Inactivo"
-                    estado_color = "#00d084" if activo else "#e50914"
+                    estado_color = "var(--status-success)" if activo else "var(--status-danger)"
                     st.markdown(f'<div style="color:{estado_color};font-size:0.8rem;font-weight:600;">{estado_texto}</div>', unsafe_allow_html=True)
                 with col_acc:
                     if st.button("Enviar enlace de clave", key=f"enlace_{id_u}", width="stretch", type="secondary"):
@@ -91,6 +133,8 @@ def render():
                                 st.rerun()
                             except Exception as e:
                                 alert(str(e), "error")
+                if indice < len(tatuadores) - 1:
+                    st.divider()
 
     st.markdown('<hr class="divider">', unsafe_allow_html=True)
     panel_title("Todos los Usuarios")

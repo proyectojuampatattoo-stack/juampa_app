@@ -1935,206 +1935,334 @@ section[data-testid="stSidebar"]::after {
     color: #F8FAFC !important;
 }
 
+/* Tokens adaptables para respetar el tema seleccionado por Streamlit o el sistema. */
+:root {
+    color-scheme: light;
+    --app-bg: #f5f7fb;
+    --surface: #ffffff;
+    --surface-raised: #eef2f7;
+    --text-primary: #1f2937;
+    --text-muted: #596579;
+    --border-color: #d7dee8;
+    --input-bg: #ffffff;
+    --input-text: #1f2937;
+    --accent-color: #c91f46;
+    --accent-text: #ffffff;
+    --status-success: #087443;
+    --status-danger: #b42318;
+    --status-warning: #9a5b00;
+    --status-success-bg: #ecfdf3;
+    --status-danger-bg: #fef2f2;
+    --status-warning-bg: #fff7ed;
+    --focus-ring: rgba(201, 31, 70, 0.24);
+}
 
-/* Cursor de máquina de tatuar personalizado */
-body,
+[data-theme="dark"],
+.stApp[data-theme="dark"] {
+    color-scheme: dark;
+    --app-bg: #0e1117;
+    --surface: #161b22;
+    --surface-raised: #1f2937;
+    --text-primary: #f8fafc;
+    --text-muted: #b6c1ce;
+    --border-color: #374151;
+    --input-bg: #111827;
+    --input-text: #f8fafc;
+    --accent-color: #ff2e54;
+    --accent-text: #111318;
+    --status-success: #34d399;
+    --status-danger: #fb7185;
+    --status-warning: #fbbf24;
+    --status-success-bg: #123326;
+    --status-danger-bg: #3f1d24;
+    --status-warning-bg: #3b2e14;
+    --focus-ring: rgba(255, 46, 84, 0.28);
+}
+
+[data-theme="light"],
+.stApp[data-theme="light"] {
+    color-scheme: light;
+    --app-bg: #f5f7fb;
+    --surface: #ffffff;
+    --surface-raised: #eef2f7;
+    --text-primary: #1f2937;
+    --text-muted: #596579;
+    --border-color: #d7dee8;
+    --input-bg: #ffffff;
+    --input-text: #1f2937;
+    --accent-color: #c91f46;
+    --accent-text: #ffffff;
+    --status-success: #087443;
+    --status-danger: #b42318;
+    --status-warning: #9a5b00;
+    --status-success-bg: #ecfdf3;
+    --status-danger-bg: #fef2f2;
+    --status-warning-bg: #fff7ed;
+    --focus-ring: rgba(201, 31, 70, 0.24);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) {
+        color-scheme: dark;
+        --app-bg: #0e1117;
+        --surface: #161b22;
+        --surface-raised: #1f2937;
+        --text-primary: #f8fafc;
+        --text-muted: #b6c1ce;
+        --border-color: #374151;
+        --input-bg: #111827;
+        --input-text: #f8fafc;
+        --accent-color: #ff2e54;
+        --accent-text: #111318;
+        --status-success: #34d399;
+        --status-danger: #fb7185;
+        --status-warning: #fbbf24;
+        --status-success-bg: #123326;
+        --status-danger-bg: #3f1d24;
+        --status-warning-bg: #3b2e14;
+        --focus-ring: rgba(255, 46, 84, 0.28);
+    }
+}
+
+.stApp,
 [data-testid="stAppViewContainer"],
 .main,
 .block-container {
-    cursor: url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiIgdmlld0JveD0iMCAwIDE2IDE2Ij48cGF0aCBmaWxsPSIjQ0NDQ0NDIiBkPSJNMiAyaDR2MTJIMlYyek0xMiAxMmgtNHYtOGg0djR6TTQgMTJIMnYtNGgydjR6Ii8+PC9zdmc+) !important;
-    cursor: default !important;
+    background-color: var(--app-bg) !important;
+    color: var(--text-primary) !important;
 }
 
-/* Cursor de máquina de tatuar con aguja resaltada para elementos interactivos */
-button,
-a[role="button"],
-input[type="submit"],
-select {
-    cursor: url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiIgdmlld0JveD0iMCAwIDE2IDE2Ij48cGF0aCBmaWxsPSIjQ0NDQ0NDIiBkPSJNMiAyaDR2MTJIMlYyeiIvPjxwYXRoIGZpbGw9IiNGRjJFNTQiIGQ9Ik0xMiAxMmgtNHYtOGg0djR6TTQgMTJIMnYtNGgydjR6Ii8+PC9zdmc+) !important;
-    cursor: pointer !important;
+h1, h2, h3, h4, h5, h6,
+.page-title, .kpi-value, .panel-title {
+    color: var(--text-primary) !important;
 }
 
-
-
-
-/* ========== BOTONES GLOBALES ========== */
-/* Botones primarios - coral rojo */
-.stButton > button[kind="primary"] {
-    background-color: #ff2d55 !important;
-    color: #000000 !important;
-    border: none !important;
-    border-radius: 8px !important;
-    font-weight: 600 !important;
+.page-subtitle, .kpi-label, .kpi-sub, .login-card-subtitle {
+    color: var(--text-muted) !important;
 }
 
-.stButton > button[kind="primary"]:hover {
-    background-color: #ff4d6a !important;
-    color: #000000 !important;
+label, [data-testid="stWidgetLabel"] p,
+.login-card-title {
+    color: var(--text-primary) !important;
 }
 
-/* Botones secundarios - oscuro con borde y alto contraste */
+.kpi-card, .panel, .login-card,
+[data-testid="stVerticalBlockBorderWrapper"] {
+    background-color: var(--surface) !important;
+    border-color: var(--border-color) !important;
+    color: var(--text-primary) !important;
+}
+
+.kpi-card:hover {
+    border-color: var(--accent-color) !important;
+}
+
+.tabla-estilizada {
+    background-color: var(--surface) !important;
+    color: var(--text-primary) !important;
+    border-color: var(--border-color) !important;
+}
+
+.tabla-estilizada th {
+    background-color: var(--surface-raised) !important;
+    color: var(--text-primary) !important;
+    border-color: var(--border-color) !important;
+}
+
+.tabla-estilizada td {
+    background-color: var(--surface) !important;
+    color: var(--text-primary) !important;
+    border-color: var(--border-color) !important;
+}
+
+.tabla-estilizada tr:hover td {
+    background-color: var(--surface-raised) !important;
+}
+
+.tabla-scroll {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+[data-testid="stSidebar"] {
+    background-color: var(--surface) !important;
+    border-color: var(--border-color) !important;
+}
+
+[data-testid="stTextInput"] input,
+[data-testid="stNumberInput"] input,
+[data-testid="stTextArea"] textarea,
+[data-testid="stDateInput"] input,
+[data-testid="stSelectbox"] div[data-baseweb="select"] > div,
+[data-testid="stSelectbox"] [data-baseweb="select"] *,
+.stTextInput > div > div > input,
+.stNumberInput > div > div > input,
+.stDateInput > div > div > input,
+.stTextArea > div > div > textarea {
+    background-color: var(--input-bg) !important;
+    color: var(--input-text) !important;
+    -webkit-text-fill-color: var(--input-text) !important;
+    border-color: var(--border-color) !important;
+}
+
+[data-testid="stTextInput"] input::placeholder,
+[data-testid="stNumberInput"] input::placeholder,
+[data-testid="stTextArea"] textarea::placeholder,
+[data-testid="stDateInput"] input::placeholder {
+    color: var(--text-muted) !important;
+    -webkit-text-fill-color: var(--text-muted) !important;
+    opacity: 1 !important;
+}
+
+[data-testid="stTextInput"] input:focus,
+[data-testid="stNumberInput"] input:focus,
+[data-testid="stTextArea"] textarea:focus,
+[data-testid="stDateInput"] input:focus {
+    border-color: var(--accent-color) !important;
+    box-shadow: 0 0 0 2px var(--focus-ring) !important;
+}
+
+.stButton > button[kind="primary"],
+[data-testid="stFormSubmitButton"] button[kind*="primary"] {
+    background-color: var(--accent-color) !important;
+    color: var(--accent-text) !important;
+    border-color: var(--accent-color) !important;
+}
+
+.stButton > button[kind="primary"]:hover,
+[data-testid="stFormSubmitButton"] button[kind*="primary"]:hover {
+    filter: brightness(1.08);
+    color: var(--accent-text) !important;
+}
+
 .stButton > button[kind="secondary"],
-.stButton-secondary > button {
-    background-color: #121417 !important;
-    color: #ffffff !important;
-    border: 1px solid #30363d !important;
-    border-radius: 6px !important;
-    font-weight: 500 !important;
+.stButton-secondary > button,
+[data-testid="stFormSubmitButton"] button:not([kind*="primary"]),
+[data-testid="stDownloadButton"] button {
+    background-color: var(--surface-raised) !important;
+    color: var(--text-primary) !important;
+    border-color: var(--border-color) !important;
 }
 
 .stButton > button[kind="secondary"]:hover,
-.stButton-secondary > button:hover {
-    background-color: #1a1a1a !important;
-    border-color: #e50914 !important;
-}
-
-/* Botones de formulario submit */
-[data-testid="stFormSubmitButton"] button:not([kind*="primary"]) {
-    background-color: #1c252f !important;
-    color: #f3f6fa !important;
-    border: 1px solid #465361 !important;
-    border-radius: 6px !important;
-}
-
-[data-testid="stFormSubmitButton"] button:not([kind*="primary"]):hover {
-    background-color: #2b3541 !important;
-    color: #ffffff !important;
-    border-color: #ff2d55 !important;
-}
-
-/* Botones de descarga */
-[data-testid="stDownloadButton"] button {
-    background-color: transparent !important;
-    color: #ffffff !important;
-    border: 1px solid #8b949e !important;
-}
-
+.stButton-secondary > button:hover,
+[data-testid="stFormSubmitButton"] button:not([kind*="primary"]):hover,
 [data-testid="stDownloadButton"] button:hover {
-    background-color: #1a1a1a !important;
-    border-color: #e50914 !important;
-    color: #ffffff !important;
+    background-color: var(--surface) !important;
+    border-color: var(--accent-color) !important;
+    color: var(--text-primary) !important;
 }
 
-/* Fallback para select y otros elementos */
-select {
-    background-color: #1c252f;
-    color: #f3f6fa;
-    border: 1px solid #465361;
-    border-radius: 6px;
-    padding: 0.5rem;
+.alert-error {
+    background-color: var(--status-danger-bg) !important;
+    color: var(--text-primary) !important;
 }
 
-/* Efecto hover global para botones */
-.stButton > button:hover {
-    background-color: #ff1717 !important;
-    transform: translateY(-1px) !important;
+.alert-success {
+    background-color: var(--status-success-bg) !important;
+    color: var(--text-primary) !important;
 }
 
-/* Estado disabled */
-.stButton > button:disabled {
-    background-color: #30363d !important;
-    color: #8b949e !important;
-    cursor: not-allowed !important;
+.alert-warning {
+    background-color: var(--status-warning-bg) !important;
+    color: var(--text-primary) !important;
 }
 
-
-/* Cursor de máquina de tatuar global */
-html,
-body,
-[data-testid="stAppViewContainer"],
-[data-testid="stSidebar"] {
-    cursor: url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiIgdmlld0JveD0iMCAwIDE2IDE2Ij48cGF0aCBmaWxsPSIjQ0NDQ0NDIiBkPSJNMiAyaDR2MTJIMlYyek0xMiAxMmgtNHYtOGg0djR6TTQgMTJIMnYtNGgydjR6Ii8+PC9zdmc+) !important;
-    cursor: default !important;
-}
-
-/* Cursor de máquina de tatuar con aguja resaltada para elementos interactivos */
-button,
-a[role="button"],
-input[type="submit"],
-select,
-[data-testid="stButton"] button,
-.stButton > button[kind="primary"],
-.stButton-secondary > button,
-[data-testid="stFormSubmitButton"] button:not([kind*="primary"]),
-[data-testid="stDownloadButton"] button {
-    cursor: url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiIgdmlld0JveD0iMCAwIDE2IDE2Ij48cGF0aCBmaWxsPSIjQ0NDQ0NDIiBkPSJNMiAyaDR2MTJIMlYyeiIvPjxwYXRoIGZpbGw9IiNGRjJFNTQiIGQ9Ik0xMiAxMmgtNHYtOGg0djR6TTQgMTJIMnYtNGgydjR6Ii8+PC9zdmc+) !important;
-    cursor: pointer !important;
-}
-
-/* Cursor de máquina de tatuar global - html, body y contenedores */
-html,
-body,
-[data-testid="stAppViewContainer"],
-[data-testid="stSidebar"] {
-    cursor: url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyOCIgaGVpZ2h0PSIyOCIgdmlld0JveD0iMCAwIDI4IDI4Ij48cGF0aCBmaWxsPSIjRjhGQUZDIiBkPSJNMiAyaDR2MTJIMlYyek0yMiAyaC00djEyaDRWMnpNMiAyMmg0di00aC00VjIyek02IDZoNHYxMEg2VjZ6TTYgMTRoNHY0SDZWMTR6TTEyIDZoNHYxMEgxMlY2ek0xMiAxNGg0djRIMTJWMTR6TTE4IDZoNHYxMEgxOFY2ek0xOCAxNGg0djRIMThWMTR6TTIyIDEwaC00djRoNHYtNHpNNiAyMmg0djRINnYtNHoiLz48cGF0aCBmaWxsPSIjMEYxNzJBIiBkPSJNMiAyaDIwdjIwSDJWMnoiLz48cGF0aCBmaWxsPSIjRkYyRTU0IiBkPSJNNiA2aDR2MTBINlY2ek02IDE0aDR2NEg2VjE0ek0xMiA2aDR2MTBIMTJWNnpNMTIgMTRoNHY0SDEyVjE0ek0xOCA2aDR2MTBIMThWNnpNMTggMTRoNHY0SDE4VjE0ek0yMiAxMGgtNHY0aDR2LTR6TTYgMjJoNHY0SDZ2LTR6Ii8+Cjwvc3ZnPg==) !important;
-    cursor: default !important;
-}
-
-/* Cursor de máquina de tatuar con aguja resaltada para elementos interactivos */
-button,
-a[role="button"],
-input[type="submit"],
-select,
-[data-testid="stButton"] button,
-.stButton > button[kind="primary"],
-.stButton-secondary > button,
-[data-testid="stFormSubmitButton"] button:not([kind*="primary"]),
-[data-testid="stDownloadButton"] button {
-    cursor: url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyOCIgaGVpZ2h0PSIyOCIgdmlld0JveD0iMCAwIDI4IDI4Ij48cGF0aCBmaWxsPSIjRjhGQUZDIiBkPSJNMiAyaDR2MTJIMlYyek0yMiAyaC00djEyaDRWMnpNMiAyMmg0di00aC00VjIyek02IDZoNHYxMEg2VjZ6TTYgMTRoNHY0SDZWMTR6TTEyIDZoNHYxMEgxMlY2ek0xMiAxNGg0djRIMTJWMTR6TTE4IDZoNHYxMEgxOFY2ek0xOCAxNGg0djRIMThWMTR6TTIyIDEwaC00djRoNHYtNHpNNiAyMmg0djRINnYtNHoiLz48cGF0aCBmaWxsPSIjMEYxNzJBIiBkPSJNMiAyaDIwdjIwSDJWMnoiLz4=) !important;
-    cursor: pointer !important;
-}
-
-/* Mantener cursor: text / auto en campos de texto para escribir sin molestias */
-input[type="text"],
-input[type="password"],
-input[type="number"],
-textarea {
-    cursor: auto !important;
-}
-
-/* Cursor por defecto para elementos no especificados */
-* {
-    cursor: default !important;
-}
-
-/* ========== EXPANDER Y LISTA DESPLEGABLE VISIBLE ========== */
 [data-testid="stExpander"] summary,
 [data-testid="stExpander"] summary * {
-    background-color: #161b22 !important;
-    color: #f3f6fa !important;
-    -webkit-text-fill-color: #f3f6fa !important;
-}
-[data-baseweb="popover"] ul[role="listbox"] {
-    max-height: 260px !important;
+    background-color: var(--surface) !important;
+    color: var(--text-primary) !important;
+    -webkit-text-fill-color: var(--text-primary) !important;
 }
 
-
-
-/* ========== CABECERA MES Y A?O CALENDARIO (REACT ARIA / STDATEINPUTCALENDAR) ========== */
+[data-baseweb="popover"],
+[data-baseweb="popover"] ul[role="listbox"],
 [data-testid="stDateInputCalendar"],
 [data-testid="stDateInputCalendar"] [data-rac] {
-    background-color: #ffffff !important;
-    color: #111827 !important;
+    background-color: var(--surface) !important;
+    color: var(--text-primary) !important;
 }
-[data-testid="stDateInputCalendar"] [data-rac] > div:first-child,
+
 [data-testid="stDateInputCalendar"] [data-rac] [role="heading"],
 [data-testid="stDateInputCalendar"] [data-rac] h2,
-[data-testid="stDateInputCalendar"] [data-rac] h3 {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    min-height: 36px !important;
-    height: auto !important;
-    opacity: 1 !important;
-    visibility: visible !important;
-    color: #111827 !important;
-    -webkit-text-fill-color: #111827 !important;
-    font-size: 0.95rem !important;
-    font-weight: 700 !important;
+[data-testid="stDateInputCalendar"] [data-rac] h3,
+[data-testid="stDateInputCalendar"] [data-rac] button,
+[data-baseweb="popover"] [role="option"] {
+    color: var(--text-primary) !important;
+    -webkit-text-fill-color: var(--text-primary) !important;
 }
-[data-testid="stDateInputCalendar"] [data-rac] button {
-    opacity: 1 !important;
-    visibility: visible !important;
-    color: #111827 !important;
-    -webkit-text-fill-color: #111827 !important;
+
+[data-testid="stDateInputCalendar"] [aria-selected="true"] button,
+[data-testid="stDateInputCalendar"] button[aria-pressed="true"] {
+    background-color: var(--accent-color) !important;
+    color: var(--accent-text) !important;
+}
+
+@media (max-width: 900px) {
+    .main .block-container {
+        max-width: 100% !important;
+        padding-left: 1rem !important;
+        padding-right: 1rem !important;
+    }
+
+    [data-testid="stHorizontalBlock"] {
+        flex-wrap: wrap !important;
+        gap: 0.75rem !important;
+    }
+
+    [data-testid="stHorizontalBlock"] > [data-testid="column"] {
+        min-width: min(100%, 280px) !important;
+        flex: 1 1 280px !important;
+    }
+
+    .kpi-grid {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    }
+
+    [data-testid="stSidebar"] {
+        width: min(280px, 85vw) !important;
+        max-width: 85vw !important;
+        z-index: 1001 !important;
+    }
+
+    .tabla-scroll {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        max-width: 100%;
+    }
+}
+
+@media (max-width: 640px) {
+    .main .block-container {
+        padding-left: 0.75rem !important;
+        padding-right: 0.75rem !important;
+    }
+
+    [data-testid="stHorizontalBlock"] > [data-testid="column"] {
+        min-width: 100% !important;
+        flex-basis: 100% !important;
+    }
+
+    .kpi-card {
+        padding: 1rem !important;
+    }
+
+    .kpi-value {
+        font-size: 1.6rem !important;
+    }
+
+    .tabla-estilizada th,
+    .tabla-estilizada td {
+        padding: 0.55rem 0.65rem !important;
+        font-size: 0.78rem !important;
+        white-space: nowrap;
+    }
+
+    [data-testid="stSidebar"] {
+        width: min(280px, 85vw) !important;
+        max-width: 85vw !important;
+        height: 100dvh !important;
+    }
 }

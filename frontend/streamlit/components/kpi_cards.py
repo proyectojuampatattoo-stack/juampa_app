@@ -4,9 +4,9 @@ import streamlit as st
 def kpi_card(label, value, trend=None, trend_label=""):
     trend_html = ""
     if trend is not None:
-        color = "#00d084" if trend >= 0 else "#ff4757"
+        color = "var(--status-success)" if trend >= 0 else "var(--status-danger)"
         arrow = "▲" if trend >= 0 else "▼"
-        trend_html = f'<div class="kpi-trend">{arrow} {abs(trend):.1%} {trend_label}</div>'
+        trend_html = f'<div class="kpi-trend" style="color:{color};">{arrow} {abs(trend):.1%} {trend_label}</div>'
     st.markdown(
         f"""
         <div class="kpi-card">
@@ -38,13 +38,13 @@ def alert(message, tipo="error"):
 
 
 def estado_campo(mensaje, valido):
-    color = "#00d084" if valido else "#ff9f43"
-    fondo = "rgba(0, 208, 132, 0.12)" if valido else "rgba(255, 159, 67, 0.12)"
+    color = "var(--status-success)" if valido else "var(--status-warning)"
+    fondo = "var(--status-success-bg)" if valido else "var(--status-warning-bg)"
     icono = "✓" if valido else "!"
     st.markdown(
         f'<div role="status" class="estado-campo" style="--ec-color:{color};--ec-bg:{fondo};">'
         f'<span style="color:{color};">{icono}</span>&nbsp;'
-        f'<span style="color:#f3f6fa;">{mensaje}</span></div>',
+        f'<span style="color:var(--text-primary);">{mensaje}</span></div>',
         unsafe_allow_html=True,
     )
 
@@ -96,13 +96,13 @@ def tarjeta_crm(titulo=None, campos=None, subtitulo=None):
     with st.container(border=True):
         if titulo:
             st.markdown(
-                f'<div style="font-size:0.78rem;color:#93c5fd;text-transform:uppercase;'
+                f'<div style="font-size:0.78rem;color:var(--accent-color);text-transform:uppercase;'
                 f'font-weight:700;letter-spacing:0.05em;margin-bottom:0.65rem;">{titulo}</div>',
                 unsafe_allow_html=True,
             )
         if subtitulo:
             st.markdown(
-                f'<div style="font-size:0.8rem;color:#a1a1aa;margin-bottom:0.75rem;">{subtitulo}</div>',
+                f'<div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0.75rem;">{subtitulo}</div>',
                 unsafe_allow_html=True,
             )
         if campos:
@@ -111,8 +111,8 @@ def tarjeta_crm(titulo=None, campos=None, subtitulo=None):
                 val_str = "—" if valor is None or str(valor).strip() == "" else str(valor)
                 items_html.append(
                     f'<div>'
-                    f'<div style="color:#a1a1aa;font-size:0.72rem;text-transform:uppercase;letter-spacing:0.04em;">{etiqueta}</div>'
-                    f'<div style="color:#ffffff;font-weight:600;margin-top:0.2rem;">{val_str}</div>'
+                    f'<div style="color:var(--text-muted);font-size:0.72rem;text-transform:uppercase;letter-spacing:0.04em;">{etiqueta}</div>'
+                    f'<div style="color:var(--text-primary);font-weight:600;margin-top:0.2rem;">{val_str}</div>'
                     f'</div>'
                 )
             partes = "".join(items_html)

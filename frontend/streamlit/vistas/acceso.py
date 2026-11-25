@@ -3,6 +3,7 @@ import base64
 from pathlib import Path
 
 import streamlit as st
+import streamlit.components.v1 as components
 from utils.session import login
 from components.kpi_cards import alert
 
@@ -28,6 +29,88 @@ def _fondo_base64():
 
 
 def render():
+    components.html(
+        """
+        <script>
+        (function () {
+            var hash = "";
+            try {
+                hash = window.parent.location.hash || "";
+            } catch (error) {
+                console.error("No se pudo leer el hash de la ventana principal.", error);
+            }
+            if (!hash) {
+                try {
+                    hash = window.location.hash || "";
+                } catch (error) {
+                    console.error("No se pudo leer el hash de este componente.", error);
+                }
+            }
+            if (!hash) return;
+
+            var params = new URLSearchParams(hash.replace(/^#/, ""));
+            var keys = ["type", "access_token", "token_hash", "code", "email"];
+            if (!keys.some(function (key) { return params.has(key); })) return;
+
+            try {
+                var location = window.parent.location;
+                var newUrl = new URL(location.href);
+                keys.forEach(function (key) {
+                    if (params.has(key)) newUrl.searchParams.set(key, params.get(key));
+                });
+                newUrl.hash = "";
+                location.replace(newUrl.toString());
+            } catch (error) {
+                console.error("No se pudieron trasladar los parámetros de recuperación a la URL principal.", error);
+                try {
+                    var ownUrl = new URL(window.location.href);
+                    keys.forEach(function (key) {
+                        if (params.has(key)) ownUrl.searchParams.set(key, params.get(key));
+                    });
+                    ownUrl.hash = "";
+                    window.location.replace(ownUrl.toString());
+                } catch (fallbackError) {
+                    console.error("Tampoco se pudieron trasladar los parámetros en este componente.", fallbackError);
+                }
+            }
+        })();
+        </script>
+        """,
+        width=1,
+        height=1,
+    )
+
+    if st.session_state.pop("_limpiar_claves_recuperacion", False):
+        st.session_state.pop("recovery_nueva_password", None)
+        st.session_state.pop("recovery_confirmar_password", None)
+    if st.session_state.pop("_recovery_success", False):
+        alert(
+            "<b>Contraseña actualizada con éxito.</b><br>"
+            "Ya puedes iniciar sesión con tu nueva clave.",
+            "success",
+        )
+
+    query = st.query_params
+    for parametro, clave_estado in (
+        ("token_hash", "recovery_token_hash"),
+        ("access_token", "recovery_access_token"),
+        ("code", "recovery_code"),
+    ):
+        valor = query.get(parametro)
+        if valor:
+            st.session_state[clave_estado] = valor
+
+    token_hash = query.get("token_hash") or st.session_state.get("recovery_token_hash", "")
+    access_token = query.get("access_token") or st.session_state.get("recovery_access_token", "")
+    recovery_code = query.get("code") or st.session_state.get("recovery_code", "")
+    modo_recuperacion = (
+        query.get("type") == "recovery"
+        or bool(token_hash or access_token or recovery_code)
+        or st.session_state.get("modo_recuperacion", False)
+    )
+    if modo_recuperacion:
+        st.session_state["modo_recuperacion"] = True
+
     logo_src = _logo_base64()
     fondo_src = _fondo_base64()
     logo_img = (
@@ -377,70 +460,144 @@ def render():
 
     with col_form:
         st.markdown(
-            """
+            f"""
             <div class="login-form-col">
                 <div class="login-card">
                     <div class="login-card-logo">
-        """ + logo_img + """
-                        <div class="login-card-title">Iniciar sesión</div>
+                        {logo_img}
+                        <div class="login-card-title">
+                            {"Restablecer contraseña" if modo_recuperacion else "Iniciar sesión"}
+                        </div>
                     </div>
-                    <div class="login-card-subtitle">Ingresa tus credenciales para acceder al sistema</div>
+                    <div class="login-card-subtitle">
+                        {"Ingresa y confirma tu nueva contraseña" if modo_recuperacion else "Ingresa tus credenciales para acceder al sistema"}
+                    </div>
             """,
             unsafe_allow_html=True,
         )
 
-        correo = st.text_input("Correo electrónico", placeholder="usuario@dominio.cl", key="login_correo")
-        password = st.text_input("Contraseña", type="password", key="login_password")
+        if modo_recuperacion:
+            from utils.auth import actualizar_clave_recuperacion, verificar_recuperacion
 
-        if st.button("Ingresar al estudio", key="login_btn", width='stretch', type="primary"):
-            if not CORREO_REGEX.match(correo.strip()):
+            if recovery_code and not access_token and not token_hash:
                 alert(
-                    "<b>No pudimos iniciar sesión</b><br>"
-                    "Correo inválido, ingresa un formato válido e intenta nuevamente.<br>"
-                    "Ejemplo: juanitoperes@gmail.cl",
-                    "error",
+                    "Este enlace usa flujo PKCE y requiere un code_verifier que esta aplicación no tiene. "
+                    "Solicita un enlace compatible con token_hash o access_token.",
+                    "warning",
                 )
-            elif not password:
-                alert("<b>No pudimos iniciar sesión</b><br>Ingresa tu contraseña.", "error")
-            else:
-                from utils.auth import iniciar_sesion
-                usuario = iniciar_sesion(correo.strip(), password)
-                if usuario is None:
-                    alert(
-                        "<b>No pudimos iniciar sesión</b><br>"
-                        "Correo o contraseña incorrectos. Revisa tus datos e intenta nuevamente.",
-                        "error",
-                    )
-                else:
-                    login(usuario["token"], usuario["rol"], usuario.get("nombre"), usuario["id_usuario"])
-                    st.session_state.user = usuario
-                    st.session_state.page = "inicio"
-                    st.rerun()
+            elif not access_token and not token_hash:
+                alert(
+                    "El enlace de recuperación no incluye un token válido. Solicita uno nuevo.",
+                    "warning",
+                )
 
-        st.markdown(
-            """
-                    <div class="login-forgot">
-                        <a href="#" style="color: #ff2d55; text-decoration: none; font-size: 0.875rem;">¿Olvidaste tu contraseña?</a>
+            nueva_password = st.text_input(
+                "Nueva contraseña",
+                type="password",
+                key="recovery_nueva_password",
+            )
+            confirmar_password = st.text_input(
+                "Confirmar nueva contraseña",
+                type="password",
+                key="recovery_confirmar_password",
+            )
+
+            if st.button("Guardar nueva contraseña", key="btn_guardar_recovery", width="stretch", type="primary"):
+                if not nueva_password or not confirmar_password:
+                    alert("Completa ambos campos de contraseña.", "error")
+                elif nueva_password != confirmar_password:
+                    alert("Las contraseñas no coinciden.", "error")
+                else:
+                    token = access_token
+                    if not token and token_hash:
+                        try:
+                            verificado = verificar_recuperacion(token_hash)
+                            token = verificado["access_token"]
+                            st.session_state["recovery_access_token"] = token
+                        except ValueError as e:
+                            alert(str(e), "error")
+                    if token:
+                        success, message = actualizar_clave_recuperacion(token, nueva_password)
+                        if success:
+                            for parametro in ("type", "token_hash", "code", "access_token", "email"):
+                                if parametro in st.query_params:
+                                    del st.query_params[parametro]
+                            for clave_estado in (
+                                "modo_recuperacion",
+                                "recovery_token_hash",
+                                "recovery_access_token",
+                                "recovery_code",
+                            ):
+                                st.session_state.pop(clave_estado, None)
+                            st.session_state["_limpiar_claves_recuperacion"] = True
+                            st.session_state["_recovery_success"] = True
+                            st.rerun()
+                        else:
+                            alert(f"<b>No se pudo actualizar la contraseña.</b><br>{message}", "error")
+            st.markdown(
+                """
                     </div>
                 </div>
             </div>
-            """,
-            unsafe_allow_html=True,
-        )
+                """,
+                unsafe_allow_html=True,
+            )
+        else:
+            correo = st.text_input(
+                "Correo electrónico",
+                placeholder="usuario@dominio.cl",
+                key="login_correo",
+            )
+            password = st.text_input("Contraseña", type="password", key="login_password")
 
-        # Botón para enviar enlace de recuperación (usa el correo del campo de login)
-        if st.button("Enviar enlace de recuperación", key="btn_recovery", width='stretch'):
-            correo = st.session_state.get("login_correo", "").strip()
-            if not correo:
-                alert("<b>No pudimos enviar el enlace</b><br>Ingresa tu correo electrónico primero.", "error")
-            else:
-                from utils.auth import enviar_recuperacion_clave
-                success, message = enviar_recuperacion_clave(correo)
-                if success:
-                    alert(message, "success")
+            if st.button("Ingresar al estudio", key="login_btn", width="stretch", type="primary"):
+                if not CORREO_REGEX.match(correo.strip()):
+                    alert(
+                        "<b>No pudimos iniciar sesión</b><br>"
+                        "Correo inválido, ingresa un formato válido e intenta nuevamente.<br>"
+                        "Ejemplo: juanitoperes@gmail.cl",
+                        "error",
+                    )
+                elif not password:
+                    alert("<b>No pudimos iniciar sesión</b><br>Ingresa tu contraseña.", "error")
                 else:
-                    alert(message, "error")
+                    from utils.auth import iniciar_sesion
+                    usuario = iniciar_sesion(correo.strip(), password)
+                    if usuario is None:
+                        alert(
+                            "<b>No pudimos iniciar sesión</b><br>"
+                            "Correo o contraseña incorrectos. Revisa tus datos e intenta nuevamente.",
+                            "error",
+                        )
+                    else:
+                        login(usuario["token"], usuario["rol"], usuario.get("nombre"), usuario["id_usuario"])
+                        st.session_state.user = usuario
+                        st.session_state.page = "inicio"
+                        st.rerun()
 
-        if st.button("Cancelar", key="login_cancel", width='stretch', type="secondary"):
-            st.session_state.access_token = None
-            st.session_state.user = None
+            st.markdown(
+                """
+                        <div class="login-forgot">
+                            <span style="color: var(--accent-color); font-size: 0.875rem;">¿Olvidaste tu contraseña?</span>
+                        </div>
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+            if st.button("Enviar enlace de recuperación", key="btn_recovery", width="stretch"):
+                correo = st.session_state.get("login_correo", "").strip()
+                if not correo:
+                    alert("<b>No pudimos enviar el enlace</b><br>Ingresa tu correo electrónico primero.", "error")
+                else:
+                    from utils.auth import enviar_recuperacion_clave
+                    success, message = enviar_recuperacion_clave(correo)
+                    if success:
+                        alert(message, "success")
+                    else:
+                        alert(message, "error")
+
+            if st.button("Cancelar", key="login_cancel", width="stretch", type="secondary"):
+                st.session_state.access_token = None
+                st.session_state.user = None
