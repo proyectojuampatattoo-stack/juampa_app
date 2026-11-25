@@ -132,21 +132,19 @@ def render():
 
         # Mensaje informativo
 
-        st.markdown(
+            st.markdown(
 
             f"""
 
-            <div style="background:#121417;border:1px solid #30363d;border-radius:10px;padding:1rem 1.25rem;margin-bottom:1.5rem;">
+            <div style="background:#121417;border:1px solid #30363d;border-radius:10px;padding:1rem 1.25rem;margin-bottom:1.5rem;>
 
-                <div style="font-size:0.875rem;color:#a1a1aa;line-height:1.5;">
+            <div style="font-size:0.875rem;color:#a1a1aa;line-height:1.5;>
 
-                    Editar el contacto no cambia la historia.<br>
+            Editar el contacto no cambia la historia.<br>
 
-                    Los pagos, cotizaciones y citas anteriores conservan sus registros.<br>
+            Los pagos, cotizaciones y citas anteriores conservan sus registros.<br>
 
-                    Esta ficha no tiene Activo/Inactivo; ese atributo corresponde a usuarios.
-
-                </div>
+            Esta ficha no tiene Activo/Inactivo; ese atributo corresponde a usuarios.
 
             </div>
 
@@ -720,7 +718,7 @@ def render():
 
             enc = cot.get("resultado_encuesta")
 
-            if enc is not None:
+            if enc is not None and isinstance(enc, (int, float)) and 1 <= enc <= 5:
 
                 enc_values.append(enc)
 
@@ -812,29 +810,27 @@ def render():
 
 
 
-    st.markdown(
+st.markdown(
 
-        """
+    """
 
-        <div style="background:#121417;border:1px solid #30363d;border-radius:10px;padding:1rem 1.25rem;margin-bottom:1.5rem;">
+    <div style="background:#121417;border:1px solid #30363d;border-radius:10px;padding:1rem 1.25rem;margin-bottom:1.5rem;>
 
-            <div style="font-size:0.875rem;color:#a1a1aa;line-height:1.5;">
+    <div style="font-size:0.875rem;color:#a1a1aa;line-height:1.5;>
 
-                Editar el contacto no cambia la historia.<br>
+        Editar el contacto no cambia la historia.<br>
 
-                Los pagos, cotizaciones y citas anteriores conservan sus registros.<br>
+        Los pagos, cotizaciones y citas anteriores conservan sus registros.<br>
 
-                Esta ficha no tiene Activo/Inactivo; ese atributo corresponde a usuarios.
+        Esta ficha no tiene Activo/Inactivo; ese atributo corresponde a usuarios.
 
-            </div>
+    </div>
 
-        </div>
+    "",
 
-        """,
+    unsafe_allow_html=True,
 
-        unsafe_allow_html=True,
-
-    )
+)
 
 
 
