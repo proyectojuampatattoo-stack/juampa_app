@@ -31,7 +31,7 @@ def render():
     logo_src = _logo_base64()
     fondo_src = _fondo_base64()
     logo_img = (
-        f'<img src="{logo_src}" alt="Logo" style="width:64px;height:64px;object-fit:contain;display:block;">'
+        f'<img src="{logo_src}" alt="Logo" style="width:48px;height:48px;aspect-ratio: 1 / 1;object-fit: contain;padding: 4px;background: #ffffff;border-radius: 10px;display:block;">'
         if logo_src
         else '<div style="width:64px;height:64px;background:#ff2d55;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1rem;color:#000;font-weight:700;">JT</div>'
     )
@@ -116,7 +116,14 @@ def render():
             line-height: 1.2;
         }
 
-        .login-brand-sub {
+         .login-brand-sub {
+            font-size: 0.75rem;
+            color: #F8FAFC !important;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            margin-top: 0.25rem;
+            margin-bottom: 2.5rem;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
             font-size: 0.75rem;
             color: #ff2d55;
             text-transform: uppercase;

@@ -17,7 +17,7 @@ def _logo_base64():
 def render_sidebar():
     logo_src = _logo_base64()
     logo_html = (
-        f'<img src="{logo_src}" alt="Logo" style="width:30px;height:30px;object-fit:contain;border-radius:6px;display:block;">'
+        f'<img src="{logo_src}" alt="Logo" style="width:48px;height:48px;aspect-ratio: 1 / 1;object-fit: contain;padding: 4px;background: #ffffff;border-radius: 10px;display:block;">'
         if logo_src
         else '<div style="width:30px;height:30px;border-radius:6px;background:#ff2d55;display:flex;align-items:center;justify-content:center;font-size:1.25rem;color:#000;font-weight:700;">JT</div>'
     )

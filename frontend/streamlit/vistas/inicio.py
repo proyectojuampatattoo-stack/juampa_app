@@ -75,7 +75,7 @@ def _vista_dueno(db):
     saludo = f"Hola, {nombre}." if nombre else "Hola."
     col_top1, col_top2 = st.columns([3, 1], vertical_alignment="center")
     with col_top1:
-        _titulo(f"{saludo} Este es el pulso de tu negocio y lo que viene en tu agenda.")
+        _titulo("Bienvenido a Juampa Tattoo. Este es el pulso de tu estudio y lo que viene en tu agenda.")
         _subtitulo("Resumen histórico de cotizaciones, pagos y agenda.")
     with col_top2:
         _boton_nueva_cotizacion()
@@ -125,9 +125,18 @@ def _vista_dueno(db):
         with st.container(border=True, key="dashboard_embudo"):
             st.markdown(
                 """
-                <div class="premium-card-header">
-                    <div class="premium-card-title">De la consulta a la reserva</div>
-                    <div class="premium-card-subtitle">Estado de cotización, no de cita</div>
+                <div style="
+                    background: #111827;
+                    border: 1px solid #CBD5E1;
+                    border-radius: 16px;
+                    padding: 24px;
+                    margin-bottom: 1.5rem;
+                    display: flex;
+                    flex-direction: column;
+                    justify-content: center;
+                ">
+                    <div style="color: #F8FAFC; font-size: 1rem; font-weight: 700; margin-bottom: 0.25rem;">De la consulta a la reserva</div>
+                    <div style="color: #CBD5E1; font-size: 0.75rem; margin: 0;">Estado de cotización, no de cita</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -152,9 +161,18 @@ def _vista_dueno(db):
         with st.container(border=True, key="dashboard_seguimientos"):
             st.markdown(
                 """
-                <div class="premium-card-header">
-                    <div class="premium-card-title">Seguimientos pendientes</div>
-                    <div class="premium-card-subtitle">Gestión manual por WhatsApp</div>
+                <div style="
+                    background: #111827;
+                    border: 1px solid #CBD5E1;
+                    border-radius: 16px;
+                    padding: 24px;
+                    margin-bottom: 1.5rem;
+                    display: flex;
+                    flex-direction: column;
+                    justify-content: center;
+                ">
+                    <div style="color: #F8FAFC; font-size: 1rem; font-weight: 700; margin-bottom: 0.25rem;">Seguimientos pendientes</div>
+                    <div style="color: #CBD5E1; font-size: 0.75rem; margin: 0;">Gestión manual por WhatsApp</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -178,9 +196,18 @@ def _vista_dueno(db):
         with st.container(border=True, key="dashboard_proximas_sesiones"):
             st.markdown(
                 """
-                <div class="premium-card-header">
-                    <div class="premium-card-title">Próximas sesiones</div>
-                    <div class="premium-card-subtitle">Agenda de citas próximas</div>
+                <div style="
+                    background: #111827;
+                    border: 1px solid #CBD5E1;
+                    border-radius: 16px;
+                    padding: 24px;
+                    margin-bottom: 1.5rem;
+                    display: flex;
+                    flex-direction: column;
+                    justify-content: center;
+                ">
+                    <div style="color: #F8FAFC; font-size: 1rem; font-weight: 700; margin-bottom: 0.25rem;">Próximas sesiones</div>
+                    <div style="color: #CBD5E1; font-size: 0.75rem; margin: 0;">Agenda de citas próximas</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -223,7 +250,7 @@ def _vista_tatuador(db):
     user = st.session_state.get("user") or {}
     col_top1, col_top2 = st.columns([3, 1], vertical_alignment="center")
     with col_top1:
-        _titulo("Tu agenda y tus registros autorizados.")
+        _titulo("Bienvenido al estudio Juampa Tattoo. Este es el pulso de tu agenda y cotizaciones.")
         _subtitulo("Solo ves los registros asignados a tu cuenta.")
     with col_top2:
         _boton_nueva_cotizacion()

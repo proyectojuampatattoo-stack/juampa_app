@@ -1866,3 +1866,165 @@ section[data-testid="stSidebar"]::after {
 .stSelectbox > div > div > div {
     color: #F8FAFC !important;
 }
+
+
+/* Cursor de máquina de tatuar personalizado */
+body,
+[data-testid="stAppViewContainer"],
+.main,
+.block-container {
+    cursor: url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiIgdmlld0JveD0iMCAwIDE2IDE2Ij48cGF0aCBmaWxsPSIjQ0NDQ0NDIiBkPSJNMiAyaDR2MTJIMlYyek0xMiAxMmgtNHYtOGg0djR6TTQgMTJIMnYtNGgydjR6Ii8+PC9zdmc+) !important;
+    cursor: default !important;
+}
+
+/* Cursor de máquina de tatuar con aguja resaltada para elementos interactivos */
+button,
+a[role="button"],
+input[type="submit"],
+select {
+    cursor: url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiIgdmlld0JveD0iMCAwIDE2IDE2Ij48cGF0aCBmaWxsPSIjQ0NDQ0NDIiBkPSJNMiAyaDR2MTJIMlYyeiIvPjxwYXRoIGZpbGw9IiNGRjJFNTQiIGQ9Ik0xMiAxMmgtNHYtOGg0djR6TTQgMTJIMnYtNGgydjR6Ii8+PC9zdmc+) !important;
+    cursor: pointer !important;
+}
+
+
+
+
+/* ========== BOTONES GLOBALES ========== */
+/* Botones primarios - coral rojo */
+.stButton > button[kind="primary"] {
+    background-color: #ff2d55 !important;
+    color: #000000 !important;
+    border: none !important;
+    border-radius: 8px !important;
+    font-weight: 600 !important;
+}
+
+.stButton > button[kind="primary"]:hover {
+    background-color: #ff4d6a !important;
+    color: #000000 !important;
+}
+
+/* Botones secundarios - oscuro con borde y alto contraste */
+.stButton > button[kind="secondary"],
+.stButton-secondary > button {
+    background-color: #121417 !important;
+    color: #ffffff !important;
+    border: 1px solid #30363d !important;
+    border-radius: 6px !important;
+    font-weight: 500 !important;
+}
+
+.stButton > button[kind="secondary"]:hover,
+.stButton-secondary > button:hover {
+    background-color: #1a1a1a !important;
+    border-color: #e50914 !important;
+}
+
+/* Botones de formulario submit */
+[data-testid="stFormSubmitButton"] button:not([kind*="primary"]) {
+    background-color: #1c252f !important;
+    color: #f3f6fa !important;
+    border: 1px solid #465361 !important;
+    border-radius: 6px !important;
+}
+
+[data-testid="stFormSubmitButton"] button:not([kind*="primary"]):hover {
+    background-color: #2b3541 !important;
+    color: #ffffff !important;
+    border-color: #ff2d55 !important;
+}
+
+/* Botones de descarga */
+[data-testid="stDownloadButton"] button {
+    background-color: transparent !important;
+    color: #ffffff !important;
+    border: 1px solid #8b949e !important;
+}
+
+[data-testid="stDownloadButton"] button:hover {
+    background-color: #1a1a1a !important;
+    border-color: #e50914 !important;
+    color: #ffffff !important;
+}
+
+/* Fallback para select y otros elementos */
+select {
+    background-color: #1c252f;
+    color: #f3f6fa;
+    border: 1px solid #465361;
+    border-radius: 6px;
+    padding: 0.5rem;
+}
+
+/* Efecto hover global para botones */
+.stButton > button:hover {
+    background-color: #ff1717 !important;
+    transform: translateY(-1px) !important;
+}
+
+/* Estado disabled */
+.stButton > button:disabled {
+    background-color: #30363d !important;
+    color: #8b949e !important;
+    cursor: not-allowed !important;
+}
+
+
+/* Cursor de máquina de tatuar global */
+html,
+body,
+[data-testid="stAppViewContainer"],
+[data-testid="stSidebar"] {
+    cursor: url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiIgdmlld0JveD0iMCAwIDE2IDE2Ij48cGF0aCBmaWxsPSIjQ0NDQ0NDIiBkPSJNMiAyaDR2MTJIMlYyek0xMiAxMmgtNHYtOGg0djR6TTQgMTJIMnYtNGgydjR6Ii8+PC9zdmc+) !important;
+    cursor: default !important;
+}
+
+/* Cursor de máquina de tatuar con aguja resaltada para elementos interactivos */
+button,
+a[role="button"],
+input[type="submit"],
+select,
+[data-testid="stButton"] button,
+.stButton > button[kind="primary"],
+.stButton-secondary > button,
+[data-testid="stFormSubmitButton"] button:not([kind*="primary"]),
+[data-testid="stDownloadButton"] button {
+    cursor: url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiIgdmlld0JveD0iMCAwIDE2IDE2Ij48cGF0aCBmaWxsPSIjQ0NDQ0NDIiBkPSJNMiAyaDR2MTJIMlYyeiIvPjxwYXRoIGZpbGw9IiNGRjJFNTQiIGQ9Ik0xMiAxMmgtNHYtOGg0djR6TTQgMTJIMnYtNGgydjR6Ii8+PC9zdmc+) !important;
+    cursor: pointer !important;
+}
+
+/* Cursor de máquina de tatuar global - html, body y contenedores */
+html,
+body,
+[data-testid="stAppViewContainer"],
+[data-testid="stSidebar"] {
+    cursor: url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyOCIgaGVpZ2h0PSIyOCIgdmlld0JveD0iMCAwIDI4IDI4Ij48cGF0aCBmaWxsPSIjRjhGQUZDIiBkPSJNMiAyaDR2MTJIMlYyek0yMiAyaC00djEyaDRWMnpNMiAyMmg0di00aC00VjIyek02IDZoNHYxMEg2VjZ6TTYgMTRoNHY0SDZWMTR6TTEyIDZoNHYxMEgxMlY2ek0xMiAxNGg0djRIMTJWMTR6TTE4IDZoNHYxMEgxOFY2ek0xOCAxNGg0djRIMThWMTR6TTIyIDEwaC00djRoNHYtNHpNNiAyMmg0djRINnYtNHoiLz48cGF0aCBmaWxsPSIjMEYxNzJBIiBkPSJNMiAyaDIwdjIwSDJWMnoiLz48cGF0aCBmaWxsPSIjRkYyRTU0IiBkPSJNNiA2aDR2MTBINlY2ek02IDE0aDR2NEg2VjE0ek0xMiA2aDR2MTBIMTJWNnpNMTIgMTRoNHY0SDEyVjE0ek0xOCA2aDR2MTBIMThWNnpNMTggMTRoNHY0SDE4VjE0ek0yMiAxMGgtNHY0aDR2LTR6TTYgMjJoNHY0SDZ2LTR6Ii8+Cjwvc3ZnPg==) !important;
+    cursor: default !important;
+}
+
+/* Cursor de máquina de tatuar con aguja resaltada para elementos interactivos */
+button,
+a[role="button"],
+input[type="submit"],
+select,
+[data-testid="stButton"] button,
+.stButton > button[kind="primary"],
+.stButton-secondary > button,
+[data-testid="stFormSubmitButton"] button:not([kind*="primary"]),
+[data-testid="stDownloadButton"] button {
+    cursor: url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyOCIgaGVpZ2h0PSIyOCIgdmlld0JveD0iMCAwIDI4IDI4Ij48cGF0aCBmaWxsPSIjRjhGQUZDIiBkPSJNMiAyaDR2MTJIMlYyek0yMiAyaC00djEyaDRWMnpNMiAyMmg0di00aC00VjIyek02IDZoNHYxMEg2VjZ6TTYgMTRoNHY0SDZWMTR6TTEyIDZoNHYxMEgxMlY2ek0xMiAxNGg0djRIMTJWMTR6TTE4IDZoNHYxMEgxOFY2ek0xOCAxNGg0djRIMThWMTR6TTIyIDEwaC00djRoNHYtNHpNNiAyMmg0djRINnYtNHoiLz48cGF0aCBmaWxsPSIjMEYxNzJBIiBkPSJNMiAyaDIwdjIwSDJWMnoiLz4=) !important;
+    cursor: pointer !important;
+}
+
+/* Mantener cursor: text / auto en campos de texto para escribir sin molestias */
+input[type="text"],
+input[type="password"],
+input[type="number"],
+textarea {
+    cursor: auto !important;
+}
+
+/* Cursor por defecto para elementos no especificados */
+* {
+    cursor: default !important;
+}
