@@ -66,6 +66,13 @@ def render():
                 estado_color = "#00d084" if activo else "#e50914"
                 st.markdown(f'<div style="color:{estado_color};font-size:0.8rem;font-weight:600;">{estado_texto}</div>', unsafe_allow_html=True)
             with col_acc:
+                if st.button("Enviar enlace de clave", key=f"enlace_{id_u}", width="stretch", type="secondary"):
+                    from utils.auth import enviar_recuperacion_clave
+                    success, message = enviar_recuperacion_clave(u["correo"])
+                    if success:
+                        alert(message, "success")
+                    else:
+                        alert(message, "error")
                 if activo:
                     if st.button("Desactivar", key=f"desactivar_{id_u}", width='stretch', type="secondary"):
                         try:

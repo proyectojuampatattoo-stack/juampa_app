@@ -1843,3 +1843,26 @@ section[data-testid="stSidebar"]::after {
     border-radius: 12px;
 }
 
+
+/* ========== ALTO CONTRASTE PARA FORMULARIOS ========== */
+[data-testid="stTextInput"] input::placeholder,
+[data-testid="stNumberInput"] input::placeholder,
+[data-testid="stTextArea"] textarea::placeholder,
+[data-testid="stDateInput"] input::placeholder,
+[data-testid="stSelectbox"] div[data-baseweb="select"] > div > span::placeholder {
+    color: #CBD5E1 !important;
+    opacity: 1 !important;
+}
+
+[data-testid="stTextInput"] input,
+[data-testid="stNumberInput"] input,
+[data-testid="stTextArea"] textarea,
+[data-testid="stDateInput"] input,
+[data-testid="stSelectbox"] div[data-baseweb="select"] > div > div {
+    color: #F8FAFC !important;
+}
+
+/* Fallback para selectboxes de Streamlit */
+.stSelectbox > div > div > div {
+    color: #F8FAFC !important;
+}

@@ -50,6 +50,47 @@ def listar_usuarios(db, user) -> list:
         return cur.fetchall()
 
 
+
+def listar_tatuadores_activos(db, user) -> list:
+    """Lista los tatuadores y el dueño con cuenta activa.
+
+    Solo el dueño puede llamar esta función.
+    Retorna usuarios con activo=True y rol 'dueno' o 'tatuador', ordenados por nombre.
+
+    Args:
+        db: Conexión a base de datos.
+        user: Diccionario con información del usuario actual.
+
+    Returns:
+        Lista de diccionarios con id_usuario, nombre, rol.
+
+    Raises:
+        ValueError: Si el usuario no es dueño.
+    """
+    if not _es_dueno(user):
+        raise ValueError("Solo el dueño puede listar tatuadores activos.")
+
+    with db.cursor() as cur:
+        cur.execute(
+            """
+            SELECT id_usuario, nombre, rol
+            FROM public.usuarios
+            WHERE activo = true AND rol IN ('dueno', 'tatuador')
+            ORDER BY nombre ASC
+            """
+        )
+        usuarios = cur.fetchall()
+
+    return [
+        {"id_usuario": u["id_usuario"], "nombre": u["nombre"], "rol": u["rol"]}
+        for u in usuarios
+]
+
+
+
+
+
+
 def crear_usuario(db, user, nombre: str, correo: str, rol: str, clave: str) -> dict:
     """Crear usuario en Auth y en public.usuarios. Solo dueño."""
     if not _es_dueno(user):

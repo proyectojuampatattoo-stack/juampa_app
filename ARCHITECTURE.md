@@ -267,52 +267,40 @@ Las citas `Agendada` o `Reagendada` pasan a `Atendida` cuando ya pasó su fecha 
 
 ---
 
-## 6. Riesgos e Inconsistencias Detectadas
+## 6. Estado de Integridad en Base de Datos y Riesgos Operativos
 
-### 6.1 Riesgos Técnicos
+### 6.1 Controles Técnicos Implementados en `Database/schema.sql`
 
-| # | Riesgo | Descripción | Impacto | Mitigación |
-|---|--------|-------------|---------|------------|
-| R1 | **Índice único parcial no implementado en schema.sql** | El schema.sql no incluye el índice único parcial sobre `(fecha_cita, hora_bloque, id_tatuador)` para citas activas. Solo tiene CHECK en `hora_bloque`. | Alto - permite doble agendamiento del mismo tatuador en mismo bloque | Agregar índice parcial o trigger de validación en Supabase |
-| R2 | **Falta de trigger para transiciones de estado_caja** | El schema no incluye trigger que valide transiciones según tabla 1.4. Solo CHECK de valores permitidos. | Medio - permite transiciones inválidas desde DB | Implementar trigger o función PL/pgSQL |
-| R3 | **Falta de función/trigger para reagendamientos por abono** | No hay mecanismo automático que cuente abonos pagados vs. reagendamientos. | Medio - permite reagendamientos ilimitados sin abono adicional | Función PL/pgSQL o validación en capa de aplicación |
-| R4 | **Correo en clientes permite cadena vacía** | `correo DEFAULT ''` con CHECK que permite `''` (no válido con `@`). | Bajo - datos inconsistentes | Cambiar DEFAULT a NULL o forzar NOT NULL con formato válido |
-| R5 | **sexo, ciudad, medio_contacto tienen DEFAULT en schema** | DEFAULT valores que no están en la lista cerrada del diccionario (ej. 'Coquimbo / La Serena' vs lista 'Coquimbo','La Serena'). | Bajo - valores por defecto inválidos | Alinear DEFAULT con valores de lista cerrada |
-| R6 | **resultado_encuesta es VARCHAR en schema, debería ser INTEGER** | Diccionario dice Entero (1-5), schema define `character varying DEFAULT 'Sin encuesta'`. | Medio - tipo de dato incorrecto | Cambiar a INTEGER con CHECK 1-5 |
-| R7 | **RLS no definido en schema.sql** | No hay políticas `CREATE POLICY` en el schema. Solo se menciona en requerimientos. | Alto - sin aislamiento de datos por rol | Agregar políticas RLS para usuarios, clientes, cotizaciones, citas, pagos, reactivaciones |
-| R8 | **Supabase Auth no vinculada con tabla usuarios** | Tabla `usuarios` tiene `id_usuario` UUID pero no hay relación explícita con `auth.users` de Supabase. | Medio - desincronización posible | Usar `id_usuario` como referencia a `auth.users.id` o sincronizar vía trigger |
+| # | Control | Estado | Implementación en Base de Datos |
+|---|---------|--------|---------------------------------|
+| C1 | **Índice único parcial de agenda** | Implementado | `idx_citas_agenda_unica_activa` sobre `(fecha_cita, hora_bloque, id_tatuador)` para `estado_cita IN ('Agendada', 'Reagendada')` |
+| C2 | **Trigger de transiciones `estado_caja`** | Implementado | `trg_validar_transicion_estado_caja` + `fn_validar_transicion_estado_caja()` según tabla 1.4 |
+| C3 | **Trigger de reagendamientos por abono** | Implementado | `trg_validar_reagendamiento_disponible` + `fn_validar_reagendamiento_disponible()` (máximo 1 reagendamiento por abono de `$20.000`) |
+| C4 | **Validación de correo en `clientes`** | Implementado | Restricción de formato con `@` y teléfono único con regex `^\+?[0-9]{8,15}$` |
+| C5 | **Listas cerradas y tipo de encuesta** | Implementado | `CHECK` de listas cerradas en `clientes`, `tatuajes` y `motivos`; `resultado_encuesta` como entero `1-5` o `NULL` |
+| C6 | **Políticas RLS por rol** | Implementado | Políticas activas para `dueno` (acceso total) y `tatuador` (acceso acotado a sus registros) |
+| C7 | **Vistas SQL de reportes y KPIs** | Implementado | 7 vistas activas (`vw_reporte_cotizaciones`, `vw_dashboard_kpis`, `vw_importes_por_estilo`, `vw_agenda_tatuador`, `vw_cotizaciones_seguimiento`, `vw_historial_pagos`) |
 
-### 6.2 Inconsistencias Entre Fuentes
+### 6.2 Criterios de Precedencia entre Fuentes
 
-| # | Fuente A | Fuente B | Inconsistencia | Criterio de Resolución |
-|---|----------|----------|----------------|----------------------|
-| I1 | Mockups (Figma) | Requerimientos | Mockups pueden mostrar validaciones diferentes o campos adicionales | **Requerimientos actualizados prevalecen** (regla obligatoria del usuario) |
-| I2 | Resumen ejecutivo | Requerimientos | Resumen menciona "lunes a viernes" en planilla de entrada (p.309) | **Lunes a domingo** (bloque obligatorio según reglas) |
-| I3 | schema.sql | Diccionario | `resultado_encuesta` VARCHAR vs Entero | **Diccionario** (Entero 1-5) |
-| I4 | schema.sql | Diccionario | `correo` DEFAULT '' en clientes | **Diccionario** (obligatorio, formato válido) |
-| I5 | schema.sql | Requerimientos | Falta índice único de agenda en schema | **Requerimientos** (RF18, restricción obligatoria) |
+| # | Fuente A | Fuente B | Criterio de Resolución |
+|---|----------|----------|----------------------|
+| I1 | `Database/schema.sql` | Documentos previos | `Database/schema.sql` es la fuente de verdad técnica de la base de datos |
+| I2 | `Doc/Requerimientos y diccionario de variables.txt` | Mockups (Figma) | Los requerimientos actualizados prevalecen sobre diferencias visuales o de flujo en mockups; se conservan los textos de error literales de Figma |
+| I3 | Reglas de negocio (Sección 1.4) | Planillas históricas | Agenda válida de lunes a domingo en bloques `10:00`, `13:00`, `16:00` y `18:00` |
 
-### 6.3 Riesgos de Negocio
+### 6.3 Riesgos Operativos (Negocio)
 
 | # | Riesgo | Descripción | Impacto |
 |---|--------|-------------|---------|
-| B1 | **Dependencia de confirmación manual de WhatsApp** | El envío no se confirma automáticamente al abrir el enlace. Si el usuario olvida confirmar, el registro queda sin `fecha_confirmado_envio`. | Medio - seguimiento incompleto |
-| B2 | **Un solo reagendamiento por abono** | Si cliente no asiste a la sesión reagendada, requiere nuevo abono $20.000. Puede generar fricción con clientes. | Medio - experiencia de cliente |
-| B3 | **Abono mínimo $20.000 como barrera** | Citas de bajo valor pueden no justificar el abono mínimo. | Bajo - pérdida de cotizaciones pequeñas |
-| B4 | **Home studio sin horario fijo** | Bloques rígidos (10, 13, 16, 18) pueden no adaptarse a cambios de disponibilidad del tatuador. | Bajo - rigidez operativa |
-
-### 6.4 Brechas entre Mockups y Requerimientos (Nota)
-
-Los archivos PDF de mockups no pudieron leerse directamente en este análisis. Según el Resumen Ejecutivo, los mockups contienen 6 secciones (Acceso, Inicio, Cotización y Registro, Consultas y Seguimiento, Carga de planilla, Descarga de reporte) con estados de vacío/error/exito y anotaciones de validación numeradas. **Si los mockups contradicen los requerimientos actualizados, los requerimientos prevalecen** según la regla obligatoria establecida.
+| B1 | **Confirmación manual de WhatsApp** | Abrir el enlace `wa.me` no confirma el envío; si el usuario omite marcarlo, no se registra `fecha_confirmado_envio`. | Medio - seguimiento incompleto |
+| B2 | **Un solo reagendamiento por abono** | Si el cliente no asiste tras reagendar, debe pagar un nuevo abono de `$20.000` CLP. | Medio - fricción comercial |
+| B3 | **Bloques horarios fijos** | Los 4 bloques diarios (`10:00`, `13:00`, `16:00`, `18:00`) son rígidos ante excepciones puntuales del estudio. | Bajo - rigidez operativa |
 
 ---
 
-## 7. Decisiones de Diseño Pendientes (Para Implementación)
+## 7. Lineamientos Vigentes de Mantenimiento
 
-1. Implementar índice único parcial `(fecha_cita, hora_bloque, id_tatuador)` en Supabase.
-2. Crear trigger de validación de transiciones `estado_caja`.
-3. Crear función para contar reagendamientos vs. abonos pagados.
-4. Definir políticas RLS explícitas para cada tabla.
-5. Sincronizar tabla `usuarios` con Supabase Auth.
-6. Corregir tipos de dato (`resultado_encuesta` → INTEGER, `correo` → NOT NULL válido).
-7. Corregir valores DEFAULT para alinear con listas cerradas del diccionario.
+1. **Sincronía código-esquema:** Cualquier ajuste de tablas, vistas o restricciones debe reflejarse primero en `Database/schema.sql` y validarse contra `backend/app/services`.
+2. **Fuente única de verdad:** No mantener documentos paralelos de arquitecturas descartadas (como FastAPI) en la raíz del proyecto.
+3. **Cobertura de pruebas:** Toda regla crítica de negocio (unicidad de bloque, abono mínimo, límite de reagendamientos, transiciones de `estado_caja` y permisos por rol) debe permanecer cubierta en `tests/`[cite: 2, 5].

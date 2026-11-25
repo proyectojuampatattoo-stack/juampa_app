@@ -418,13 +418,26 @@ def render():
         st.markdown(
             """
                     <div class="login-forgot">
-                        <a href="#">¿Olvidaste tu contraseña?</a>
+                        <a href="#" style="color: #ff2d55; text-decoration: none; font-size: 0.875rem;">¿Olvidaste tu contraseña?</a>
                     </div>
                 </div>
             </div>
             """,
             unsafe_allow_html=True,
         )
+
+        # Botón para enviar enlace de recuperación (usa el correo del campo de login)
+        if st.button("Enviar enlace de recuperación", key="btn_recovery", width='stretch'):
+            correo = st.session_state.get("login_correo", "").strip()
+            if not correo:
+                alert("<b>No pudimos enviar el enlace</b><br>Ingresa tu correo electrónico primero.", "error")
+            else:
+                from utils.auth import enviar_recuperacion_clave
+                success, message = enviar_recuperacion_clave(correo)
+                if success:
+                    alert(message, "success")
+                else:
+                    alert(message, "error")
 
         if st.button("Cancelar", key="login_cancel", width='stretch', type="secondary"):
             st.session_state.access_token = None

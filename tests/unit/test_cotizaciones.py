@@ -41,9 +41,10 @@ def test_crear_cotizacion_completa_crea_cliente_nuevo(
     datos_cotizacion.rol_usuario = usuario_dueno["rol"]
     datos_cotizacion.resultado_encuesta = 4
     cur.fetchone.side_effect = [
-        {"id_cliente": "cli-nuevo"},
-        {"id_tatuaje": "tat-1"},
-        {"id_cotizacion": "cot-1"},
+        None,  # búsqueda por teléfono: no existe → insertar nuevo
+        {"id_cliente": "cli-nuevo"},  # INSERT clientes RETURNING
+        {"id_tatuaje": "tat-1"},  # INSERT tatuajes RETURNING
+        {"id_cotizacion": "cot-1"},  # INSERT cotizaciones RETURNING
     ]
 
     resultado = crear_cotizacion_completa(
@@ -55,8 +56,18 @@ def test_crear_cotizacion_completa_crea_cliente_nuevo(
         "id_tatuaje": "tat-1",
         "id_cotizacion": "cot-1",
     }
-    assert "INSERT INTO public.clientes" in cur.execute.call_args_list[0].args[0]
-    assert cur.execute.call_args_list[2].args[1][-1] is None
+    assert cur.execute.call_count == 4
+    consulta1, _ = cur.execute.call_args_list[0].args
+    assert "WHERE telefono" in consulta1
+    consulta2, params2 = cur.execute.call_args_list[1].args
+    assert "INSERT INTO public.clientes" in consulta2
+    assert len(params2) == consulta2.count("%s")
+    consulta3, params3 = cur.execute.call_args_list[2].args
+    assert "INSERT INTO public.tatuajes" in consulta3
+    assert len(params3) == consulta3.count("%s")
+    consulta4, params4 = cur.execute.call_args_list[3].args
+    assert "INSERT INTO public.cotizaciones" in consulta4
+    assert len(params4) == consulta4.count("%s")
     conn.commit.assert_called_once()
 
 

@@ -3,3 +3,4 @@ Fuentes de verdad, en este orden: Database/schema.sql, Doc/Requerimientos y dicc
 Reglas inamovibles: agenda lunes a domingo; bloques 10/13/16/18; único (fecha, bloque, id_tatuador) para citas Agendada/Reagendada; abono mínimo $20.000 (Abono/Nuevo Abono), Saldo > 0; un reagendamiento por abono; transiciones de estado_caja según tabla 1.4; solo el dueño descarga reportes.
 Convenciones: servicios en backend/app/services reciben (db, user); vistas en frontend/streamlit/vistas; textos de error literales del Figma; código en español, limpio, sin prints ni debug.
 Trabaja UN paso a la vez, no toques archivos fuera del alcance, y al terminar ejecuta `pytest` y muestra el resultado.
+- Prohibido crear scripts sueltos de prueba, diagnóstico o auditoría en la raíz del proyecto (como verificar_*.py, diag_*.py o audit_*.py). Toda prueba debe ir exclusivamente dentro de `tests/`.

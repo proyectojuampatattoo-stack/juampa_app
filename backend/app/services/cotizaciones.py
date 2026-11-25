@@ -71,21 +71,34 @@ def crear_cotizacion_completa(db, cliente, tatuaje, cotizacion):
                 raise ValueError("El cliente seleccionado no existe o no está disponible.")
             id_cliente = cliente_row["id_cliente"]
         else:
+            # Buscar cliente existente por teléfono antes de insertar
             cur.execute(
                 """
-                INSERT INTO public.clientes
-                    (nombre, apellido, telefono, correo, instagram,
-                     sexo, edad, ciudad, medio_contacto, id_usuario_creador)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                RETURNING id_cliente
+                SELECT id_cliente
+                FROM public.clientes
+                WHERE telefono = %s
                 """,
-                (
-                    cliente.nombre, cliente.apellido, cliente.telefono, cliente.correo,
-                    cliente.instagram, cliente.sexo, cliente.edad, cliente.ciudad,
-                    cliente.medio_contacto, cotizacion.id_tatuador,
-                ),
+                (cliente.telefono,),
             )
-            id_cliente = cur.fetchone()["id_cliente"]
+            cliente_existente = cur.fetchone()
+            if cliente_existente:
+                id_cliente = cliente_existente["id_cliente"]
+            else:
+                cur.execute(
+                    """
+                    INSERT INTO public.clientes
+                        (nombre, apellido, telefono, correo, instagram,
+                         sexo, edad, ciudad, medio_contacto, id_usuario_creador)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    RETURNING id_cliente
+                    """,
+                    (
+                        cliente.nombre, cliente.apellido, cliente.telefono, cliente.correo,
+                        cliente.instagram, cliente.sexo, cliente.edad, cliente.ciudad,
+                        cliente.medio_contacto, cotizacion.id_tatuador,
+                    ),
+                )
+                id_cliente = cur.fetchone()["id_cliente"]
 
         # Insertar tatuaje
         cur.execute(
@@ -390,9 +403,8 @@ def obtener_detalle_cotizacion(id_cotizacion, user=None):
                 if not prop:
                     return None
                 # Si es tatuador, solo puede ver sus propias cotizaciones
-                # Usar el id_tatuador almacenado en session (mapeado durante login)
-                id_tatuador_session = st.session_state.get("id_tatuador")
-                if user_rol == "tatuador" and prop["id_tatuador"] != id_tatuador_session:
+                # Comparar con el id_usuario del user actual
+                if user_rol == "tatuador" and prop["id_tatuador"] != id_usuario:
                     return None
                 # Si es otro rol distinto de dueño y no es su cotización, denegar
                 if user_rol != "tatuador" and user_rol != "dueno":
