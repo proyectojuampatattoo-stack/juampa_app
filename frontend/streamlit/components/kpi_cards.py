@@ -20,7 +20,11 @@ def kpi_card(label, value, trend=None, trend_label=""):
 
 
 def panel_title(title):
-    st.markdown(f'<div class="panel-title">{title}</div>', unsafe_allow_html=True)
+    st.markdown(
+        f'<div class="panel-title" style="color:#f3f6fa;font-size:1rem;font-weight:700;'
+        f'letter-spacing:0.02em;margin-top:0.25rem;margin-bottom:0.5rem;">{title}</div>',
+        unsafe_allow_html=True,
+    )
 
 
 def alert(message, tipo="error"):
@@ -88,5 +92,39 @@ def pagina_header(titulo, subtitulo=""):
             <p class="page-subtitle">{subtitulo}</p>
         </div>
         """,
+        unsafe_allow_html=True,
+    )
+
+
+def tarjeta_crm(titulo=None, campos=None, subtitulo=None):
+    """Renderiza una tarjeta contenedora estilo CRM con grilla limpia de campos."""
+    partes = []
+    if titulo:
+        partes.append(
+            f'<div style="font-size:0.78rem;color:#93c5fd;text-transform:uppercase;'
+            f'font-weight:700;letter-spacing:0.05em;margin-bottom:0.65rem;">{titulo}</div>'
+        )
+    if subtitulo:
+        partes.append(
+            f'<div style="font-size:0.8rem;color:#a1a1aa;margin-bottom:0.75rem;">{subtitulo}</div>'
+        )
+    if campos:
+        items_html = []
+        for etiqueta, valor in campos:
+            val_str = "—" if valor is None or str(valor).strip() == "" else str(valor)
+            items_html.append(
+                f'<div>'
+                f'<div style="color:#a1a1aa;font-size:0.72rem;text-transform:uppercase;letter-spacing:0.04em;">{etiqueta}</div>'
+                f'<div style="color:#ffffff;font-weight:600;margin-top:0.2rem;">{val_str}</div>'
+                f'</div>'
+            )
+        partes.append(
+            f'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0.9rem 1.4rem;">'
+            f'{"".join(items_html)}</div>'
+        )
+    cuerpo = "".join(partes)
+    st.markdown(
+        f'<div style="background:#111827;border:1px solid rgba(255,255,255,0.08);'
+        f'border-radius:10px;padding:1.2rem 1.45rem;margin-bottom:0.65rem;">{cuerpo}</div>',
         unsafe_allow_html=True,
     )

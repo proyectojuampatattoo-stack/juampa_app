@@ -250,6 +250,31 @@ def cancelar_cotizacion(db, id_cotizacion, user):
             (id_cotizacion,),
         )
         updated = cur.fetchone()
+
+        # Registrar trazabilidad de cierre en reactivaciones
+        cur.execute(
+            """
+            UPDATE public.reactivaciones
+            SET id_motivo_cierre = COALESCE(id_motivo_cierre, %s),
+                id_usuario_confirma = COALESCE(%s, id_usuario_confirma),
+                fecha_confirmado_envio = COALESCE(fecha_confirmado_envio, NOW())
+            WHERE id_cotizacion = %s
+              AND id_motivo_cierre IS NULL
+            RETURNING id_reactivacion
+            """,
+            (id_motivo, id_usuario, id_cotizacion),
+        )
+        if not cur.fetchone():
+            cur.execute(
+                """
+                INSERT INTO public.reactivaciones (
+                    id_cotizacion, tipo_mensaje, fecha_confirmado_envio,
+                    id_usuario_confirma, id_motivo_cierre
+                )
+                VALUES (%s, 'Reactivacion Cotizacion', NOW(), %s, %s)
+                """,
+                (id_cotizacion, id_usuario, id_motivo),
+            )
         db.commit()
         return {"id_cotizacion": updated["id_cotizacion"], "estado_caja": "Cancelado"}
 
@@ -465,8 +490,12 @@ def obtener_detalle_cotizacion(id_cotizacion, user=None):
                 """
                 SELECT r.id_reactivacion, r.tipo_mensaje,
                        r.fecha_generacion, r.fecha_confirmado_envio,
-                       r.id_motivo_cierre
+                       r.id_motivo_cierre, r.id_usuario_confirma,
+                       m.descripcion AS motivo_cierre,
+                       u_conf.nombre AS usuario_confirma_nombre
                 FROM public.reactivaciones r
+                LEFT JOIN public.motivos m ON r.id_motivo_cierre = m.id_motivo
+                LEFT JOIN public.usuarios u_conf ON r.id_usuario_confirma = u_conf.id_usuario
                 WHERE r.id_cotizacion = %s
                 ORDER BY r.fecha_generacion DESC
                 """,

@@ -29,11 +29,16 @@ def render():
 
     st.markdown('<div class="panel">', unsafe_allow_html=True)
     panel_title("Filtro de Período")
+    st.markdown('<div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1.1rem 1.25rem;margin-bottom:0.5rem;">', unsafe_allow_html=True)
     col1, col2 = st.columns(2)
     with col1:
         fecha_inicio = st.date_input("Fecha Inicio", value=date.today().replace(day=1), key="rep_inicio")
     with col2:
         fecha_fin = st.date_input("Fecha Fin", value=date.today(), key="rep_fin")
+
+
+
+    st.markdown('</div>', unsafe_allow_html=True)
 
     if st.button("Generar Reporte", type="primary", width='stretch', key="rep_generar"):
         try:
@@ -50,6 +55,7 @@ def render():
                 st.metric("Cuentas por Cobrar", f"${data.get('total_cotizado', 0) - data.get('total_pagado', 0):,.0f}")
 
             panel_title("Detalle de Cotizaciones")
+            st.markdown('<div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1.1rem 1.25rem;margin-bottom:0.5rem;">', unsafe_allow_html=True)
             cots = data.get("cotizaciones", [])
             if cots:
                 from components.tables import render_tabla_estilizada
@@ -99,14 +105,16 @@ def render():
                 )
             else:
                 st.info("No hay cotizaciones en el período seleccionado.")
+            st.markdown('</div>', unsafe_allow_html=True)
         except Exception as e:
             alert(str(e), "error")
-    st.markdown('</div>', unsafe_allow_html=True)
+
 
     st.divider()
 
     st.markdown('<div class="panel">', unsafe_allow_html=True)
     panel_title("Origen de Datos")
+    st.markdown('<div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1.1rem 1.25rem;margin-bottom:0.5rem;">', unsafe_allow_html=True)
     st.markdown(
         '<p style="color:#a1a1aa; font-size:0.875rem; margin-bottom:1rem;">Cada columna proviene de las vistas de Supabase: vw_reporte_cotizaciones, vw_dashboard_kpis, vw_importes_por_estilo.</p>',
         unsafe_allow_html=True,

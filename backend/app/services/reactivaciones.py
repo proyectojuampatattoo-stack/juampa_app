@@ -49,7 +49,6 @@ def generar_pendientes(db, user):
                   SELECT 1 FROM public.reactivaciones r
                   WHERE r.id_cotizacion = c.id_cotizacion
                     AND r.tipo_mensaje = 'Reactivacion Cotizacion'
-                    AND r.fecha_confirmado_envio IS NULL
               )
             """,
             (id_usuario,),
@@ -68,7 +67,6 @@ def generar_pendientes(db, user):
                   SELECT 1 FROM public.reactivaciones r
                   WHERE r.id_cotizacion = ci.id_cotizacion
                     AND r.tipo_mensaje = 'Recordatorio Dia Previo'
-                    AND r.fecha_confirmado_envio IS NULL
               )
             """,
             (id_usuario,),
@@ -87,7 +85,6 @@ def generar_pendientes(db, user):
                   SELECT 1 FROM public.reactivaciones r
                   WHERE r.id_cotizacion = ci.id_cotizacion
                     AND r.tipo_mensaje = 'Encuesta Satisfaccion'
-                    AND r.fecha_confirmado_envio IS NULL
               )
             """,
             (id_usuario,),
@@ -128,7 +125,7 @@ def confirmar_envio(db, id_reactivacion, user):
         return {"id_reactivacion": row["id_reactivacion"], "confirmado": True}
 
 
-def cerrar_con_motivo(db, id_reactivacion, id_motivo_cierre):
+def cerrar_con_motivo(db, id_reactivacion, id_motivo_cierre, id_usuario_confirma=None):
     """Cierra una reactivacion con un motivo y cancela su cotizacion.
 
     Cancela las citas activas de la cotizacion y pone estado_caja = 'Cancelado'.
@@ -187,15 +184,17 @@ def cerrar_con_motivo(db, id_reactivacion, id_motivo_cierre):
             (id_cotizacion,),
         )
 
-        # Cerrar la reactivacion con el motivo de cierre
+        # Cerrar la reactivacion con el motivo de cierre, fecha y responsable
         cur.execute(
             """
             UPDATE public.reactivaciones
-            SET id_motivo_cierre = %s
+            SET id_motivo_cierre = %s,
+                id_usuario_confirma = COALESCE(%s, id_usuario_confirma),
+                fecha_confirmado_envio = COALESCE(fecha_confirmado_envio, NOW())
             WHERE id_reactivacion = %s
             RETURNING id_reactivacion
             """,
-            (id_motivo_cierre, id_reactivacion),
+            (id_motivo_cierre, id_usuario_confirma, id_reactivacion),
         )
         db.commit()
         return {

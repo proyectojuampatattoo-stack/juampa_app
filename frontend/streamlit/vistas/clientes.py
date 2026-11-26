@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 from utils.db import get_db
 
-from components.kpi_cards import panel_title, alert, pagina_header, kpi_card, estado_badge, estado_campo
+from components.kpi_cards import panel_title, alert, pagina_header, kpi_card, estado_badge, estado_campo, tarjeta_crm
 
 from theme import load_theme
 
@@ -400,6 +400,7 @@ Esta ficha no tiene Activo/Inactivo; ese atributo corresponde a usuarios.
         # ============================================================
 
         panel_title("Resumen comercial")
+        st.markdown('<div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1.15rem 1.25rem 0.4rem 1.25rem;margin-bottom:0.5rem;">', unsafe_allow_html=True)
 
         total_cotizado = sum(c.get("monto_cotizado", 0) or 0 for c in cotizaciones_cliente)
 
@@ -461,6 +462,7 @@ Esta ficha no tiene Activo/Inactivo; ese atributo corresponde a usuarios.
 
 
 
+        st.markdown('</div>', unsafe_allow_html=True)
         st.markdown('<hr class="divider">', unsafe_allow_html=True)
 
 

@@ -718,10 +718,50 @@ def render():
             st.success(f"✅ Ya puedes {texto_agendar.lower()}.")
   
         # ---------- BOTONES ----------
+        if estado_real == "Cancelado":
+            seguimientos_cot = detalle.get("seguimientos") or []
+            cierre_info = next(
+                (s for s in seguimientos_cot if s.get("id_motivo_cierre") is not None),
+                seguimientos_cot[0] if seguimientos_cot else None,
+            )
+            motivo_txt = (cierre_info or {}).get("motivo_cierre") or "Sin motivo registrado"
+            cerrado_por = (cierre_info or {}).get("usuario_confirma_nombre") or responsable
+            fecha_cierre_raw = (cierre_info or {}).get("fecha_confirmado_envio") or (cierre_info or {}).get("fecha_generacion")
+            fecha_cierre_txt = str(fecha_cierre_raw)[:16] if fecha_cierre_raw else "Sin fecha"
+            st.markdown(
+                f"""
+                <div style="background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.35);border-radius:10px;padding:1rem 1.25rem;margin-top:0.75rem;">
+                    <div style="font-size:0.75rem;color:#fca5a5;text-transform:uppercase;font-weight:700;margin-bottom:0.5rem;">Detalle de Cancelación</div>
+                    <div style="display:flex;flex-wrap:wrap;gap:2rem;">
+                        <div>
+                            <div style="font-size:0.72rem;color:#a1a1aa;text-transform:uppercase;">Motivo</div>
+                            <div style="color:#ffffff;font-weight:600;">{_e(motivo_txt)}</div>
+                        </div>
+                        <div>
+                            <div style="font-size:0.72rem;color:#a1a1aa;text-transform:uppercase;">Cerrado por</div>
+                            <div style="color:#ffffff;font-weight:600;">{_e(cerrado_por)}</div>
+                        </div>
+                        <div>
+                            <div style="font-size:0.72rem;color:#a1a1aa;text-transform:uppercase;">Fecha</div>
+                            <div style="color:#ffffff;font-weight:600;">{_e(fecha_cierre_txt)}</div>
+                        </div>
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
         st.markdown('<hr class="divider">', unsafe_allow_html=True)
         acc1, acc2, acc3, acc4 = st.columns(4)
         with acc1:
-            if st.button("Registrar Abono", key="btn_registrar_abono", type="primary", width="stretch"):
+            puede_abonar = estado_real not in ("Cancelado", "Finalizado")
+            if st.button(
+                "Registrar Pago",
+                key="btn_registrar_abono",
+                type="primary",
+                width="stretch",
+                disabled=not puede_abonar,
+            ):
                 st.session_state.mostrar_abono = True
                 st.session_state.abono_monto_ficha = 20000
                 st.session_state.abono_tipo_ficha = None
@@ -783,41 +823,77 @@ def render():
         # ---------- CLIENTE ----------
         st.markdown('<hr class="divider">', unsafe_allow_html=True)
         panel_title("Cliente")
-        cl1, cl2 = st.columns(2)
-        with cl1:
-            st.markdown(f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Nombre</div>', unsafe_allow_html=True)
-            st.markdown(f'<div style="color:#ffffff;font-weight:600;margin-bottom:0.75rem;">{_e(cli.get("nombre"))}</div>', unsafe_allow_html=True)
-            st.markdown(f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Teléfono</div>', unsafe_allow_html=True)
-            st.markdown(f'<div style="color:#ffffff;margin-bottom:0.75rem;">{_e(cli.get("telefono"))}</div>', unsafe_allow_html=True)
-            st.markdown(f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Instagram</div>', unsafe_allow_html=True)
-            st.markdown(f'<div style="color:#ffffff;margin-bottom:0;">{_e(cli.get("instagram"))}</div>', unsafe_allow_html=True)
-        with cl2:
-            st.markdown(f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Apellido</div>', unsafe_allow_html=True)
-            st.markdown(f'<div style="color:#ffffff;font-weight:600;margin-bottom:0.75rem;">{_e(cli.get("apellido"))}</div>', unsafe_allow_html=True)
-            st.markdown(f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Correo</div>', unsafe_allow_html=True)
-            st.markdown(f'<div style="color:#ffffff;margin-bottom:0.75rem;">{_e(cli.get("correo"))}</div>', unsafe_allow_html=True)
-            st.markdown(f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Ciudad</div>', unsafe_allow_html=True)
-            st.markdown(f'<div style="color:#ffffff;margin-bottom:0;">{_e(cli.get("ciudad"))}</div>', unsafe_allow_html=True)
-            st.markdown(f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Medio contacto</div>', unsafe_allow_html=True)
-            st.markdown(f'<div style="color:#ffffff;margin-bottom:0;">{_e(cli.get("medio_contacto"))}</div>', unsafe_allow_html=True)
- 
+        st.markdown(
+            f"""
+            <div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1.15rem 1.3rem;margin-bottom:0.5rem;">
+                <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0.85rem 1.5rem;">
+                    <div>
+                        <div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Nombre</div>
+                        <div style="color:#ffffff;font-weight:600;margin-top:0.15rem;">{_e(cli.get("nombre"))}</div>
+                    </div>
+                    <div>
+                        <div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Apellido</div>
+                        <div style="color:#ffffff;font-weight:600;margin-top:0.15rem;">{_e(cli.get("apellido"))}</div>
+                    </div>
+                    <div>
+                        <div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Teléfono</div>
+                        <div style="color:#ffffff;margin-top:0.15rem;">{_e(cli.get("telefono"))}</div>
+                    </div>
+                    <div>
+                        <div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Correo</div>
+                        <div style="color:#ffffff;margin-top:0.15rem;">{_e(cli.get("correo"))}</div>
+                    </div>
+                    <div>
+                        <div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Instagram</div>
+                        <div style="color:#ffffff;margin-top:0.15rem;">{_e(cli.get("instagram"))}</div>
+                    </div>
+                    <div>
+                        <div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Ciudad</div>
+                        <div style="color:#ffffff;margin-top:0.15rem;">{_e(cli.get("ciudad"))}</div>
+                    </div>
+                    <div>
+                        <div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Medio contacto</div>
+                        <div style="color:#ffffff;margin-top:0.15rem;">{_e(cli.get("medio_contacto"))}</div>
+                    </div>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
         # ---------- DISEÑO ----------
         st.markdown('<hr class="divider">', unsafe_allow_html=True)
         panel_title("Diseño")
-        d1, d2 = st.columns(2)
-        with d1:
-            st.markdown(f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Estilo</div>', unsafe_allow_html=True)
-            st.markdown(f'<div style="color:#ffffff;font-weight:600;margin-bottom:0.75rem;">{_e(tat.get("estilo"))}</div>', unsafe_allow_html=True)
-            st.markdown(f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Zona cuerpo</div>', unsafe_allow_html=True)
-            st.markdown(f'<div style="color:#ffffff;margin-bottom:0;">{_e(tat.get("zona_cuerpo"))}</div>', unsafe_allow_html=True)
-        with d2:
-            st.markdown(f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Categoría</div>', unsafe_allow_html=True)
-            st.markdown(f'<div style="color:#ffffff;font-weight:600;margin-bottom:0.75rem;">{_e(tat.get("categoria"))}</div>', unsafe_allow_html=True)
-            st.markdown(f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Tamaño</div>', unsafe_allow_html=True)
-            st.markdown(f'<div style="color:#ffffff;margin-bottom:0;">{_e(tat.get("tamano"))}</div>', unsafe_allow_html=True)
-        st.markdown(f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;margin-top:0.5rem;">Observaciones</div>', unsafe_allow_html=True)
-        st.markdown(f'<div style="color:#ffffff;">{_e(cot.get("observaciones"))}</div>', unsafe_allow_html=True)
- 
+        st.markdown(
+            f"""
+            <div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1.15rem 1.3rem;margin-bottom:0.5rem;">
+                <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0.85rem 1.5rem;">
+                    <div>
+                        <div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Estilo</div>
+                        <div style="color:#ffffff;font-weight:600;margin-top:0.15rem;">{_e(tat.get("estilo"))}</div>
+                    </div>
+                    <div>
+                        <div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Categoría</div>
+                        <div style="color:#ffffff;font-weight:600;margin-top:0.15rem;">{_e(tat.get("categoria"))}</div>
+                    </div>
+                    <div>
+                        <div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Zona cuerpo</div>
+                        <div style="color:#ffffff;margin-top:0.15rem;">{_e(tat.get("zona_cuerpo"))}</div>
+                    </div>
+                    <div>
+                        <div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Tamaño</div>
+                        <div style="color:#ffffff;margin-top:0.15rem;">{_e(tat.get("tamano"))}</div>
+                    </div>
+                </div>
+                <div style="margin-top:0.9rem;padding-top:0.75rem;border-top:1px solid rgba(255,255,255,0.06);">
+                    <div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Observaciones</div>
+                    <div style="color:#ffffff;margin-top:0.15rem;">{_e(cot.get("observaciones"))}</div>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
         # ---------- PRÓXIMA CITA ----------
         st.markdown('<hr class="divider">', unsafe_allow_html=True)
         panel_title("Próxima Cita")
@@ -827,39 +903,62 @@ def render():
             estado_cita_str = cita_agendada.get("estado_cita", "Agendada")
             st.markdown(
                 f"""
-                <div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1.5rem;margin-bottom:1rem;">
-                    <div style="font-size:0.75rem;color:#8b949e;text-transform:uppercase;">Fecha</div>
-                    <div style="color:#ffffff;font-weight:600;">{_e(fecha_cita_str)}</div>
-                    <div style="font-size:0.75rem;color:#8b949e;text-transform:uppercase;margin-top:0.5rem;">Hora</div>
-                    <div style="color:#ffffff;font-weight:600;">{_e(hora_cita)}</div>
-                    <div style="font-size:0.75rem;color:#8b949e;text-transform:uppercase;margin-top:0.5rem;">Estado</div>
-                    {estado_badge(estado_cita_str)}
+                <div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1.15rem 1.3rem;margin-bottom:0.5rem;">
+                    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0.85rem 1.5rem;align-items:center;">
+                        <div>
+                            <div style="font-size:0.75rem;color:#8b949e;text-transform:uppercase;">Fecha</div>
+                            <div style="color:#ffffff;font-weight:600;margin-top:0.15rem;">{_e(fecha_cita_str)}</div>
+                        </div>
+                        <div>
+                            <div style="font-size:0.75rem;color:#8b949e;text-transform:uppercase;">Hora</div>
+                            <div style="color:#ffffff;font-weight:600;margin-top:0.15rem;">{_e(hora_cita)}</div>
+                        </div>
+                        <div>
+                            <div style="font-size:0.75rem;color:#8b949e;text-transform:uppercase;">Estado</div>
+                            <div style="margin-top:0.2rem;">{estado_badge(estado_cita_str)}</div>
+                        </div>
+                    </div>
                 </div>
                 """,
                 unsafe_allow_html=True,
             )
         else:
-            st.info("No hay cita activa para esta cotización.")
- 
+            st.markdown(
+                f'<div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1.15rem 1.3rem;margin-bottom:0.5rem;color:#a1a1aa;font-size:0.875rem;">No hay cita activa para esta cotización.</div>',
+                unsafe_allow_html=True,
+            )
+
         # ---------- HISTORIAL ----------
         st.markdown('<hr class="divider">', unsafe_allow_html=True)
         panel_title("Historial")
-        h1, h2, h3, h4 = st.columns(4)
-        with h1:
-            st.markdown(f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Pagos</div>', unsafe_allow_html=True)
-            st.markdown(f'<div style="color:#ffffff;font-weight:600;">{len(pagos_lista)}</div>', unsafe_allow_html=True)
-        with h2:
-            st.markdown(f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Citas</div>', unsafe_allow_html=True)
-            st.markdown(f'<div style="color:#ffffff;font-weight:600;">{len(citas_lista)}</div>', unsafe_allow_html=True)
-        with h3:
-            segs = detalle.get("seguimientos", []) or []
-            st.markdown(f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Seguimientos</div>', unsafe_allow_html=True)
-            st.markdown(f'<div style="color:#ffffff;font-weight:600;">{len(segs)}</div>', unsafe_allow_html=True)
-        with h4:
-            reag = [c for c in citas_lista if c.get("estado_cita") == "Reagendada"]
-            st.markdown(f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Reagendamientos</div>', unsafe_allow_html=True)
-            st.markdown(f'<div style="color:#ffffff;font-weight:600;">{len(reag)}</div>', unsafe_allow_html=True)
- 
+        segs = detalle.get("seguimientos", []) or []
+        reag = [c for c in citas_lista if c.get("estado_cita") == "Reagendada"]
+        st.markdown(
+            f"""
+            <div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1.15rem 1.3rem;margin-bottom:0.5rem;">
+                <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0.85rem 1.25rem;">
+                    <div>
+                        <div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Pagos</div>
+                        <div style="color:#ffffff;font-weight:600;font-size:1rem;margin-top:0.15rem;">{len(pagos_lista)}</div>
+                    </div>
+                    <div>
+                        <div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Citas</div>
+                        <div style="color:#ffffff;font-weight:600;font-size:1rem;margin-top:0.15rem;">{len(citas_lista)}</div>
+                    </div>
+                    <div>
+                        <div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Seguimientos</div>
+                        <div style="color:#ffffff;font-weight:600;font-size:1rem;margin-top:0.15rem;">{len(segs)}</div>
+                    </div>
+                    <div>
+                        <div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Reagendamientos</div>
+                        <div style="color:#ffffff;font-weight:600;font-size:1rem;margin-top:0.15rem;">{len(reag)}</div>
+                    </div>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
         # ---------- EXPANDER: REGISTRAR ABONO ----------
         if st.session_state.get("mostrar_abono"):
             with st.expander("Registrar Abono", expanded=True):
@@ -1244,3 +1343,4 @@ def render():
                         except Exception as e:
                             alert(str(e), "error")
  
+        st.markdown('</div>', unsafe_allow_html=True)

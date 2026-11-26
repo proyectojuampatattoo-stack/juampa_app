@@ -23,6 +23,7 @@ def render():
 
     try:
         with get_db() as db:
+            reactivaciones_svc.generar_pendientes(db, user)
             datos = dash_svc.obtener_seguimientos(db, user)
             # Cargar motivos reales desde la tabla motivos
             motivos = db.execute(
@@ -43,6 +44,9 @@ def render():
         st.session_state.cerrar_id = None
     if "cerrar_tipo" not in st.session_state:
         st.session_state.cerrar_tipo = None
+
+    if st.session_state.pop("_envio_confirmado", False):
+        st.rerun()
 
     # ============================================================
     # KPIs arriba
@@ -67,12 +71,14 @@ def render():
         texto_cod = urllib.parse.quote(texto)
         return f'<a href="https://wa.me/{tel_digits}?text={texto_cod}" target="_blank" style="color:#e50914; text-decoration:none; font-weight:600;">📱</a>'
 
-    def confirmar_envio(id_reactivacion):
+    def confirmar_envio(id_reactivacion, widget_key=None):
         try:
             with get_db() as db:
                 res = reactivaciones_svc.confirmar_envio(db, id_reactivacion, user)
             if res:
-                st.rerun()
+                if widget_key and widget_key in st.session_state:
+                    del st.session_state[widget_key]
+                st.session_state["_envio_confirmado"] = True
         except Exception as e:
             alert(str(e), "error")
 
@@ -80,7 +86,7 @@ def render():
         try:
             with get_db() as db:
                 res = reactivaciones_svc.cerrar_con_motivo(
-                    db, id_reactivacion, id_motivo_cierre
+                    db, id_reactivacion, id_motivo_cierre, user.get("id_usuario")
                 )
             if res:
                 st.session_state.cerrar_id = None
@@ -95,6 +101,11 @@ def render():
     if st.session_state.cerrar_id:
         st.markdown('<hr class="divider">', unsafe_allow_html=True)
         panel_title("Cerrar tarea")
+        st.markdown(
+            '<div style="background:#111827;border:1px solid rgba(255,255,255,0.08);'
+            'border-radius:10px;padding:1.1rem 1.25rem;margin-bottom:0.5rem;">',
+            unsafe_allow_html=True,
+        )
 
         col_m, col_conf, col_cancel = st.columns([2, 1, 1])
         with col_m:
@@ -196,7 +207,7 @@ def render():
                         key=f"env_{id_rea}",
                         label_visibility="collapsed",
                         on_change=confirmar_envio,
-                        args=(id_rea,),
+                        args=(id_rea, f"env_{id_rea}"),
                     )
                 else:
                     st.checkbox(
@@ -221,6 +232,7 @@ def render():
             '<div class="estado-vacio"><p>Sin reactivaciones pendientes.</p></div>',
             unsafe_allow_html=True,
         )
+
 
     # ============================================================
     # 2. RECORDATORIOS DE CITA
@@ -287,7 +299,7 @@ def render():
                     key=f"env_rec_{id_rea}",
                     label_visibility="collapsed",
                     on_change=confirmar_envio,
-                    args=(id_rea,),
+                    args=(id_rea, f"env_rec_{id_rea}"),
                 )
             with col_cerr:
                 if st.button("❌", key=f"cerrar_rec_{id_rea}", width='stretch'):
@@ -301,6 +313,7 @@ def render():
             '<div class="estado-vacio"><p>Sin recordatorios para mañana.</p></div>',
             unsafe_allow_html=True,
         )
+
 
     # ============================================================
     # 3. ENCUESTAS DE SATISFACCIÓN
@@ -362,7 +375,7 @@ def render():
                     key=f"env_enc_{id_rea}",
                     label_visibility="collapsed",
                     on_change=confirmar_envio,
-                    args=(id_rea,),
+                    args=(id_rea, f"env_enc_{id_rea}"),
                 )
             with col_cerr:
                 if st.button("❌", key=f"cerrar_enc_{id_rea}", width='stretch'):
@@ -382,3 +395,4 @@ def render():
             '<div class="estado-vacio"><p>No hay seguimientos pendientes.</p></div>',
             unsafe_allow_html=True,
         )
+

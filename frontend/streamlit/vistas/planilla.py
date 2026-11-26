@@ -8,6 +8,62 @@ from app.services import importacion_planilla as importacion_svc
 from utils.session import is_dueno, is_tatuador
 
 
+_ESTILO_PLANILLA = """
+<style>
+.planilla-card {
+    background: #111827;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    padding: 1.15rem 1.3rem;
+    margin-bottom: 0.75rem;
+}
+.planilla-sub {
+    color: #9ca3af;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    margin: 0.25rem 0 0 0;
+}
+.planilla-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem 1.25rem;
+    margin-top: 0.5rem;
+}
+.planilla-item-label {
+    color: #a1a1aa;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+.planilla-item-val {
+    color: #f3f4f6;
+    font-size: 0.85rem;
+    margin-top: 0.15rem;
+}
+[data-testid="stFileUploader"] section {
+    background-color: #0f172a !important;
+    border: 1px dashed rgba(255, 255, 255, 0.18) !important;
+    border-radius: 10px !important;
+    padding: 0.9rem 1rem !important;
+}
+[data-testid="stFileUploader"] section button {
+    background-color: #1f2937 !important;
+    color: #f9fafb !important;
+    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    border-radius: 8px !important;
+}
+[data-testid="stFileUploader"] section button:hover {
+    background-color: #374151 !important;
+    border-color: rgba(255, 255, 255, 0.28) !important;
+}
+[data-testid="stFileUploader"] section small,
+[data-testid="stFileUploader"] section span[data-testid="stFileUploaderDropzoneInstructions"] small {
+    display: none !important;
+}
+</style>
+"""
+
+
 def _mostrar_resumen(resultado):
     metricas = st.columns(5)
     metricas[0].metric("Filas", resultado["total"])
@@ -38,6 +94,7 @@ def _mostrar_resumen(resultado):
 
 def render():
     load_theme()
+    st.markdown(_ESTILO_PLANILLA, unsafe_allow_html=True)
 
     user = st.session_state.get("user")
     if not user:
@@ -47,10 +104,11 @@ def render():
     id_usuario = user.get("id_usuario")
     if not (is_dueno() or is_tatuador()):
         alert("Solo el dueño o el tatuador pueden importar planillas.", "error")
-        if st.button("Volver al Inicio", type="secondary", width='stretch'):
+        if st.button("Volver al Inicio", type="secondary", width="stretch"):
             st.session_state.page = "inicio"
             st.rerun()
         return
+
     aviso_importacion = st.session_state.pop("importacion_planilla_aviso", None)
     if aviso_importacion:
         if aviso_importacion["tipo"] == "error":
@@ -58,12 +116,20 @@ def render():
         else:
             st.success(aviso_importacion["mensaje"])
 
-    st.markdown('<div class="panel">', unsafe_allow_html=True)
+    pagina_header("Importación de Planilla")
+
     panel_title("Importar datos desde Excel")
     st.markdown(
-        "El proceso valida clientes, tatuajes, cotizaciones, pagos y citas. "
-        "Primero prepara el archivo, revisa la vista previa y confirma la importación. "
-        "No se guardará ninguna fila hasta que pulses el botón de importación.",
+        """
+        <div class="planilla-card">
+            <p class="planilla-sub">
+                El proceso valida clientes, tatuajes, cotizaciones, pagos y citas.
+                Primero prepara el archivo, revisa la vista previa y confirma la importación.
+                No se guardará ninguna fila hasta que pulses el botón de importación.
+            </p>
+        </div>
+        """,
+        unsafe_allow_html=True,
     )
 
     archivo = st.file_uploader(
@@ -174,14 +240,31 @@ def render():
                     except Exception as exc:
                         alert(str(exc), "error")
 
-    st.markdown("</div>", unsafe_allow_html=True)
-
     st.divider()
-    st.markdown('<div class="panel">', unsafe_allow_html=True)
     panel_title("Datos que se conservarán")
     st.markdown(
-        "Cada fila representa una cotización y su sesión. Se conservan los datos "
-        "del cliente, el diseño, el estado, el abono, la cita y, si corresponde, "
-        "la cita anterior y la reprogramada."
+        """
+        <div class="planilla-card">
+            <p class="planilla-sub">
+                Cada fila representa una cotización y su sesión. Se conservan los datos
+                del cliente, el diseño, el estado, el abono, la cita y, si corresponde,
+                la cita anterior y la reprogramada.
+            </p>
+            <div class="planilla-grid">
+                <div>
+                    <div class="planilla-item-label">Entidades</div>
+                    <div class="planilla-item-val">Clientes, tatuajes, cotizaciones, pagos y citas</div>
+                </div>
+                <div>
+                    <div class="planilla-item-label">Validación</div>
+                    <div class="planilla-item-val">Fila por fila con lote seguro antes de guardar</div>
+                </div>
+                <div>
+                    <div class="planilla-item-label">Trazabilidad</div>
+                    <div class="planilla-item-val">IDs estables y citas anteriores / reprogramadas</div>
+                </div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
     )
-    st.markdown("</div>", unsafe_allow_html=True)

@@ -192,9 +192,14 @@ def render():
     inicio_semana = lunes
     fin_semana = lunes + timedelta(days=6)
 
+    st.markdown(
+        '<div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1.1rem 1.25rem;margin-bottom:0.5rem;">',
+        unsafe_allow_html=True,
+    )
+
     # Etiqueta de la semana
     st.markdown(
-        f'<div style="display:flex; align-items:center; gap:0.5rem; margin:0.75rem 0 0.25rem 0;">'
+        f'<div style="display:flex; align-items:center; gap:0.5rem; margin:0.25rem 0 0.5rem 0;">'
         f'<div style="font-weight:700; font-size:0.875rem; color:#c9d1d9; white-space:nowrap; min-width:130px;">'
         f'{inicio_semana.day}/{inicio_semana.month} &mdash; {fin_semana.day}/{fin_semana.month}'
         f'</div></div>',
@@ -229,3 +234,5 @@ def render():
                         _tarjeta_cita(cita, bloque, user)
                 else:
                     _celda_vacia(bloque)
+
+    st.markdown('</div>', unsafe_allow_html=True)

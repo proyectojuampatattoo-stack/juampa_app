@@ -36,6 +36,7 @@ def render():
 
     st.markdown('<hr class="divider">', unsafe_allow_html=True)
     panel_title("Tatuadores")
+    st.markdown('<div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1.1rem 1.25rem;margin-bottom:0.5rem;">', unsafe_allow_html=True)
 
     if not tatuadores:
         st.info("No hay tatuadores registrados.")
@@ -90,8 +91,11 @@ def render():
                         except Exception as e:
                             alert(str(e), "error")
 
+    st.markdown('</div>', unsafe_allow_html=True)
+
     st.markdown('<hr class="divider">', unsafe_allow_html=True)
     panel_title("Todos los Usuarios")
+    st.markdown('<div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1.1rem 1.25rem;margin-bottom:0.5rem;">', unsafe_allow_html=True)
 
     if not todos:
         st.info("Sin usuarios registrados.")
@@ -106,3 +110,4 @@ def render():
             })
         from components.tables import render_tabla_estilizada
         render_tabla_estilizada(filas, key="tabla_usuarios")
+    st.markdown('</div>', unsafe_allow_html=True)

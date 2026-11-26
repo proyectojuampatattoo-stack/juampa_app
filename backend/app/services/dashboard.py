@@ -58,9 +58,10 @@ def obtener_seguimientos(db, current_user):
                    r.id_reactivacion
             FROM public.cotizaciones c
             JOIN public.clientes cli ON c.id_cliente = cli.id_cliente
-            LEFT JOIN public.reactivaciones r ON r.id_cotizacion = c.id_cotizacion
+            JOIN public.reactivaciones r ON r.id_cotizacion = c.id_cotizacion
               AND r.tipo_mensaje = 'Reactivacion Cotizacion'
               AND r.fecha_confirmado_envio IS NULL
+              AND r.id_motivo_cierre IS NULL
             WHERE c.estado_caja IN ('Solo cotizando', 'Abono pendiente')
               AND (CURRENT_DATE - c.created_at::date) > 3
               """ + filtro + """
