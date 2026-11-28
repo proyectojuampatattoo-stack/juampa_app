@@ -526,19 +526,25 @@ def _eventos_cita(datos, id_tatuador, id_motivo):
     ]
 
 
-def _resultado_fila(numero_fila, id_fila, estado, detalle, datos=None):
+def _resultado_fila(numero_fila, id_fila, estado, detalle, datos=None, crudo=None):
     return {
         "fila": numero_fila,
         "id_fila": str(id_fila) if id_fila is not None else "",
         "estado": estado,
         "detalle": detalle,
         "datos": datos,
+        "_crudo": crudo,
     }
 
 
 def _analizar_fila(cur, fila, numero_fila, actor, vistos):
     if not _hay_datos(fila):
         return None
+
+    _crudo = {
+        columna: _normalizar_valor_opcional(fila.get(columna))
+        for columna in COLUMNAS_ENTRADA
+    }
 
     id_fila_raw = _normalizar_valor_opcional(fila.get("id_fila"))
     try:
@@ -549,11 +555,13 @@ def _analizar_fila(cur, fila, numero_fila, actor, vistos):
             id_fila_raw,
             "error",
             "Falta un id_fila válido. Descarga y vuelve a subir la planilla preparada.",
+            crudo=_crudo,
         )
 
     if id_fila in vistos["ids"]:
         return _resultado_fila(
-            numero_fila, id_fila, "error", "El id_fila aparece repetido en esta planilla."
+            numero_fila, id_fila, "error", "El id_fila aparece repetido en esta planilla.",
+            crudo=_crudo,
         )
     vistos["ids"].add(id_fila)
     huella = _huella_fila(fila)
@@ -570,13 +578,15 @@ def _analizar_fila(cur, fila, numero_fila, actor, vistos):
     if importada:
         if importada["huella_contenido"].strip() == huella:
             return _resultado_fila(
-                numero_fila, id_fila, "ya_importada", "Esta fila ya fue importada."
+                numero_fila, id_fila, "ya_importada", "Esta fila ya fue importada.",
+                crudo=_crudo,
             )
         return _resultado_fila(
             numero_fila,
             id_fila,
             "error",
             "El id_fila ya se importó con otros datos. No cambies una fila importada; crea una fila nueva.",
+            crudo=_crudo,
         )
 
     revision = _normalizar_valor_opcional(fila.get("revision"))
@@ -586,37 +596,68 @@ def _analizar_fila(cur, fila, numero_fila, actor, vistos):
             if revision
             else "No se calculó la columna revision. Abre y guarda el Excel en Excel o Google Sheets y vuelve a subirlo."
         )
-        return _resultado_fila(numero_fila, id_fila, "error", detalle)
+        return _resultado_fila(numero_fila, id_fila, "error", detalle, crudo=_crudo)
 
     try:
         datos = _parsear_fila(fila, numero_fila)
     except ValueError as exc:
-        return _resultado_fila(numero_fila, id_fila, "error", str(exc))
+        return _resultado_fila(numero_fila, id_fila, "error", str(exc), crudo=_crudo)
 
-    cur.execute(
-        """
-        SELECT id_usuario, nombre
-        FROM public.usuarios
-        WHERE nombre = %s AND rol = 'tatuador' AND activo IS TRUE
-        """,
-        (datos["tatuador"],),
-    )
-    tatuadores = cur.fetchall()
-    if len(tatuadores) != 1:
-        detalle = (
-            "No existe un tatuador activo con ese nombre."
-            if not tatuadores
-            else "El nombre del tatuador coincide con más de un usuario."
+    id_tatuador = None
+    if actor["rol"] == "tatuador":
+        cur.execute(
+            """
+            SELECT id_usuario, nombre
+            FROM public.usuarios
+            WHERE nombre = %s AND rol = 'tatuador' AND activo IS TRUE
+            """,
+            (datos["tatuador"],),
         )
-        return _resultado_fila(numero_fila, id_fila, "error", detalle)
-    tatuador = tatuadores[0]
-    if actor["rol"] == "tatuador" and tatuador["id_usuario"] != actor["id_usuario"]:
-        return _resultado_fila(
-            numero_fila,
-            id_fila,
-            "omitida",
-            "Tu rol solo permite importar filas asignadas a tu usuario.",
+        tatuadores = cur.fetchall()
+        if (
+            len(tatuadores) != 1
+            or tatuadores[0]["id_usuario"] != actor["id_usuario"]
+        ):
+            return _resultado_fila(
+                numero_fila,
+                id_fila,
+                "omitida",
+                "Tu rol solo permite importar filas asignadas a tu usuario.",
+                crudo=_crudo,
+            )
+        id_tatuador = tatuadores[0]["id_usuario"]
+    else:
+        cur.execute(
+            """
+            SELECT id_usuario, nombre, rol
+            FROM public.usuarios
+            WHERE nombre = %s AND rol IN ('dueno', 'tatuador') AND activo IS TRUE
+            """,
+            (datos["tatuador"],),
         )
+        coincidientes = cur.fetchall()
+        if coincidientes:
+            id_tatuador = coincidientes[0]["id_usuario"]
+        else:
+            cur.execute(
+                """
+                SELECT id_usuario
+                FROM public.usuarios
+                WHERE rol = 'tatuador' AND activo IS TRUE
+                LIMIT 1
+                """,
+            )
+            cualquier_tatuador = cur.fetchone()
+            if cualquier_tatuador:
+                id_tatuador = cualquier_tatuador["id_usuario"]
+            else:
+                return _resultado_fila(
+                    numero_fila,
+                    id_fila,
+                    "error",
+                    "No existe un tatuador activo con ese nombre.",
+                    crudo=_crudo,
+                )
 
     requiere_motivo = (
         datos["estado_caja"] == "Cancelado"
@@ -655,7 +696,7 @@ def _analizar_fila(cur, fila, numero_fila, actor, vistos):
     )
     cliente = cur.fetchone()
     datos["id_cliente_existente"] = cliente["id_cliente"] if cliente else None
-    datos["id_tatuador"] = tatuador["id_usuario"]
+    datos["id_tatuador"] = id_tatuador
     datos["id_motivo"] = id_motivo
     datos["eventos_cita"] = _eventos_cita(datos, datos["id_tatuador"], id_motivo)
     slots = []
@@ -669,6 +710,7 @@ def _analizar_fila(cur, fila, numero_fila, actor, vistos):
                 id_fila,
                 "error",
                 "El bloque horario está repetido en otra fila de esta planilla.",
+                crudo=_crudo,
             )
         cur.execute(
             "SELECT public.fn_bloque_disponible(%s, %s, %s) AS disponible",
@@ -681,12 +723,13 @@ def _analizar_fila(cur, fila, numero_fila, actor, vistos):
                 id_fila,
                 "error",
                 "El bloque horario ya está reservado para ese tatuador.",
+                crudo=_crudo,
             )
         slots.append(slot)
 
     datos["identidad_cliente"] = identidad
     datos["slots_activos"] = slots
-    resultado = _resultado_fila(numero_fila, id_fila, "lista", "Lista para importar.", datos)
+    resultado = _resultado_fila(numero_fila, id_fila, "lista", "Lista para importar.", datos, crudo=_crudo)
     resultado["huella"] = huella
     return resultado
 
@@ -705,10 +748,14 @@ def _analizar_planilla(cur, contenido, id_usuario):
     vistos = {"ids": set(), "clientes": {}, "bloques": set()}
     resultados = []
     for indice, fila in df.iterrows():
+        _crudo_planilla = {
+            columna: _normalizar_valor_opcional(fila.get(columna))
+            for columna in COLUMNAS_ENTRADA
+        }
         try:
             resultado = _analizar_fila(cur, fila, indice + 2, usuario, vistos)
         except ValueError as exc:
-            resultado = _resultado_fila(indice + 2, "", "error", str(exc))
+            resultado = _resultado_fila(indice + 2, "", "error", str(exc), crudo=_crudo_planilla)
         if resultado is None:
             continue
         resultados.append(resultado)
@@ -717,6 +764,66 @@ def _analizar_planilla(cur, contenido, id_usuario):
 
 
 def _resumen(resultados):
+    filas_resumen = []
+    for fila in resultados:
+        entrada = {
+            clave: valor
+            for clave, valor in fila.items()
+            if clave not in {"datos", "huella", "_crudo"}
+        }
+        datos = fila.get("datos")
+        fuente = datos if isinstance(datos, dict) and datos else (fila.get("_crudo") or {})
+
+        nombre = fuente.get("nombre", "") or ""
+        apellido = fuente.get("apellido", "") or ""
+        cliente = f"{nombre} {apellido}".strip()
+        telefono_raw = fuente.get("telefono")
+        telefono = str(telefono_raw) if telefono_raw not in (None, "") else ""
+        estado_caja = fuente.get("estado_caja") or ""
+
+        monto_cotizado = ""
+        try:
+            mc = fuente.get("monto_cotizado")
+            if mc is not None:
+                monto_cotizado = f"${mc:,.0f}"
+        except (ValueError, TypeError):
+            monto_cotizado = ""
+
+        monto_abono = ""
+        try:
+            ma = fuente.get("monto_abono")
+            if ma is not None:
+                monto_abono = f"${ma:,.0f}"
+        except (ValueError, TypeError):
+            monto_abono = ""
+
+        fecha_cita = ""
+        try:
+            fc = fuente.get("fecha_cita")
+            if fc:
+                fecha_cita = fc.strftime("%d-%m-%Y") if hasattr(fc, "strftime") else str(fc)
+        except (ValueError, TypeError, AttributeError):
+            fecha_cita = ""
+
+        hora_bloque = ""
+        try:
+            hb = fuente.get("hora_bloque")
+            if hb:
+                hora_bloque = hb.strftime("%H:%M") if hasattr(hb, "strftime") else str(hb)
+        except (ValueError, TypeError, AttributeError):
+            hora_bloque = ""
+
+        resumen_fila = {
+            "cliente": cliente,
+            "telefono": telefono,
+            "estado_caja": estado_caja,
+            "monto_cotizado": monto_cotizado,
+            "monto_abono": monto_abono,
+            "fecha_cita": fecha_cita,
+            "hora_bloque": hora_bloque,
+        }
+        entrada["resumen_fila"] = resumen_fila
+        filas_resumen.append(entrada)
     return {
         "total": len(resultados),
         "listos": sum(fila["estado"] == "lista" for fila in resultados),
@@ -724,14 +831,7 @@ def _resumen(resultados):
         "ya_importadas": sum(fila["estado"] == "ya_importada" for fila in resultados),
         "omitidas": sum(fila["estado"] == "omitida" for fila in resultados),
         "errores": sum(fila["estado"] == "error" for fila in resultados),
-        "filas": [
-            {
-                clave: valor
-                for clave, valor in fila.items()
-                if clave not in {"datos", "huella"}
-            }
-            for fila in resultados
-        ],
+        "filas": filas_resumen,
     }
 
 

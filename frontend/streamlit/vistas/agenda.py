@@ -193,46 +193,39 @@ def render():
     fin_semana = lunes + timedelta(days=6)
 
     st.markdown(
-        '<div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1.1rem 1.25rem;margin-bottom:0.5rem;">',
-        unsafe_allow_html=True,
-    )
-
-    # Etiqueta de la semana
-    st.markdown(
-        f'<div style="display:flex; align-items:center; gap:0.5rem; margin:0.25rem 0 0.5rem 0;">'
-        f'<div style="font-weight:700; font-size:0.875rem; color:#c9d1d9; white-space:nowrap; min-width:130px;">'
+        '<div style="font-weight:700; font-size:0.875rem; color:#c9d1d9; white-space:nowrap; min-width:130px; margin:0.25rem 0 0.5rem 0;">'
         f'{inicio_semana.day}/{inicio_semana.month} &mdash; {fin_semana.day}/{fin_semana.month}'
-        f'</div></div>',
+        f'</div>',
         unsafe_allow_html=True,
     )
 
     # Columnas de días (7 días). Los 4 bloques van apilados dentro de cada celda de día.
     cols = st.columns(7)
 
-    for i, dia_nombre in enumerate(DIAS_SEMANA):
-        f_dia = inicio_semana + timedelta(days=i)
-        with cols[i]:
-            # Encabezado del día
-            st.markdown(
-                f'<div style="text-align:center; font-weight:600; font-size:0.75rem; color:#ffffff; padding:0.25rem 0; border-bottom:1px solid #30363d; margin-bottom:0.25rem;">'
-                f'{dia_nombre[:3]}<br><span style="font-size:0.65rem; color:#a1a1aa;">{f_dia.day}</span>'
-                f'</div>',
-                unsafe_allow_html=True,
-            )
-            # Bloques de hora apilados dentro del día
-            for bloque in BLOQUES:
-                fecha_str = f_dia.isoformat()
+    with st.container(border=True):
+        for i, dia_nombre in enumerate(DIAS_SEMANA):
+            f_dia = inicio_semana + timedelta(days=i)
+            with cols[i]:
+                # Encabezado del día
+                st.markdown(
+                    f'<div style="text-align:center; font-weight:600; font-size:0.75rem; color:#ffffff; padding:0.25rem 0; border-bottom:1px solid #30363d; margin-bottom:0.25rem;">'
+                    f'{dia_nombre[:3]}<br><span style="font-size:0.65rem; color:#a1a1aa;">{f_dia.day}</span>'
+                    f'</div>',
+                    unsafe_allow_html=True,
+                )
+                # Bloques de hora apilados dentro del día
+                for bloque in BLOQUES:
+                    fecha_str = f_dia.isoformat()
 
-                if id_tat_filtro is None:
-                    citas_celda = citas_por_bloque.get((fecha_str, bloque), [])
-                else:
-                    cita = citas_por_tatuador.get((fecha_str, bloque, id_tat_filtro))
-                    citas_celda = [cita] if cita else []
+                    if id_tat_filtro is None:
+                        citas_celda = citas_por_bloque.get((fecha_str, bloque), [])
+                    else:
+                        cita = citas_por_tatuador.get((fecha_str, bloque, id_tat_filtro))
+                        citas_celda = [cita] if cita else []
 
-                if citas_celda:
-                    for cita in citas_celda:
-                        _tarjeta_cita(cita, bloque, user)
-                else:
-                    _celda_vacia(bloque)
+                    if citas_celda:
+                        for cita in citas_celda:
+                            _tarjeta_cita(cita, bloque, user)
+                    else:
+                        _celda_vacia(bloque)
 
-    st.markdown('</div>', unsafe_allow_html=True)

@@ -1,4 +1,6 @@
 import streamlit as st
+import io
+import pandas as pd
 from utils.db import get_db
 from utils.session import is_dueno
 from components.kpi_cards import panel_title, alert, pagina_header
@@ -16,30 +18,26 @@ def render():
         return
 
     if not is_dueno():
-        st.markdown(
-            '<div class="alert alert-error">Solo el dueño puede descargar reportes.</div>',
-            unsafe_allow_html=True,
-        )
+        alert("Solo el dueño puede descargar reportes.", "error")
         if st.button("Volver al Inicio", type="secondary", width='stretch'):
             st.session_state.page = "inicio"
             st.rerun()
         return
 
     pagina_header("Descarga de Reporte Mensual")
+    st.markdown(
+        '<p class="page-subtitle">Consulta el resumen financiero (total cotizado, pagos recibidos y cuentas por cobrar) y exporta el detalle de cotizaciones del rango de fechas seleccionado.</p>',
+        unsafe_allow_html=True,
+    )
 
-    st.markdown('<div class="panel">', unsafe_allow_html=True)
     panel_title("Filtro de Período")
-    st.markdown('<div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1.1rem 1.25rem;margin-bottom:0.5rem;">', unsafe_allow_html=True)
     col1, col2 = st.columns(2)
     with col1:
-        fecha_inicio = st.date_input("Fecha Inicio", value=date.today().replace(day=1), key="rep_inicio")
+        fecha_inicio = st.date_input("Fecha Inicio", value=date.today().replace(day=1), key="rep_inicio", format="YYYY/MM/DD")
     with col2:
-        fecha_fin = st.date_input("Fecha Fin", value=date.today(), key="rep_fin")
+        fecha_fin = st.date_input("Fecha Fin", value=date.today(), key="rep_fin", format="YYYY/MM/DD")
 
-
-
-    st.markdown('</div>', unsafe_allow_html=True)
-
+    st.markdown('<div style="height:0.75rem;"></div>', unsafe_allow_html=True)
     if st.button("Generar Reporte", type="primary", width='stretch', key="rep_generar"):
         try:
             with get_db() as db:
@@ -55,7 +53,6 @@ def render():
                 st.metric("Cuentas por Cobrar", f"${data.get('total_cotizado', 0) - data.get('total_pagado', 0):,.0f}")
 
             panel_title("Detalle de Cotizaciones")
-            st.markdown('<div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1.1rem 1.25rem;margin-bottom:0.5rem;">', unsafe_allow_html=True)
             cots = data.get("cotizaciones", [])
             if cots:
                 from components.tables import render_tabla_estilizada
@@ -87,36 +84,28 @@ def render():
 
                 render_tabla_estilizada(tabla_cots, key="tabla_reporte_cotizaciones")
 
-                csv = "id_cotizacion,cliente_nombre,cliente_apellido,estilo,zona_cuerpo,tamano,tatuador_nombre,monto_cotizado,estado_caja,total_pagado,saldo_pendiente\n"
-                for c in cots:
-                    csv += (
-                        f"{c.get('id_cotizacion','')},{c.get('cliente_nombre','')},{c.get('cliente_apellido','')},"
-                        f"{c.get('estilo','')},{c.get('zona_cuerpo','')},{c.get('tamano','')},"
-                        f"{c.get('tatuador_nombre','')},{c.get('monto_cotizado',0)},{c.get('estado_caja','')},"
-                        f"{c.get('total_pagado',0)},{c.get('saldo_pendiente',0)}\n"
-                    )
+                df_reporte = pd.DataFrame(tabla_cots)
+                buffer = io.BytesIO()
+                df_reporte.to_excel(buffer, index=False, engine="openpyxl")
+                buffer.seek(0)
                 st.download_button(
-                    label="Descargar Reporte CSV",
-                    data=csv,
-                    file_name=f"reporte_mensual_{fecha_inicio}_a_{fecha_fin}.csv",
-                    mime="text/csv",
+                    label="Descargar Reporte Excel",
+                    data=buffer,
+                    file_name=f"reporte_mensual_{fecha_inicio}_a_{fecha_fin}.xlsx",
+                    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     type="primary",
                     width='stretch',
                 )
             else:
                 st.info("No hay cotizaciones en el período seleccionado.")
-            st.markdown('</div>', unsafe_allow_html=True)
         except Exception as e:
             alert(str(e), "error")
 
-
+    st.markdown('<div style="height:0.75rem;"></div>', unsafe_allow_html=True)
     st.divider()
 
-    st.markdown('<div class="panel">', unsafe_allow_html=True)
-    panel_title("Origen de Datos")
-    st.markdown('<div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1.1rem 1.25rem;margin-bottom:0.5rem;">', unsafe_allow_html=True)
+    panel_title("Información del Reporte")
     st.markdown(
-        '<p style="color:#a1a1aa; font-size:0.875rem; margin-bottom:1rem;">Cada columna proviene de las vistas de Supabase: vw_reporte_cotizaciones, vw_dashboard_kpis, vw_importes_por_estilo.</p>',
+        '<p style="color:#a1a1aa; font-size:0.875rem; margin-bottom:1rem;">Los montos consideran las cotizaciones creadas dentro del período seleccionado, los abonos y saldos registrados en caja, y el saldo pendiente por cobrar. El detalle se puede descargar en Excel.</p>',
         unsafe_allow_html=True,
     )
-    st.markdown('</div>', unsafe_allow_html=True)

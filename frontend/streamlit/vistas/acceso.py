@@ -31,9 +31,9 @@ def render():
     logo_src = _logo_base64()
     fondo_src = _fondo_base64()
     logo_img = (
-        f'<img src="{logo_src}" alt="Logo" style="width:48px;height:48px;aspect-ratio: 1 / 1;object-fit: contain;padding: 4px;background: #ffffff;border-radius: 10px;display:block;">'
+        f'<img src="{logo_src}" alt="Logo Juampa Tattoo" style="width:64px;height:64px;min-width:64px;min-height:64px;aspect-ratio:1 / 1;object-fit:contain;padding:6px;background:#ffffff;border-radius:14px;border:1px solid rgba(255,255,255,0.22);box-shadow:0 8px 22px rgba(0,0,0,0.32);display:block;">'
         if logo_src
-        else '<div style="width:64px;height:64px;background:#ff2d55;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1rem;color:#000;font-weight:700;">JT</div>'
+        else '<div style="width:64px;height:64px;min-width:64px;min-height:64px;background:#ff2d55;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:1.15rem;color:#ffffff;font-weight:700;box-shadow:0 8px 22px rgba(0,0,0,0.32);">JT</div>'
     )
 
     # CSS premium pantalla de acceso
@@ -104,8 +104,8 @@ def render():
         .login-brand-logo {
             display: inline-flex;
             align-items: center;
-            gap: 0.75rem;
-            margin-bottom: 2rem;
+            gap: 0.95rem;
+            margin-bottom: 1.75rem;
         }
 
         .login-brand-name {
@@ -116,20 +116,15 @@ def render():
             line-height: 1.2;
         }
 
-         .login-brand-sub {
+        .login-brand-sub {
             font-size: 0.75rem;
+            font-weight: 600;
             color: #F8FAFC !important;
             text-transform: uppercase;
-            letter-spacing: 0.12em;
+            letter-spacing: 0.14em;
             margin-top: 0.25rem;
-            margin-bottom: 2.5rem;
-            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
-            font-size: 0.75rem;
-            color: #ff2d55;
-            text-transform: uppercase;
-            letter-spacing: 0.12em;
-            margin-top: 0.25rem;
-            margin-bottom: 2.5rem;
+            margin-bottom: 0;
+            text-shadow: 0 1px 4px rgba(0,0,0,0.75);
         }
 
         .login-brand-titles {
@@ -169,10 +164,10 @@ def render():
         }
 
         .login-card-logo {
-            display: inline-flex;
+            display: flex;
             align-items: center;
-            gap: 0.75rem;
-            margin-bottom: 1.5rem;
+            gap: 0.9rem;
+            margin-bottom: 1rem;
         }
 
         .login-card-title {

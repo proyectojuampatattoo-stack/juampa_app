@@ -60,17 +60,91 @@ _ESTILO_PLANILLA = """
 [data-testid="stFileUploader"] section span[data-testid="stFileUploaderDropzoneInstructions"] small {
     display: none !important;
 }
+.planilla-metricas {
+    background: #111827;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1rem;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.75rem;
+}
+.planilla-metrica {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+.planilla-metrica-label {
+    color: #cbd5e1;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-weight: 600;
+    line-height: 1.2;
+}
+.planilla-metrica-valor {
+    color: #f8fafc;
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+[data-testid="stDataFrame"] {
+    background: #0f172a !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 10px !important;
+    overflow: hidden !important;
+}
+[data-testid="stDataFrame"] div[role="columnheader"] {
+    color: #cbd5e1 !important;
+    background: #111827 !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+    font-size: 0.75rem !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.04em !important;
+    font-weight: 600 !important;
+    padding: 0.5rem 0.75rem !important;
+}
+[data-testid="stDataFrame"] div[role="gridcell"] {
+    color: #f8fafc !important;
+    background: #0f172a !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04) !important;
+    font-size: 0.85rem !important;
+    padding: 0.5rem 0.75rem !important;
+}
 </style>
 """
 
 
+def _valor_texto(valor):
+    if valor is None or valor == "":
+        return ""
+    if isinstance(valor, float) and valor.is_integer():
+        return str(int(valor))
+    if isinstance(valor, (int, float)):
+        return str(valor)
+    return str(valor).strip()
+
+
 def _mostrar_resumen(resultado):
-    metricas = st.columns(5)
-    metricas[0].metric("Filas", resultado["total"])
-    metricas[1].metric("Listas", resultado["listos"])
-    metricas[2].metric("Importadas", resultado["importadas"])
-    metricas[3].metric("Ya importadas", resultado["ya_importadas"])
-    metricas[4].metric("Con error", resultado["errores"])
+    st.markdown(
+        '<div class="planilla-metricas">'
+        + "".join(
+            f'<div class="planilla-metrica">'
+            f'<div class="planilla-metrica-label">{etiqueta}</div>'
+            f'<div class="planilla-metrica-valor">{valor}</div>'
+            f"</div>"
+            for etiqueta, valor in [
+                ("Filas", resultado["total"]),
+                ("Listas", resultado["listos"]),
+                ("Importadas", resultado["importadas"]),
+                ("Ya importadas", resultado["ya_importadas"]),
+                ("Con error", resultado["errores"]),
+            ]
+        )
+        + "</div>",
+        unsafe_allow_html=True,
+    )
 
     etiquetas = {
         "lista": "Lista para importar",
@@ -79,15 +153,22 @@ def _mostrar_resumen(resultado):
         "omitida": "Omitida por permisos",
         "error": "Requiere revisión",
     }
-    filas = [
-        {
-            "Fila": fila["fila"],
-            "ID de fila": fila["id_fila"],
-            "Estado": etiquetas.get(fila["estado"], fila["estado"]),
-            "Detalle": fila["detalle"],
-        }
-        for fila in resultado["filas"]
-    ]
+    filas = []
+    for fila in resultado["filas"]:
+        resumen = fila.get("resumen_fila") or {}
+        fecha = _valor_texto(resumen.get("fecha_cita", ""))
+        hora = _valor_texto(resumen.get("hora_bloque", ""))
+        filas.append({
+            "Fila": _valor_texto(fila["fila"]),
+            "Cliente": _valor_texto(resumen.get("cliente", "")),
+            "Teléfono": _valor_texto(resumen.get("telefono", "")),
+            "Estado caja": _valor_texto(resumen.get("estado_caja", "")),
+            "Cotizado": _valor_texto(resumen.get("monto_cotizado", "")),
+            "Abono": _valor_texto(resumen.get("monto_abono", "")),
+            "Cita": f"{fecha} {hora}".strip(),
+            "Estado": _valor_texto(etiquetas.get(fila["estado"], fila["estado"])),
+            "Detalle": _valor_texto(fila["detalle"]),
+        })
     if filas:
         st.dataframe(filas, width="stretch", hide_index=True)
 
@@ -241,30 +322,10 @@ def render():
                         alert(str(exc), "error")
 
     st.divider()
-    panel_title("Datos que se conservarán")
+    panel_title("Antes de subir tu planilla")
     st.markdown(
-        """
-        <div class="planilla-card">
-            <p class="planilla-sub">
-                Cada fila representa una cotización y su sesión. Se conservan los datos
-                del cliente, el diseño, el estado, el abono, la cita y, si corresponde,
-                la cita anterior y la reprogramada.
-            </p>
-            <div class="planilla-grid">
-                <div>
-                    <div class="planilla-item-label">Entidades</div>
-                    <div class="planilla-item-val">Clientes, tatuajes, cotizaciones, pagos y citas</div>
-                </div>
-                <div>
-                    <div class="planilla-item-label">Validación</div>
-                    <div class="planilla-item-val">Fila por fila con lote seguro antes de guardar</div>
-                </div>
-                <div>
-                    <div class="planilla-item-label">Trazabilidad</div>
-                    <div class="planilla-item-val">IDs estables y citas anteriores / reprogramadas</div>
-                </div>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
+        "- Datos completos de cliente, diseño y monto (abono mín. $20.000 y bloques 10:00, 13:00, 16:00 o 18:00 si hay cita).\n"
+        "- Tatuadores solo importan sus filas; el dueño puede importar las de todo el estudio.\n"
+        "- Filas ya importadas se omiten y las con error se revisan en la vista previa antes de guardar.",
+        unsafe_allow_html=False,
     )

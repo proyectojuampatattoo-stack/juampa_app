@@ -91,6 +91,13 @@ def render():
             if res:
                 st.session_state.cerrar_id = None
                 st.session_state.cerrar_tipo = None
+                for key in (
+                    f"env_{id_reactivacion}",
+                    f"env_rec_{id_reactivacion}",
+                    f"env_enc_{id_reactivacion}",
+                ):
+                    if key in st.session_state:
+                        del st.session_state[key]
                 st.rerun()
         except Exception as e:
             alert(str(e), "error")
@@ -100,38 +107,40 @@ def render():
     # ============================================================
     if st.session_state.cerrar_id:
         st.markdown('<hr class="divider">', unsafe_allow_html=True)
-        panel_title("Cerrar tarea")
-        st.markdown(
-            '<div style="background:#111827;border:1px solid rgba(255,255,255,0.08);'
-            'border-radius:10px;padding:1.1rem 1.25rem;margin-bottom:0.5rem;">',
-            unsafe_allow_html=True,
+        panel_title(
+            "Cerrar "
+            + {
+                "reaccion": "Reactivacion",
+                "recordatorio": "Recordatorio de cita",
+                "encuesta": "Encuesta de satisfaccion",
+            }.get(st.session_state.cerrar_tipo, "tarea")
         )
-
-        col_m, col_conf, col_cancel = st.columns([2, 1, 1])
-        with col_m:
-            st.selectbox(
-                "Motivo de cierre",
-                [o[0] for o in opciones_motivo] if opciones_motivo else ["Sin motivos"],
-                index=None,
-                placeholder="Elige una opción",
-                key="cerrar_motivo_select",
-                width='stretch',
-            )
-        with col_conf:
-            if st.button(
-                "Confirmar cierre", key="btn_confirar_cierre", type="primary", width='stretch'
-            ):
-                motivo_desc = st.session_state.get("cerrar_motivo_select", "")
-                id_motivo = dict(opciones_motivo).get(motivo_desc) if opciones_motivo else None
-                if id_motivo is not None:
-                    cerrar_tarea(st.session_state.cerrar_id, id_motivo)
-                else:
-                    alert("Selecciona un motivo válido.", "error")
-        with col_cancel:
-            if st.button("Cancelar", key="btn_cancelar_cierre", type="secondary", width='stretch'):
-                st.session_state.cerrar_id = None
-                st.session_state.cerrar_tipo = None
-                st.rerun()
+        with st.container(border=True):
+            col_m, col_conf, col_cancel = st.columns([2, 1, 1])
+            with col_m:
+                st.selectbox(
+                    "Motivo de cierre",
+                    [o[0] for o in opciones_motivo] if opciones_motivo else ["Sin motivos"],
+                    index=None,
+                    placeholder="Elige una opción",
+                    key="cerrar_motivo_select",
+                    width='stretch',
+                )
+            with col_conf:
+                if st.button(
+                    "Confirmar cierre", key="btn_confirar_cierre", type="primary", width='stretch'
+                ):
+                    motivo_desc = st.session_state.get("cerrar_motivo_select", "")
+                    id_motivo = dict(opciones_motivo).get(motivo_desc) if opciones_motivo else None
+                    if id_motivo is not None:
+                        cerrar_tarea(st.session_state.cerrar_id, id_motivo)
+                    else:
+                        alert("Selecciona un motivo válido.", "error")
+            with col_cancel:
+                if st.button("Cancelar", key="btn_cancelar_cierre", type="secondary", width='stretch'):
+                    st.session_state.cerrar_id = None
+                    st.session_state.cerrar_tipo = None
+                    st.rerun()
 
         st.markdown('<hr class="divider">', unsafe_allow_html=True)
 

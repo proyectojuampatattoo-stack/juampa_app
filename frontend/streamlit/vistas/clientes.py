@@ -131,17 +131,12 @@ def render():
 
 
         # Mensaje informativo
-
         st.markdown(
-            """
-<div style="background:#121417;border:1px solid #30363d;border-radius:10px;padding:1rem 1.25rem;margin-bottom:1.5rem;">
-<div style="font-size:0.875rem;color:#a1a1aa;line-height:1.5;">
-Editar el contacto no cambia la historia.<br>
-Los pagos, cotizaciones y citas anteriores conservan sus registros.<br>
-Esta ficha no tiene Activo/Inactivo; ese atributo corresponde a usuarios.
-</div>
-</div>
-""",
+            '<div style="font-size:0.875rem;color:#a1a1aa;line-height:1.5;">'
+            'Editar el contacto no cambia la historia.<br>'
+            'Los pagos, cotizaciones y citas anteriores conservan sus registros.<br>'
+            'Esta ficha no tiene Activo/Inactivo; ese atributo corresponde a usuarios.'
+            '</div>',
             unsafe_allow_html=True,
         )
 
@@ -400,7 +395,6 @@ Esta ficha no tiene Activo/Inactivo; ese atributo corresponde a usuarios.
         # ============================================================
 
         panel_title("Resumen comercial")
-        st.markdown('<div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1.15rem 1.25rem 0.4rem 1.25rem;margin-bottom:0.5rem;">', unsafe_allow_html=True)
 
         total_cotizado = sum(c.get("monto_cotizado", 0) or 0 for c in cotizaciones_cliente)
 
@@ -462,7 +456,6 @@ Esta ficha no tiene Activo/Inactivo; ese atributo corresponde a usuarios.
 
 
 
-        st.markdown('</div>', unsafe_allow_html=True)
         st.markdown('<hr class="divider">', unsafe_allow_html=True)
 
 
@@ -805,15 +798,11 @@ Esta ficha no tiene Activo/Inactivo; ese atributo corresponde a usuarios.
 
 
     st.markdown(
-        """
-<div style="background:#121417;border:1px solid #30363d;border-radius:10px;padding:1rem 1.25rem;margin-bottom:1.5rem;">
-<div style="font-size:0.875rem;color:#a1a1aa;line-height:1.5;">
-Editar el contacto no cambia la historia.<br>
-Los pagos, cotizaciones y citas anteriores conservan sus registros.<br>
-Esta ficha no tiene Activo/Inactivo; ese atributo corresponde a usuarios.
-</div>
-</div>
-""",
+        '<div style="font-size:0.875rem;color:#a1a1aa;line-height:1.5;">'
+        'Editar el contacto no cambia la historia.<br>'
+        'Los pagos, cotizaciones y citas anteriores conservan sus registros.<br>'
+        'Esta ficha no tiene Activo/Inactivo; ese atributo corresponde a usuarios.'
+        '</div>',
         unsafe_allow_html=True,
     )
 

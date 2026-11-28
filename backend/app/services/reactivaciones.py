@@ -142,13 +142,23 @@ def cerrar_con_motivo(db, id_reactivacion, id_motivo_cierre, id_usuario_confirma
     """
     with db.cursor() as cur:
         cur.execute(
-            "SELECT id_cotizacion FROM public.reactivaciones WHERE id_reactivacion = %s",
+            """
+            SELECT id_cotizacion, fecha_confirmado_envio, id_motivo_cierre
+            FROM public.reactivaciones
+            WHERE id_reactivacion = %s
+            """,
             (id_reactivacion,),
         )
         row = cur.fetchone()
         if not row:
             return None
         id_cotizacion = row["id_cotizacion"]
+        if row["fecha_confirmado_envio"] is None:
+            raise ValueError(
+                "No se puede cerrar una reactivacion que no ha sido confirmada como enviada."
+            )
+        if row["id_motivo_cierre"] is not None:
+            raise ValueError("La reactivacion ya esta cerrada.")
 
         # Obtener motivo por defecto para cancelar citas ('Cliente no asistió')
         cur.execute(
@@ -184,13 +194,12 @@ def cerrar_con_motivo(db, id_reactivacion, id_motivo_cierre, id_usuario_confirma
             (id_cotizacion,),
         )
 
-        # Cerrar la reactivacion con el motivo de cierre, fecha y responsable
+        # Cerrar la reactivacion con el motivo de cierre y responsable
         cur.execute(
             """
             UPDATE public.reactivaciones
             SET id_motivo_cierre = %s,
-                id_usuario_confirma = COALESCE(%s, id_usuario_confirma),
-                fecha_confirmado_envio = COALESCE(fecha_confirmado_envio, NOW())
+                id_usuario_confirma = COALESCE(%s, id_usuario_confirma)
             WHERE id_reactivacion = %s
             RETURNING id_reactivacion
             """,

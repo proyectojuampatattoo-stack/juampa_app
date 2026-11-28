@@ -247,6 +247,12 @@ h1, h2, h3, h4, h5, h6 {
     color: #ff4757;
 }
 
+.kpi-sub {
+    font-size: 0.7rem;
+    color: #a1a1aa;
+    margin-top: 0.25rem;
+}
+
 /* ========== PANELES ========== */
 .panel {
     background-color: #161b22;
@@ -449,6 +455,21 @@ h1, h2, h3, h4, h5, h6 {
     color: #ffa35a;
 }
 
+.estado-campo {
+    margin-top: -0.35rem;
+    margin-bottom: 0.75rem;
+    padding: 0.5rem 0.7rem;
+    border: 1px solid var(--ec-color);
+    border-radius: 8px;
+    background: var(--ec-bg);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.4;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
 /* ========== LOGIN ========== */
 .login-container {
     display: flex;
@@ -599,6 +620,53 @@ header {visibility: hidden;}
 
 .stDeployButton {visibility: hidden;}
 .stDecoration {display: none !important;}
+
+/* ========== CALENDARIO POPOVER - TEXTO VISIBLE ========== */
+[data-baseweb="popover"] {
+    z-index: 999999 !important;
+    overflow: visible !important;
+}
+
+[data-baseweb="calendar"],
+[data-baseweb="calendar"] header,
+[data-baseweb="calendar"] > div:first-child {
+    background-color: #ffffff !important;
+    color: #111827 !important;
+    -webkit-text-fill-color: #111827 !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    overflow: visible !important;
+    min-height: 2rem !important;
+    pointer-events: auto !important;
+}
+
+[data-baseweb="calendar"] * {
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+}
+
+[data-baseweb="calendar"] button,
+[data-baseweb="calendar"] span,
+[data-baseweb="calendar"] div,
+[data-baseweb="calendar"] [data-baseweb="select"] div,
+[data-baseweb="calendar"] [data-baseweb="select"] span {
+    color: #111827 !important;
+    -webkit-text-fill-color: #111827 !important;
+}
+
+[data-baseweb="calendar"] svg,
+[data-baseweb="calendar"] path {
+    color: #111827 !important;
+    fill: #111827 !important;
+}
+
+[data-baseweb="popover"] [role="listbox"],
+[data-baseweb="popover"] [role="option"] {
+    background-color: #ffffff !important;
+    color: #111827 !important;
+    -webkit-text-fill-color: #111827 !important;
+}
 
 /* ========== PREMIUM SIDEBAR SYSTEM ========== */
 .block-container {
@@ -2027,4 +2095,46 @@ textarea {
 /* Cursor por defecto para elementos no especificados */
 * {
     cursor: default !important;
+}
+
+/* ========== EXPANDER Y LISTA DESPLEGABLE VISIBLE ========== */
+[data-testid="stExpander"] summary,
+[data-testid="stExpander"] summary * {
+    background-color: #161b22 !important;
+    color: #f3f6fa !important;
+    -webkit-text-fill-color: #f3f6fa !important;
+}
+[data-baseweb="popover"] ul[role="listbox"] {
+    max-height: 260px !important;
+}
+
+
+
+/* ========== CABECERA MES Y A?O CALENDARIO (REACT ARIA / STDATEINPUTCALENDAR) ========== */
+[data-testid="stDateInputCalendar"],
+[data-testid="stDateInputCalendar"] [data-rac] {
+    background-color: #ffffff !important;
+    color: #111827 !important;
+}
+[data-testid="stDateInputCalendar"] [data-rac] > div:first-child,
+[data-testid="stDateInputCalendar"] [data-rac] [role="heading"],
+[data-testid="stDateInputCalendar"] [data-rac] h2,
+[data-testid="stDateInputCalendar"] [data-rac] h3 {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    min-height: 36px !important;
+    height: auto !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    color: #111827 !important;
+    -webkit-text-fill-color: #111827 !important;
+    font-size: 0.95rem !important;
+    font-weight: 700 !important;
+}
+[data-testid="stDateInputCalendar"] [data-rac] button {
+    opacity: 1 !important;
+    visibility: visible !important;
+    color: #111827 !important;
+    -webkit-text-fill-color: #111827 !important;
 }

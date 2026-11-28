@@ -124,21 +124,8 @@ def _vista_dueno(db):
     with c1:
         with st.container(border=True, key="dashboard_embudo"):
             st.markdown(
-                """
-                <div style="
-                    background: #111827;
-                    border: 1px solid #CBD5E1;
-                    border-radius: 16px;
-                    padding: 24px;
-                    margin-bottom: 1.5rem;
-                    display: flex;
-                    flex-direction: column;
-                    justify-content: center;
-                ">
-                    <div style="color: #F8FAFC; font-size: 1rem; font-weight: 700; margin-bottom: 0.25rem;">De la consulta a la reserva</div>
-                    <div style="color: #CBD5E1; font-size: 0.75rem; margin: 0;">Estado de cotización, no de cita</div>
-                </div>
-                """,
+                '<div style="color:#F8FAFC;font-size:1rem;font-weight:700;margin-bottom:0.25rem;">De la consulta a la reserva</div>'
+                '<div style="color:#CBD5E1;font-size:0.75rem;margin:0;">Estado de cotización, no de cita</div>',
                 unsafe_allow_html=True,
             )
             try:
@@ -160,21 +147,8 @@ def _vista_dueno(db):
 
         with st.container(border=True, key="dashboard_seguimientos"):
             st.markdown(
-                """
-                <div style="
-                    background: #111827;
-                    border: 1px solid #CBD5E1;
-                    border-radius: 16px;
-                    padding: 24px;
-                    margin-bottom: 1.5rem;
-                    display: flex;
-                    flex-direction: column;
-                    justify-content: center;
-                ">
-                    <div style="color: #F8FAFC; font-size: 1rem; font-weight: 700; margin-bottom: 0.25rem;">Seguimientos pendientes</div>
-                    <div style="color: #CBD5E1; font-size: 0.75rem; margin: 0;">Gestión manual por WhatsApp</div>
-                </div>
-                """,
+                '<div style="color:#F8FAFC;font-size:1rem;font-weight:700;margin-bottom:0.25rem;">Seguimientos pendientes</div>'
+                '<div style="color:#CBD5E1;font-size:0.75rem;margin:0;">Gestión manual por WhatsApp</div>',
                 unsafe_allow_html=True,
             )
             try:
@@ -223,10 +197,6 @@ def _vista_dueno(db):
     st.markdown("<br>", unsafe_allow_html=True)
     panel_title("Importes por estilo")
     st.caption("Valor cotizado, pagado y saldo pendiente agrupado por estilo de tatuaje.")
-    st.markdown(
-        '<div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1.15rem 1.25rem;margin-bottom:0.5rem;">',
-        unsafe_allow_html=True,
-    )
     try:
         importes = dash.obtener_importes_por_estilo(db, user) or []
     except Exception as e:
@@ -247,7 +217,6 @@ def _vista_dueno(db):
         render_tabla_estilizada(filas, key="tabla_importes_por_estilo")
     else:
         st.info("Sin importes por estilo registrados.")
-    st.markdown('</div>', unsafe_allow_html=True)
 
 
 # ------------------------------------------------------------ vista tatuador
@@ -291,20 +260,10 @@ def _vista_tatuador(db):
 
     panel_title("Hoy en el estudio")
     st.caption("Disponibilidad compartida · una sesión por bloque y tatuador")
-    st.markdown(
-        '<div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1.15rem 1.25rem;margin-bottom:0.75rem;">',
-        unsafe_allow_html=True,
-    )
     _tabla_sesiones(sesiones_hoy)
-    st.markdown('</div>', unsafe_allow_html=True)
 
     panel_title("Mis próximas sesiones")
-    st.markdown(
-        '<div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1.15rem 1.25rem;margin-bottom:0.5rem;">',
-        unsafe_allow_html=True,
-    )
     _tabla_sesiones(sesiones)
-    st.markdown('</div>', unsafe_allow_html=True)
 
 
 # -------------------------------------------------------------------- render

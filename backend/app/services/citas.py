@@ -273,11 +273,14 @@ def obtener_bloques_libres(db, fecha, id_tatuador, agora=None):
                 continue
             if (agora is not None and fecha_dt == hoy) and _fecha_hora_cita(fecha, bloque) <= agora_chile:
                 continue
+            # Convertir bloque a objeto time para evitar problemas de casteo
+            # text -> time en PostgreSQL (la columna guarda "16:00:00" con segundos)
+            bloque_time = time.fromisoformat(bloque)
             cur.execute(
                 """
                 SELECT public.fn_bloque_disponible(%s, %s, %s) AS disponible
                 """,
-                (fecha, bloque, id_tatuador),
+                (fecha, bloque_time, id_tatuador),
             )
             if cur.fetchone()["disponible"]:
                 libres.append(bloque)
