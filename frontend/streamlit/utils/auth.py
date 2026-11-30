@@ -33,7 +33,7 @@ def iniciar_sesion(correo: str, password: str) -> dict | None:
 
     with get_db() as db, db.cursor() as cur:
         cur.execute(
-            "SELECT id_usuario, nombre, rol, activo FROM usuarios WHERE correo = %s",
+            "SELECT id_usuario, nombre, rol, activo, correo FROM usuarios WHERE correo = %s",
             (correo,),
         )
         usuario = cur.fetchone()
@@ -45,6 +45,7 @@ def iniciar_sesion(correo: str, password: str) -> dict | None:
         "id_usuario": str(usuario["id_usuario"]),
         "nombre": usuario["nombre"],
         "rol": usuario["rol"],
+        "correo": usuario["correo"],
         "token": token,
     }
 

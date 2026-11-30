@@ -95,10 +95,6 @@ def render():
     with col1:
         st.markdown(f"**Nombre:** {user.get('nombre', '—')}")
         st.markdown(f"**Correo:** {user.get('correo', '—')}")
-        st.markdown(f"**Rol:** {user.get('rol', '—').upper()}")
-    with col2:
-        st.markdown(f"**ID usuario:** {user.get('id_usuario', '—')}")
-        # No mostramos la clave ni el token por seguridad
 
 
 def form_submit_button(label):

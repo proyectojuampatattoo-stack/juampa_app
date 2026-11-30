@@ -57,6 +57,7 @@ def render():
                 nombre = u.get("nombre", "—")
                 correo = u.get("correo", "—")
                 activo = u.get("activo", False)
+                rol = u.get("rol", "tatuador")
 
                 col_nom, col_est, col_acc = st.columns([2, 1, 1])
                 with col_nom:
@@ -78,7 +79,7 @@ def render():
                         if st.button("Desactivar", key=f"desactivar_{id_u}", width='stretch', type="secondary"):
                             try:
                                 with get_db() as db:
-                                    usuarios_svc.activar_desactivar(db, id_u, user)
+                                    usuarios_svc.editar_usuario(db, user, id_u, nombre, rol, not activo)
                                 st.rerun()
                             except Exception as e:
                                 alert(str(e), "error")
@@ -86,7 +87,7 @@ def render():
                         if st.button("Activar", key=f"activar_{id_u}", width='stretch', type="secondary"):
                             try:
                                 with get_db() as db:
-                                    usuarios_svc.activar_desactivar(db, id_u, user)
+                                    usuarios_svc.editar_usuario(db, user, id_u, nombre, rol, not activo)
                                 st.rerun()
                             except Exception as e:
                                 alert(str(e), "error")

@@ -131,13 +131,10 @@ def render():
 
 
         # Mensaje informativo
-        st.markdown(
-            '<div style="font-size:0.875rem;color:#a1a1aa;line-height:1.5;">'
-            'Editar el contacto no cambia la historia.<br>'
-            'Los pagos, cotizaciones y citas anteriores conservan sus registros.<br>'
-            'Esta ficha no tiene Activo/Inactivo; ese atributo corresponde a usuarios.'
-            '</div>',
-            unsafe_allow_html=True,
+        st.caption(
+            "Editar el contacto no cambia la historia. "
+            "Los pagos, cotizaciones y citas anteriores conservan sus registros. "
+            "Esta ficha no tiene Activo/Inactivo; ese atributo corresponde a usuarios."
         )
 
 
@@ -751,8 +748,6 @@ def render():
 
 
 
-        st.markdown('<div style="margin-top:1rem;"></div>', unsafe_allow_html=True)
-
         nuevo_obs = st.text_area("Nueva observación", key="ficha_nueva_obs", placeholder="Agregar observación...")
 
         nueva_enc = st.number_input("Resultado encuesta 1-5", min_value=1, max_value=5, value=None, key="ficha_nueva_enc")
@@ -792,19 +787,16 @@ def render():
         "Ficha de cliente",
 
         "Contacto y relaciones con sus cotizaciones, sesiones y pagos",
-
     )
 
 
-
-    st.markdown(
-        '<div style="font-size:0.875rem;color:#a1a1aa;line-height:1.5;">'
-        'Editar el contacto no cambia la historia.<br>'
-        'Los pagos, cotizaciones y citas anteriores conservan sus registros.<br>'
-        'Esta ficha no tiene Activo/Inactivo; ese atributo corresponde a usuarios.'
-        '</div>',
-        unsafe_allow_html=True,
+    st.caption(
+        "Editar el contacto no cambia la historia. "
+        "Los pagos, cotizaciones y citas anteriores conservan sus registros. "
+        "Esta ficha no tiene Activo/Inactivo; ese atributo corresponde a usuarios."
     )
+
+
 
 
 
@@ -1055,8 +1047,6 @@ def render():
 
 
         # Paginación inferior
-
-        st.markdown('<div style="margin-top:1rem;"></div>', unsafe_allow_html=True)
 
         inicio_mostrar = inicio + 1
 

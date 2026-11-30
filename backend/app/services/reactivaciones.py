@@ -211,3 +211,63 @@ def cerrar_con_motivo(db, id_reactivacion, id_motivo_cierre, id_usuario_confirma
             "id_cotizacion": id_cotizacion,
             "cerrado": True,
         }
+
+
+def guardar_resultado_encuesta(db, user, id_reactivacion: str, resultado: int) -> dict:
+    """Guarda la calificación de encuesta (1-5) de la cotización vinculada a una reactivación.
+
+    Solo puede guardarse cuando la cotización tiene estado_caja = 'Finalizado'.
+    Respeta permisos por rol: dueno ve y gestiona todo; tatuador solo sus propias
+    cotizaciones (id_tatuador = user["id_usuario"]).
+
+    Args:
+        db: conexión a la base de datos.
+        user: dict con rol e id_usuario.
+        id_reactivacion: UUID de la reactivación tipo 'Encuesta Satisfaccion'.
+        resultado: entero entre 1 y 5.
+
+    Returns:
+        dict con id_reactivacion, id_cotizacion y guardado=True.
+    """
+    if not isinstance(resultado, int) or resultado < 1 or resultado > 5:
+        raise ValueError("La calificación debe ser un entero entre 1 y 5.")
+
+    user_rol = user.get("rol")
+    id_usuario = user.get("id_usuario")
+
+    with db.cursor() as cur:
+        cur.execute(
+            """
+            SELECT r.id_cotizacion, c.estado_caja, c.id_tatuador
+            FROM public.reactivaciones r
+            JOIN public.cotizaciones c ON c.id_cotizacion = r.id_cotizacion
+            WHERE r.id_reactivacion = %s
+            """,
+            (id_reactivacion,),
+        )
+        row = cur.fetchone()
+        if not row:
+            raise ValueError("Reactivación no encontrada.")
+
+        if row["estado_caja"] != "Finalizado":
+            raise ValueError("Solo se puede calificar cuando la cotización está Finalizado.")
+
+        if user_rol != "dueno" and str(row["id_tatuador"]) != str(id_usuario):
+            raise ValueError("No tienes permiso para calificar esta cotización.")
+
+        cur.execute(
+            """
+            UPDATE public.cotizaciones
+            SET resultado_encuesta = %s
+            WHERE id_cotizacion = %s
+            RETURNING id_cotizacion
+            """,
+            (resultado, row["id_cotizacion"]),
+        )
+        updated = cur.fetchone()
+        db.commit()
+        return {
+            "id_reactivacion": id_reactivacion,
+            "id_cotizacion": updated["id_cotizacion"],
+            "guardado": True,
+        }

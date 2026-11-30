@@ -122,13 +122,10 @@ def render():
             if not cots_filtradas:
                 st.info("No hay cotizaciones que coincidan con el filtro.")
             else:
-                # Encabezado visual de la tabla con columna Acción
-                cols_header = st.columns([1, 2, 1, 1, 1.5])
-                cols_header[0].markdown("**Código**")
-                cols_header[1].markdown("**Cliente**")
-                cols_header[2].markdown("**Estado**")
-                cols_header[3].markdown("**Monto**")
-                cols_header[4].markdown("**Acción**")
+                cols_header = st.columns([1, 2, 1.4, 1, 1.4])
+                headers = ["Código", "Cliente", "Estado", "Monto", "Acción"]
+                for i, h in enumerate(headers):
+                    cols_header[i].markdown(f"**{h}**")
 
                 for idx_c, c in enumerate(cots_filtradas):
                     id_cot_full = str(c.get("id_cotizacion", ""))
@@ -138,18 +135,17 @@ def render():
                     estado = c.get("estado_caja") or "—"
                     monto = c.get("monto_cotizado", 0)
 
-                    with st.container(border=True):
-                        cols = st.columns([1, 2, 1.4, 1, 1.4], vertical_alignment="center")
-                        cols[0].markdown(f"**C-{_e(codigo)}**")
-                        cols[1].markdown(f"**{_e(cliente)}**")
-                        cols[2].markdown(estado_badge(estado), unsafe_allow_html=True)
-                        cols[3].markdown(f"**${monto:,.0f}**")
-                        with cols[4]:
-                            if st.button("Abrir →", key=f"abrir_tabla_{codigo}_{idx_c}", width='stretch'):
-                                st.session_state.id_cotizacion_abierta = id_cot_full
-                                st.session_state.cotizacion_estado = "ficha"
-                                st.session_state.pop(f"_vh_aplicado_{id_cot_full}", None)
-                                st.rerun()
+                    cols = st.columns([1, 2, 1.4, 1, 1.4], vertical_alignment="center")
+                    cols[0].markdown(f"**C-{_e(codigo)}**")
+                    cols[1].markdown(f"**{_e(cliente)}**")
+                    cols[2].markdown(estado_badge(estado), unsafe_allow_html=True)
+                    cols[3].markdown(f"**{clp(monto)}**")
+                    with cols[4]:
+                        if st.button("Abrir →", key=f"abrir_tabla_{codigo}_{idx_c}", width='stretch', type="secondary"):
+                            st.session_state.id_cotizacion_abierta = id_cot_full
+                            st.session_state.cotizacion_estado = "ficha"
+                            st.session_state.pop(f"_vh_aplicado_{id_cot_full}", None)
+                            st.rerun()
 
                 st.caption(
                     f"{len(cots_filtradas)} cotización(es) encontrada(s)")
@@ -919,149 +915,6 @@ def render():
                     st.session_state.mostrar_cancelar_cot = True
                     st.rerun()
  
-        # ---------- CLIENTE ----------
-        st.markdown('<hr class="divider">', unsafe_allow_html=True)
-        panel_title("Cliente")
-        with st.container(border=True):
-            col_cli1, col_cli2 = st.columns(2)
-            with col_cli1:
-                st.markdown(
-                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Nombre</div>'
-                    f'<div style="color:#ffffff;font-weight:600;margin-top:0.15rem;">{_e(cli.get("nombre"))}</div>',
-                    unsafe_allow_html=True,
-                )
-                st.markdown(
-                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Teléfono</div>'
-                    f'<div style="color:#ffffff;margin-top:0.15rem;">{_e(cli.get("telefono"))}</div>',
-                    unsafe_allow_html=True,
-                )
-                st.markdown(
-                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Instagram</div>'
-                    f'<div style="color:#ffffff;margin-top:0.15rem;">{_e(cli.get("instagram"))}</div>',
-                    unsafe_allow_html=True,
-                )
-            with col_cli2:
-                st.markdown(
-                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Apellido</div>'
-                    f'<div style="color:#ffffff;font-weight:600;margin-top:0.15rem;">{_e(cli.get("apellido"))}</div>',
-                    unsafe_allow_html=True,
-                )
-                st.markdown(
-                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Correo</div>'
-                    f'<div style="color:#ffffff;margin-top:0.15rem;">{_e(cli.get("correo"))}</div>',
-                    unsafe_allow_html=True,
-                )
-                st.markdown(
-                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Ciudad</div>'
-                    f'<div style="color:#ffffff;margin-top:0.15rem;">{_e(cli.get("ciudad"))}</div>',
-                    unsafe_allow_html=True,
-                )
-                st.markdown(
-                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Medio contacto</div>'
-                    f'<div style="color:#ffffff;margin-top:0.15rem;">{_e(cli.get("medio_contacto"))}</div>',
-                    unsafe_allow_html=True,
-                )
-
-        # ---------- DISEÑO ----------
-        st.markdown('<hr class="divider">', unsafe_allow_html=True)
-        panel_title("Diseño")
-        with st.container(border=True):
-            col_dis1, col_dis2 = st.columns(2)
-            with col_dis1:
-                st.markdown(
-                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Estilo</div>'
-                    f'<div style="color:#ffffff;font-weight:600;margin-top:0.15rem;">{_e(tat.get("estilo"))}</div>',
-                    unsafe_allow_html=True,
-                )
-                st.markdown(
-                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Zona cuerpo</div>'
-                    f'<div style="color:#ffffff;margin-top:0.15rem;">{_e(tat.get("zona_cuerpo"))}</div>',
-                    unsafe_allow_html=True,
-                )
-            with col_dis2:
-                st.markdown(
-                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Categoría</div>'
-                    f'<div style="color:#ffffff;font-weight:600;margin-top:0.15rem;">{_e(tat.get("categoria"))}</div>',
-                    unsafe_allow_html=True,
-                )
-                st.markdown(
-                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Tamaño</div>'
-                    f'<div style="color:#ffffff;margin-top:0.15rem;">{_e(tat.get("tamano"))}</div>',
-                    unsafe_allow_html=True,
-                )
-            st.markdown(
-                f'<div style="margin-top:0.9rem;padding-top:0.75rem;border-top:1px solid rgba(255,255,255,0.06);">'
-                f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Observaciones</div>'
-                f'<div style="color:#ffffff;margin-top:0.15rem;">{_e(cot.get("observaciones"))}</div>'
-                f'</div>',
-                unsafe_allow_html=True,
-            )
-
-        # ---------- PRÓXIMA CITA ----------
-        st.markdown('<hr class="divider">', unsafe_allow_html=True)
-        panel_title("Próxima Cita")
-        if cita_agendada:
-            fecha_cita_str = str(cita_agendada.get("fecha_cita", ""))[:10]
-            hora_cita = cita_agendada.get("hora_bloque", "—")
-            estado_cita_str = cita_agendada.get("estado_cita", "Agendada")
-            with st.container(border=True):
-                col_f1, col_f2, col_f3 = st.columns(3)
-                with col_f1:
-                    st.markdown(
-                        '<div style="font-size:0.75rem;color:#8b949e;text-transform:uppercase;">Fecha</div>'
-                        f'<div style="color:#ffffff;font-weight:600;margin-top:0.15rem;">{_e(fecha_cita_str)}</div>',
-                        unsafe_allow_html=True,
-                    )
-                with col_f2:
-                    st.markdown(
-                        '<div style="font-size:0.75rem;color:#8b949e;text-transform:uppercase;">Hora</div>'
-                        f'<div style="color:#ffffff;font-weight:600;margin-top:0.15rem;">{_e(hora_cita)}</div>',
-                        unsafe_allow_html=True,
-                    )
-                with col_f3:
-                    st.markdown(
-                        '<div style="font-size:0.75rem;color:#8b949e;text-transform:uppercase;">Estado</div>'
-                        f'<div style="margin-top:0.2rem;">{estado_badge(estado_cita_str)}</div>',
-                        unsafe_allow_html=True,
-                    )
-        else:
-            st.markdown(
-                '<div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1.15rem 1.3rem;margin-bottom:0.5rem;color:#a1a1aa;font-size:0.875rem;">No hay cita activa para esta cotización.</div>',
-                unsafe_allow_html=True,
-            )
-
-        # ---------- HISTORIAL ----------
-        st.markdown('<hr class="divider">', unsafe_allow_html=True)
-        panel_title("Historial")
-        segs = detalle.get("seguimientos", []) or []
-        reag = [c for c in citas_lista if c.get("estado_cita") == "Reagendada"]
-        with st.container(border=True):
-            col_h1, col_h2, col_h3, col_h4 = st.columns(4)
-            with col_h1:
-                st.markdown(
-                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Pagos</div>'
-                    f'<div style="color:#ffffff;font-weight:600;font-size:1rem;margin-top:0.15rem;">{len(pagos_lista)}</div>',
-                    unsafe_allow_html=True,
-                )
-            with col_h2:
-                st.markdown(
-                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Citas</div>'
-                    f'<div style="color:#ffffff;font-weight:600;font-size:1rem;margin-top:0.15rem;">{len(citas_lista)}</div>',
-                    unsafe_allow_html=True,
-                )
-            with col_h3:
-                st.markdown(
-                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Seguimientos</div>'
-                    f'<div style="color:#ffffff;font-weight:600;font-size:1rem;margin-top:0.15rem;">{len(segs)}</div>',
-                    unsafe_allow_html=True,
-                )
-            with col_h4:
-                st.markdown(
-                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Reagendamientos</div>'
-                    f'<div style="color:#ffffff;font-weight:600;font-size:1rem;margin-top:0.15rem;">{len(reag)}</div>',
-                    unsafe_allow_html=True,
-                )
-
         # ---------- EXPANDER: REGISTRAR ABONO ----------
         if st.session_state.get("mostrar_abono"):
             with st.expander("Registrar Abono", expanded=True):
@@ -1230,209 +1083,427 @@ def render():
                                 st.rerun()
                             except Exception as e:
                                 alert(str(e), "error")
-# ---------- EXPANDER: REAGENDAR CITA ----------
-if st.session_state.get("mostrar_reagendar"):
-    cita_para_reagendar = None
-    for c in citas_lista:
-        if c.get("estado_cita") in ("Agendada", "Reagendada"):
-            cita_para_reagendar = c
-            break
+        # ---------- EXPANDER: REAGENDAR CITA ----------
+        if st.session_state.get("mostrar_reagendar"):
+            cita_para_reagendar = None
+            for c in citas_lista:
+                if c.get("estado_cita") in ("Agendada", "Reagendada"):
+                    cita_para_reagendar = c
+                    break
 
-    with st.expander("Reagendar Cita", expanded=True):
-        if not cita_para_reagendar:
-            alert("No hay cita activa para reagendar.", "error")
-        else:
-            st.markdown(
-                f'<div style="font-weight:700;color:#ffffff;margin-bottom:0.5rem;">Reagendar Cita - Cotización {codigo}</div>'
-                f'<div style="display:flex;justify-content:space-between;margin-bottom:0.25rem;">'
-                f'<span style="color:#a1a1aa;">Fecha actual:</span>'
-                f'<span style="color:#ffffff;font-weight:600;">{str(cita_para_reagendar.get("fecha_cita", ""))[:10]}</span>'
-                f'</div>'
-                f'<div style="display:flex;justify-content:space-between;margin-bottom:0.25rem;">'
-                f'<span style="color:#a1a1aa;">Bloque actual:</span>'
-                f'<span style="color:#ffffff;font-weight:600;">{cita_para_reagendar.get("hora_bloque", "—")}</span>'
-                f'</div>',
-                unsafe_allow_html=True,
-            )
-
-            try:
-                with get_db() as db:
-                    motivos = db.execute(
-                        "SELECT id_motivo, descripcion FROM public.motivos ORDER BY id_motivo"
-                    ).fetchall()
-            except Exception:
-                motivos = []
-
-            opciones_motivo = [(m.get("descripcion", ""), m.get("id_motivo")) for m in motivos]
-
-            fecha_sel = st.session_state.get("reagendar_fecha_seleccionada", str(date.today()))
-
-            bloques_libres = []
-            try:
-                with get_db() as db:
-                    bloques_libres = citas_svc.obtener_bloques_libres(db, fecha_sel, cot.get("id_tatuador"))
-            except Exception:
-                bloques_libres = []
-
-            if not bloques_libres:
-                alert("No hay bloques libres para esa fecha.", "warning")
-            elif not opciones_motivo:
-                alert("No hay motivos disponibles.", "error")
-            else:
-                with st.form("form_reagendar_ficha"):
-                    col_fecha, col_bloque = st.columns(2)
-                    with col_fecha:
-                        nueva_fecha = st.date_input(
-                            "Nueva Fecha *",
-                            min_value=date.today(),
-                            value=date.fromisoformat(fecha_sel) if isinstance(fecha_sel, str) else date.today(),
-                            key="reagendar_fecha_ficha",
-                        )
-                    with col_bloque:
-                        nueva_hora = st.selectbox(
-                            "Nuevo Bloque *",
-                            bloques_libres,
-                            key="reagendar_bloque_ficha",
-                            index=None,
-                            placeholder="Elige una opción",
-                        )
-
-                    motivo_desc = st.selectbox(
-                        "Motivo *",
-                        [o[0] for o in opciones_motivo],
-                        index=None,
-                        placeholder="Elige una opción",
-                        key="reagendar_motivo_ficha",
-                    )
-                    id_motivo_sel = dict(opciones_motivo).get(motivo_desc)
-
+            with st.expander("Reagendar Cita", expanded=True):
+                if not cita_para_reagendar:
+                    alert("No hay cita activa para reagendar.", "error")
+                else:
                     st.markdown(
-                        f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;margin-top:0.5rem;">Responsable (Tatuador)</div>', unsafe_allow_html=True
+                        f'<div style="font-weight:700;color:#ffffff;margin-bottom:0.5rem;">Reagendar Cita - Cotización {codigo}</div>'
+                        f'<div style="display:flex;justify-content:space-between;margin-bottom:0.25rem;">'
+                        f'<span style="color:#a1a1aa;">Fecha actual:</span>'
+                        f'<span style="color:#ffffff;font-weight:600;">{str(cita_para_reagendar.get("fecha_cita", ""))[:10]}</span>'
+                        f'</div>'
+                        f'<div style="display:flex;justify-content:space-between;margin-bottom:0.25rem;">'
+                        f'<span style="color:#a1a1aa;">Bloque actual:</span>'
+                        f'<span style="color:#ffffff;font-weight:600;">{cita_para_reagendar.get("hora_bloque", "—")}</span>'
+                        f'</div>',
+                        unsafe_allow_html=True,
                     )
-                    st.markdown(f'<div style="color:#ffffff;font-weight:600;">{responsable}</div>', unsafe_allow_html=True)
 
-                    if st.form_submit_button("Reagendar", type="primary", width="stretch"):
-                        if nueva_hora is None or motivo_desc is None:
-                            alert("Elige una opción en los campos obligatorios.", "error")
-                            st.stop()
-                        try:
-                            st.session_state.reagendar_fecha_seleccionada = str(nueva_fecha)
-                            with get_db() as db:
-                                citas_svc.reagendar_cita(
-                                    db, cita_para_reagendar["id_cita"],
-                                    str(nueva_fecha), nueva_hora, user, id_motivo=id_motivo_sel
+                    try:
+                        with get_db() as db:
+                            motivos = db.execute(
+                                "SELECT id_motivo, descripcion FROM public.motivos ORDER BY id_motivo"
+                            ).fetchall()
+                    except Exception:
+                        motivos = []
+
+                    opciones_motivo = [
+                        (m.get("descripcion", ""), m.get("id_motivo"))
+                        for m in motivos
+                        if m.get("descripcion")
+                        in ("Reprogramación por cliente", "Cliente no asistió")
+                    ]
+
+                    # Verificar cupo de reagendamientos según abonos
+                    try:
+                        with get_db() as db:
+                            res_abonos = db.execute(
+                                """
+                                SELECT COUNT(*) AS total_abonos
+                                FROM public.pagos
+                                WHERE id_cotizacion = %s
+                                  AND tipo_pago IN ('Abono', 'Nuevo Abono')
+                                  AND monto >= 20000
+                                """,
+                                (cot.get("id_cotizacion"),),
+                            ).fetchone()
+                            res_reags = db.execute(
+                                """
+                                SELECT COUNT(*) AS total_reagendamientos
+                                FROM public.citas
+                                WHERE id_cotizacion = %s
+                                  AND estado_cita = 'Reagendada'
+                                """,
+                                (cot.get("id_cotizacion"),),
+                            ).fetchone()
+                        abonos_validos = res_abonos["total_abonos"] if res_abonos else 0
+                        reagendamientos_realizados = (
+                            res_reags["total_reagendamientos"] if res_reags else 0
+                        )
+                    except Exception:
+                        abonos_validos = 0
+                        reagendamientos_realizados = 0
+
+                    cupo_agotado = reagendamientos_realizados >= abonos_validos
+
+                    fecha_base_reag = st.session_state.get(
+                        "reagendar_fecha_ficha",
+                        st.session_state.get("reagendar_fecha_seleccionada", date.today()),
+                    )
+                    if isinstance(fecha_base_reag, str):
+                        fecha_base_reag = date.fromisoformat(fecha_base_reag[:10])
+                    elif not isinstance(fecha_base_reag, date):
+                        fecha_base_reag = date.today()
+                    if fecha_base_reag < date.today():
+                        fecha_base_reag = date.today()
+                    fecha_sel = fecha_base_reag.isoformat()
+                    st.session_state["reagendar_fecha_seleccionada"] = fecha_sel
+
+                    bloques_libres = []
+                    try:
+                        with get_db() as db:
+                            bloques_libres = citas_svc.obtener_bloques_libres(db, fecha_sel, cot.get("id_tatuador"))
+                    except Exception:
+                        bloques_libres = []
+
+                    if not bloques_libres:
+                        alert("No hay bloques libres para esa fecha.", "warning")
+                    elif not opciones_motivo:
+                        alert("No hay motivos disponibles.", "error")
+                    elif cupo_agotado:
+                        alert(
+                            "Se requiere un nuevo abono de $20.000 para reagendar. "
+                            "No hay abonos disponibles para cubrir otro reagendamiento.",
+                            "error",
+                        )
+                    else:
+                        with st.form("form_reagendar_ficha"):
+                            col_fecha, col_bloque = st.columns(2)
+                            with col_fecha:
+                                nueva_fecha = st.date_input(
+                                    "Nueva Fecha *",
+                                    min_value=date.today(),
+                                    value=fecha_base_reag,
+                                    key="reagendar_fecha_ficha",
                                 )
-                            st.session_state.mostrar_reagendar = False
+                            with col_bloque:
+                                nueva_hora = st.selectbox(
+                                    "Nuevo Bloque *",
+                                    bloques_libres,
+                                    key="reagendar_bloque_ficha",
+                                    index=None,
+                                    placeholder="Elige una opción",
+                                )
+
+                            motivo_desc = st.selectbox(
+                                "Motivo *",
+                                [o[0] for o in opciones_motivo],
+                                index=None,
+                                placeholder="Elige una opción",
+                                key="reagendar_motivo_ficha",
+                            )
+                            id_motivo_sel = dict(opciones_motivo).get(motivo_desc)
+
+                            st.markdown(
+                                f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;margin-top:0.5rem;">Responsable (Tatuador)</div>', unsafe_allow_html=True
+                            )
+                            st.markdown(f'<div style="color:#ffffff;font-weight:600;">{responsable}</div>', unsafe_allow_html=True)
+
+                            if st.form_submit_button("Reagendar", type="primary", width="stretch"):
+                                if nueva_hora is None or motivo_desc is None:
+                                    alert("Elige una opción en los campos obligatorios.", "error")
+                                    st.stop()
+                                try:
+                                    st.session_state.reagendar_fecha_seleccionada = str(nueva_fecha)
+                                    with get_db() as db:
+                                        citas_svc.reagendar_cita(
+                                            db, cita_para_reagendar["id_cita"],
+                                            str(nueva_fecha), nueva_hora, user, id_motivo=id_motivo_sel
+                                        )
+                                    st.session_state.mostrar_reagendar = False
+                                    st.rerun()
+                                except Exception as e:
+                                    alert(str(e), "error")
+
+        # ---------- EXPANDER: CANCELAR CITA ----------
+        if st.session_state.get("mostrar_cancelar_cita"):
+            cita_para_cancelar = None
+            for c in citas_lista:
+                if c.get("estado_cita") == "Agendada":
+                    cita_para_cancelar = c
+                    break
+
+            with st.expander("Cancelar Cita", expanded=True):
+                if not cita_para_cancelar:
+                    alert("No hay cita agendada para cancelar.", "error")
+                else:
+                    st.markdown(
+                        f'<div style="font-weight:700;color:#ffffff;margin-bottom:0.5rem;">Cancelar Cita - Cotización {codigo}</div>'
+                        f'<div style="display:flex;justify-content:space-between;margin-bottom:0.25rem;">'
+                        f'<span style="color:#a1a1aa;">Fecha:</span>'
+                        f'<span style="color:#ffffff;font-weight:600;">{str(cita_para_cancelar.get("fecha_cita", ""))[:10]}</span>'
+                        f'</div>'
+                        f'<div style="display:flex;justify-content:space-between;margin-bottom:0.25rem;">'
+                        f'<span style="color:#a1a1aa;">Bloque:</span>'
+                        f'<span style="color:#ffffff;font-weight:600;">{cita_para_cancelar.get("hora_bloque", "—")}</span>'
+                        f'</div>',
+                        unsafe_allow_html=True,
+                    )
+
+                    try:
+                        with get_db() as db:
+                            motivos = db.execute(
+                                "SELECT id_motivo, descripcion FROM public.motivos ORDER BY id_motivo"
+                            ).fetchall()
+                    except Exception:
+                        motivos = []
+
+                    opciones_motivo = [(m.get("descripcion", ""), m.get("id_motivo")) for m in motivos]
+
+                    if not opciones_motivo:
+                        alert("No hay motivos disponibles.", "error")
+                    else:
+                        with st.form("form_cancelar_cita_ficha"):
+                            motivo_desc = st.selectbox(
+                                "Motivo de cancelación *",
+                                [o[0] for o in opciones_motivo],
+                                index=None,
+                                placeholder="Elige una opción",
+                                key="cancelar_cita_motivo_ficha",
+                            )
+                            id_motivo_sel = dict(opciones_motivo).get(motivo_desc)
+
+                            if st.form_submit_button("Confirmar Cancelación", type="primary", width="stretch"):
+                                if motivo_desc is None:
+                                    alert("Elige una opción para el motivo de cancelación.", "error")
+                                    st.stop()
+                                try:
+                                    with get_db() as db:
+                                        citas_svc.cancelar_cita(
+                                            db, cita_para_cancelar["id_cita"], id_motivo_sel, user
+                                        )
+                                    st.session_state.mostrar_cancelar_cita = False
+                                    st.rerun()
+                                except Exception as e:
+                                    alert(str(e), "error")
+
+        # ---------- EXPANDER: CANCELAR COTIZACIÓN ----------
+        if st.session_state.get("mostrar_cancelar_cot"):
+            with st.expander("Cancelar Cotización", expanded=True):
+                st.markdown(
+                    f'<div style="font-weight:700;color:#ffffff;margin-bottom:0.5rem;">Confirmar Cancelación de Cotización</div>'
+                    f'<div style="color:#e50914;font-size:0.875rem;">'
+                    f'<b>Advertencia:</b> Al cancelar, el estado cambiará a <b>Cancelado</b> y no se podrán registrar nuevos pagos ni citas.'
+                    f'</div>',
+                    unsafe_allow_html=True,
+                )
+
+                confirma = st.checkbox("Confirmo la cancelación", key="chk_confirma_cancelar_cot")
+
+                if st.button("Cancelar Cotización", key="btn_confirma_cancelar_cot", type="primary", width="stretch", disabled=not confirma):
+                    try:
+                        with get_db() as db:
+                            cotizaciones_svc.cancelar_cotizacion(db, id_cotizacion, user)
+                        st.session_state.mostrar_cancelar_cot = False
+                        st.rerun()
+                    except Exception as e:
+                        alert(str(e), "error")
+
+        # ---------- EXPANDER: FINALIZAR COTIZACIÓN ----------
+        if st.session_state.get("mostrar_finalizar"):
+            with st.expander("Finalizar Cotización", expanded=True):
+                st.markdown(
+                    f'<div style="font-weight:700;color:#ffffff;margin-bottom:0.5rem;">Finalizar Cotización - {codigo}</div>',
+                    unsafe_allow_html=True,
+                )
+
+                with st.form("form_finalizar_ficha"):
+                    encuesta_val = st.number_input(
+                        "Resultado Encuesta 1-5 (opcional)", min_value=1, max_value=5, value=None,
+                        key="finalizar_encuesta_ficha",
+                    )
+
+                    if st.form_submit_button("Finalizar", type="primary", width="stretch"):
+                        try:
+                            with get_db() as db:
+                                cotizaciones_svc.finalizar_cotizacion(
+                                    db, id_cotizacion, resultado_encuesta=encuesta_val, user=user
+                                )
+                            st.session_state.mostrar_finalizar = False
                             st.rerun()
                         except Exception as e:
                             alert(str(e), "error")
 
-# ---------- EXPANDER: CANCELAR CITA ----------
-if st.session_state.get("mostrar_cancelar_cita"):
-    cita_para_cancelar = None
-    for c in citas_lista:
-        if c.get("estado_cita") == "Agendada":
-            cita_para_cancelar = c
-            break
+        # ---------- CLIENTE ----------
+        st.markdown('<hr class="divider">', unsafe_allow_html=True)
+        panel_title("Cliente")
+        with st.container(border=True):
+            col_cli1, col_cli2 = st.columns(2)
+            with col_cli1:
+                st.markdown(
+                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Nombre</div>'
+                    f'<div style="color:#ffffff;font-weight:600;margin-top:0.15rem;">{_e(cli.get("nombre"))}</div>',
+                    unsafe_allow_html=True,
+                )
+                st.markdown(
+                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Teléfono</div>'
+                    f'<div style="color:#ffffff;margin-top:0.15rem;">{_e(cli.get("telefono"))}</div>',
+                    unsafe_allow_html=True,
+                )
+                st.markdown(
+                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Instagram</div>'
+                    f'<div style="color:#ffffff;margin-top:0.15rem;">{_e(cli.get("instagram"))}</div>',
+                    unsafe_allow_html=True,
+                )
+            with col_cli2:
+                st.markdown(
+                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Apellido</div>'
+                    f'<div style="color:#ffffff;font-weight:600;margin-top:0.15rem;">{_e(cli.get("apellido"))}</div>',
+                    unsafe_allow_html=True,
+                )
+                st.markdown(
+                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Correo</div>'
+                    f'<div style="color:#ffffff;margin-top:0.15rem;">{_e(cli.get("correo"))}</div>',
+                    unsafe_allow_html=True,
+                )
+                st.markdown(
+                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Ciudad</div>'
+                    f'<div style="color:#ffffff;margin-top:0.15rem;">{_e(cli.get("ciudad"))}</div>',
+                    unsafe_allow_html=True,
+                )
+                st.markdown(
+                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Medio contacto</div>'
+                    f'<div style="color:#ffffff;margin-top:0.15rem;">{_e(cli.get("medio_contacto"))}</div>',
+                    unsafe_allow_html=True,
+                )
 
-    with st.expander("Cancelar Cita", expanded=True):
-        if not cita_para_cancelar:
-            alert("No hay cita agendada para cancelar.", "error")
-        else:
+        # ---------- DISEÑO ----------
+        st.markdown('<hr class="divider">', unsafe_allow_html=True)
+        panel_title("Diseño")
+        with st.container(border=True):
+            col_dis1, col_dis2 = st.columns(2)
+            with col_dis1:
+                st.markdown(
+                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Estilo</div>'
+                    f'<div style="color:#ffffff;font-weight:600;margin-top:0.15rem;">{_e(tat.get("estilo"))}</div>',
+                    unsafe_allow_html=True,
+                )
+                st.markdown(
+                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Zona cuerpo</div>'
+                    f'<div style="color:#ffffff;margin-top:0.15rem;">{_e(tat.get("zona_cuerpo"))}</div>',
+                    unsafe_allow_html=True,
+                )
+            with col_dis2:
+                st.markdown(
+                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Categoría</div>'
+                    f'<div style="color:#ffffff;font-weight:600;margin-top:0.15rem;">{_e(tat.get("categoria"))}</div>',
+                    unsafe_allow_html=True,
+                )
+                st.markdown(
+                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Tamaño</div>'
+                    f'<div style="color:#ffffff;margin-top:0.15rem;">{_e(tat.get("tamano"))}</div>',
+                    unsafe_allow_html=True,
+                )
             st.markdown(
-                f'<div style="font-weight:700;color:#ffffff;margin-bottom:0.5rem;">Cancelar Cita - Cotización {codigo}</div>'
-                f'<div style="display:flex;justify-content:space-between;margin-bottom:0.25rem;">'
-                f'<span style="color:#a1a1aa;">Fecha:</span>'
-                f'<span style="color:#ffffff;font-weight:600;">{str(cita_para_cancelar.get("fecha_cita", ""))[:10]}</span>'
-                f'</div>'
-                f'<div style="display:flex;justify-content:space-between;margin-bottom:0.25rem;">'
-                f'<span style="color:#a1a1aa;">Bloque:</span>'
-                f'<span style="color:#ffffff;font-weight:600;">{cita_para_cancelar.get("hora_bloque", "—")}</span>'
+                f'<div style="margin-top:0.9rem;padding-top:0.75rem;border-top:1px solid rgba(255,255,255,0.06);">'
+                f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Observaciones</div>'
+                f'<div style="color:#ffffff;margin-top:0.15rem;">{_e(cot.get("observaciones"))}</div>'
                 f'</div>',
                 unsafe_allow_html=True,
             )
 
-            try:
-                with get_db() as db:
-                    motivos = db.execute(
-                        "SELECT id_motivo, descripcion FROM public.motivos ORDER BY id_motivo"
-                    ).fetchall()
-            except Exception:
-                motivos = []
-
-            opciones_motivo = [(m.get("descripcion", ""), m.get("id_motivo")) for m in motivos]
-
-            if not opciones_motivo:
-                alert("No hay motivos disponibles.", "error")
-            else:
-                with st.form("form_cancelar_cita_ficha"):
-                    motivo_desc = st.selectbox(
-                        "Motivo de cancelación *",
-                        [o[0] for o in opciones_motivo],
-                        index=None,
-                        placeholder="Elige una opción",
-                        key="cancelar_cita_motivo_ficha",
+        # ---------- PRÓXIMA CITA ----------
+        st.markdown('<hr class="divider">', unsafe_allow_html=True)
+        panel_title("Próxima Cita")
+        if cita_agendada:
+            fecha_cita_str = str(cita_agendada.get("fecha_cita", ""))[:10]
+            hora_cita = cita_agendada.get("hora_bloque", "—")
+            estado_cita_str = cita_agendada.get("estado_cita", "Agendada")
+            with st.container(border=True):
+                col_f1, col_f2, col_f3 = st.columns(3)
+                with col_f1:
+                    st.markdown(
+                        '<div style="font-size:0.75rem;color:#8b949e;text-transform:uppercase;">Fecha</div>'
+                        f'<div style="color:#ffffff;font-weight:600;margin-top:0.15rem;">{_e(fecha_cita_str)}</div>',
+                        unsafe_allow_html=True,
                     )
-                    id_motivo_sel = dict(opciones_motivo).get(motivo_desc)
-
-                    if st.form_submit_button("Confirmar Cancelación", type="primary", width="stretch"):
-                        if motivo_desc is None:
-                            alert("Elige una opción para el motivo de cancelación.", "error")
-                            st.stop()
-                        try:
-                            with get_db() as db:
-                                citas_svc.cancelar_cita(
-                                    db, cita_para_cancelar["id_cita"], id_motivo_sel, user
-                                )
-                            st.session_state.mostrar_cancelar_cita = False
-                            st.rerun()
-                        except Exception as e:
-                            alert(str(e), "error")
-
-# ---------- EXPANDER: CANCELAR COTIZACIÓN ----------
-if st.session_state.get("mostrar_cancelar_cot"):
-    with st.expander("Cancelar Cotización", expanded=True):
-        st.markdown(
-            f'<div style="font-weight:700;color:#ffffff;margin-bottom:0.5rem;">Confirmar Cancelación de Cotización</div>'
-            f'<div style="color:#e50914;font-size:0.875rem;">'
-            f'<b>Advertencia:</b> Al cancelar, el estado cambiará a <b>Cancelado</b> y no se podrán registrar nuevos pagos ni citas.'
-            f'</div>',
-            unsafe_allow_html=True,
-        )
-
-        confirma = st.checkbox("Confirmo la cancelación", key="chk_confirma_cancelar_cot")
-
-        if st.button("Cancelar Cotización", key="btn_confirma_cancelar_cot", type="primary", width="stretch", disabled=not confirma):
-            try:
-                with get_db() as db:
-                    cotizaciones_svc.cancelar_cotizacion(db, id_cotizacion, user)
-                st.session_state.mostrar_cancelar_cot = False
-                st.rerun()
-            except Exception as e:
-                alert(str(e), "error")
-
-# ---------- EXPANDER: FINALIZAR COTIZACIÓN ----------
-if st.session_state.get("mostrar_finalizar"):
-    with st.expander("Finalizar Cotización", expanded=True):
-        st.markdown(
-            f'<div style="font-weight:700;color:#ffffff;margin-bottom:0.5rem;">Finalizar Cotización - {codigo}</div>',
-            unsafe_allow_html=True,
-        )
-
-        with st.form("form_finalizar_ficha"):
-            encuesta_val = st.number_input(
-                "Resultado Encuesta 1-5 (opcional)", min_value=1, max_value=5, value=None,
-                key="finalizar_encuesta_ficha",
+                with col_f2:
+                    st.markdown(
+                        '<div style="font-size:0.75rem;color:#8b949e;text-transform:uppercase;">Hora</div>'
+                        f'<div style="color:#ffffff;font-weight:600;margin-top:0.15rem;">{_e(hora_cita)}</div>',
+                        unsafe_allow_html=True,
+                    )
+                with col_f3:
+                    st.markdown(
+                        '<div style="font-size:0.75rem;color:#8b949e;text-transform:uppercase;">Estado</div>'
+                        f'<div style="margin-top:0.2rem;">{estado_badge(estado_cita_str)}</div>',
+                        unsafe_allow_html=True,
+                    )
+        else:
+            st.markdown(
+                '<div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1.15rem 1.3rem;margin-bottom:0.5rem;color:#a1a1aa;font-size:0.875rem;">No hay cita activa para esta cotización.</div>',
+                unsafe_allow_html=True,
             )
 
-            if st.form_submit_button("Finalizar", type="primary", width="stretch"):
-                try:
-                    with get_db() as db:
-                        cotizaciones_svc.finalizar_cotizacion(
-                            db, id_cotizacion, resultado_encuesta=encuesta_val, user=user
-                        )
-                    st.session_state.mostrar_finalizar = False
-                    st.rerun()
-                except Exception as e:
-                    alert(str(e), "error")
+        # ---------- HISTORIAL ----------
+        st.markdown('<hr class="divider">', unsafe_allow_html=True)
+        panel_title("Historial")
+        segs = detalle.get("seguimientos", []) or []
+        reag = [c for c in citas_lista if c.get("estado_cita") == "Reagendada"]
+        with st.container(border=True):
+            col_h1, col_h2, col_h3, col_h4 = st.columns(4)
+            with col_h1:
+                st.markdown(
+                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Pagos</div>'
+                    f'<div style="color:#ffffff;font-weight:600;font-size:1rem;margin-top:0.15rem;">{len(pagos_lista)}</div>',
+                    unsafe_allow_html=True,
+                )
+            with col_h2:
+                st.markdown(
+                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Citas</div>'
+                    f'<div style="color:#ffffff;font-weight:600;font-size:1rem;margin-top:0.15rem;">{len(citas_lista)}</div>',
+                    unsafe_allow_html=True,
+                )
+            with col_h3:
+                st.markdown(
+                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Seguimientos</div>'
+                    f'<div style="color:#ffffff;font-weight:600;font-size:1rem;margin-top:0.15rem;">{len(segs)}</div>',
+                    unsafe_allow_html=True,
+                )
+            with col_h4:
+                st.markdown(
+                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Reagendamientos</div>'
+                    f'<div style="color:#ffffff;font-weight:600;font-size:1rem;margin-top:0.15rem;">{len(reag)}</div>',
+                    unsafe_allow_html=True,
+                )
+
+        # ---------- DETALLE DE CITAS ----------
+        if citas_lista:
+            st.markdown(
+                '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;margin-top:1rem;margin-bottom:0.5rem;">Citas de esta cotización</div>',
+                unsafe_allow_html=True,
+            )
+            for cit in citas_lista:
+                _fc = str(cit.get("fecha_cita", ""))[:10] or "—"
+                _hb = cit.get("hora_bloque", "—") or "—"
+                _ec = cit.get("estado_cita", "—") or "—"
+                st.markdown(
+                    '<div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:0.75rem 1rem;margin-bottom:0.5rem;">'
+                    '<div style="display:flex;gap:1rem;align-items:center;">'
+                    f'<div style="flex:1;color:#ffffff;font-size:0.85rem;">{_e(_fc)}</div>'
+                    f'<div style="flex:1;color:#ffffff;font-size:0.85rem;">{_e(_hb)}</div>'
+                    f'<div style="flex:1;">{estado_badge(_ec)}</div>'
+                    '</div>'
+                    '</div>',
+                    unsafe_allow_html=True,
+                )
 

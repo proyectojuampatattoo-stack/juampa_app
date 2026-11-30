@@ -186,7 +186,7 @@ def render():
             dias = c.get("dias_sin_abono", 0)
             saldo = monto
 
-            texto = f"Hola {nombre} {apellido}, te contactamos desde Juampa Tattoo. Tu cotización de ${monto:,.0f} sigue sin abono ({dias} días). ¿Deseas continuar con la reserva?"
+            texto = f"Hola {nombre} {apellido}, te escribimos desde Juampa Tattoo. Vimos que tu cotización de ${monto:,.0f} lleva {dias} días pendiente de abono. ¿Te gustaría reservar tu hora con el abono inicial de $20.000 o resolver alguna duda sobre tu diseño? ¡Quedamos atentos!"
             link = whatsapp_link(telefono, texto)
 
             # Fila de trabajo
@@ -283,7 +283,7 @@ def render():
             fecha_cita = str(r.get("fecha_cita", ""))[:10] if r.get("fecha_cita") else "—"
             hora_cita = str(r.get("hora_bloque", ""))[:5] if r.get("hora_bloque") else "—"
 
-            texto = f"Hola {nombre} {apellido}, recordatorio de Juampa Tattoo: tienes una cita agendada para mañana por ${monto:,.0f}. ¿Confirmas asistencia?"
+            texto = f"Hola {nombre} {apellido}, te recordamos desde Juampa Tattoo que mañana ({fecha_cita} a las {hora_cita}) tienes tu cita de tatuaje por ${monto:,.0f}. ¿Nos confirmas si asistirás? ¡Te esperamos!"
             link = whatsapp_link(telefono, texto)
 
             col_cli, col_cot, col_fec, col_blo, col_res, col_wa, col_env, col_cerr = st.columns(
@@ -361,7 +361,7 @@ def render():
             fecha_gen = str(e.get("fecha_generacion", ""))[:10] if e.get("fecha_generacion") else "—"
             fecha_cita = str(e.get("fecha_cita", ""))[:10] if e.get("fecha_cita") else "—"
 
-            texto = f"Hola {nombre} {apellido}, desde Juampa Tattoo te invitamos a calificar tu experiencia (1-5) sobre tu cotización de ${monto:,.0f}."
+            texto = f"Hola {nombre} {apellido}, ¿cómo vas con tu tatuaje? En Juampa Tattoo nos importa mucho tu experiencia y cómo quedó el trabajo. ¿Podrías calificarnos del 1 al 5 (donde 1 es muy insatisfecho y 5 es excelente)? ¡Muchas gracias por confiar en el estudio!"
             link = whatsapp_link(telefono, texto)
 
             col_cli, col_cot, col_fec, col_res, col_wa, col_env, col_cerr = st.columns(
@@ -375,7 +375,38 @@ def render():
             with col_fec:
                 st.markdown(f'<div style="color:#ffffff;font-size:0.85rem;">{fecha_cita}</div>', unsafe_allow_html=True)
             with col_res:
-                st.markdown('<div style="color:#a1a1aa;font-size:0.8rem;">—</div>', unsafe_allow_html=True)
+                nota_key = f"enc_nota_{id_rea}"
+                saved_key = f"enc_saved_{id_rea}"
+                nota_guardada = st.session_state.get(saved_key)
+                if nota_guardada is not None:
+                    st.markdown(
+                        f'<div style="color:#00d084;font-weight:600;">{nota_guardada}</div>',
+                        unsafe_allow_html=True,
+                    )
+                else:
+                    nota = st.selectbox(
+                        "Nota",
+                        options=[1, 2, 3, 4, 5],
+                        index=None,
+                        placeholder="1-5",
+                        key=nota_key,
+                        label_visibility="collapsed",
+                    )
+                    if st.button(
+                        "Guardar", key=f"enc_guardar_{id_rea}", width='stretch'
+                    ):
+                        if nota is None:
+                            alert("Selecciona una nota del 1 al 5.", "error")
+                        else:
+                            try:
+                                with get_db() as db:
+                                    reactivaciones_svc.guardar_resultado_encuesta(
+                                        db, user, id_rea, int(nota)
+                                    )
+                                st.session_state[saved_key] = int(nota)
+                                st.rerun()
+                            except Exception as e:
+                                alert(str(e), "error")
             with col_wa:
                 st.markdown(link, unsafe_allow_html=True)
             with col_env:

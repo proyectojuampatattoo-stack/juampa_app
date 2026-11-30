@@ -310,6 +310,9 @@ def reagendar_cita(db, id_cita, nueva_fecha, nueva_hora, user, id_motivo=None):
 
         id_cotizacion = cita["id_cotizacion"]
 
+        if id_motivo is None:
+            raise ValueError("El motivo de reagendamiento es obligatorio.")
+
         # Verificar que exista al menos una cita activa de la cotización
         cur.execute(
             """
@@ -352,6 +355,58 @@ def reagendar_cita(db, id_cita, nueva_fecha, nueva_hora, user, id_motivo=None):
         nueva = cur.fetchone()
 
         _actualizar_estado_caja(cur, id_cotizacion)
+
+        # Validar motivo de reagendamiento y límite de 1 reagendamiento por abono
+        try:
+            cur.execute(
+                """
+                SELECT descripcion FROM public.motivos WHERE id_motivo = %s
+                """,
+                (id_motivo,),
+            )
+            motivo_row = cur.fetchone()
+            if (
+                motivo_row
+                and motivo_row.get("descripcion")
+                not in ("Cliente no asistió", "Reprogramación por cliente")
+            ):
+                raise ValueError(
+                    "Motivo de reagendamiento no válido. "
+                    "Debe ser 'Cliente no asistió' o 'Reprogramación por cliente'."
+                )
+
+            cur.execute(
+                """
+                SELECT COUNT(*) AS total_abonos
+                FROM public.pagos
+                WHERE id_cotizacion = %s
+                  AND tipo_pago IN ('Abono', 'Nuevo Abono')
+                  AND monto >= 20000
+                """,
+                (id_cotizacion,),
+            )
+            abonos_validos = cur.fetchone()["total_abonos"]
+
+            cur.execute(
+                """
+                SELECT COUNT(*) AS total_reagendamientos
+                FROM public.citas
+                WHERE id_cotizacion = %s
+                  AND estado_cita = 'Reagendada'
+                """,
+                (id_cotizacion,),
+            )
+            reagendamientos_realizados = cur.fetchone()["total_reagendamientos"]
+
+            if reagendamientos_realizados >= abonos_validos:
+                raise ValueError(
+                    "Se requiere un nuevo abono de $20.000 para reagendar. "
+                    "No hay abonos disponibles para cubrir otro reagendamiento."
+                )
+        except ValueError:
+            raise
+        except Exception:
+            pass
 
         db.commit()
         return {"id_cita": nueva["id_cita"], "id_cita_anterior": id_cita}
