@@ -91,11 +91,11 @@ def render():
     # --- Información de la cuenta ---
     st.markdown("---")
     st.subheader("Información de la cuenta")
-    col1, col2 = st.columns(2)
+    col1= st.columns(1)[0]
     with col1:
         st.markdown(f"**Nombre:** {user.get('nombre', '—')}")
         st.markdown(f"**Correo:** {user.get('correo', '—')}")
-
+   
 
 def form_submit_button(label):
     """Botón personalizado para el formulario."""
