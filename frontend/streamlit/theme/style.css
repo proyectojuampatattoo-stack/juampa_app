@@ -321,6 +321,16 @@ h1, h2, h3, h4, h5, h6 {
     transition: all 0.2s;
 }
 
+.stTextArea > div > div > textarea {
+    background-color: #111827;
+    color: #F8FAFC;
+}
+
+.stTextArea > div > div > textarea::placeholder {
+    color: #CBD5E1;
+    opacity: 1;
+}
+
 /* Etiquetas de los formularios - asegurar legibilidad sobre fondo oscuro */
 .stTextInput > label,
 .stSelectbox > label,
@@ -1115,13 +1125,13 @@ section[data-testid="stSidebar"] > div {
     border: 1px solid rgba(0, 208, 132, 0.3);
 }
 
-/* ========== TABLA ESTILIZADA ========== */
+/* ========== TABLA ESTILIZADA UNIFICADA ========== */
 .tabla-estilizada {
     width: 100%;
     border-collapse: separate;
     border-spacing: 0;
-    background: #232d38;
-    border: 1px solid #3a4654;
+    background: #111827;
+    border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 10px;
     overflow: hidden;
     margin-bottom: 1.5rem;
@@ -1129,21 +1139,48 @@ section[data-testid="stSidebar"] > div {
 
 .tabla-estilizada th {
     background: #1c252f;
-    color: #e8edf3;
+    color: #CBD5E1;
     font-size: 0.7rem;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.05em;
     padding: 0.625rem 0.875rem;
     text-align: left;
-    border-bottom: 1px solid #3a4654;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .tabla-estilizada td {
-    color: #f3f6fa;
+    color: #F8FAFC;
     font-size: 0.8125rem;
     padding: 0.625rem 0.875rem;
-    border-bottom: 1px solid #35414e;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    background: #111827;
+}
+
+.tabla-estilizada tr:last-child td {
+    border-bottom: none;
+}
+
+.tabla-estilizada tr:hover td {
+    background-color: rgba(255, 255, 255, 0.03);
+}
+
+.tabla-estilizada .monto {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    white-space: nowrap;
+    color: #F8FAFC;
+}
+
+/* Tarjeta lateral resaltada: Sin apuro por la fecha */
+.cot-sidebar-resaltado {
+    background: #111827;
+    border: 1px solid rgba(255, 46, 84, 0.35);
+    border-radius: 10px;
+    padding: 1.1rem 1.25rem;
+    margin-bottom: 1rem;
+    box-sizing: border-box;
 }
 
 .tabla-sesiones-dashboard {
@@ -1180,21 +1217,6 @@ section[data-testid="stSidebar"] > div {
 .tabla-sesiones-dashboard th:nth-child(5),
 .tabla-sesiones-dashboard td:nth-child(5) {
     width: 22%;
-}
-
-.tabla-estilizada tr:last-child td {
-    border-bottom: none;
-}
-
-.tabla-estilizada tr:hover td {
-    background-color: #2b3541;
-}
-
-.monto {
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-    font-weight: 600;
-    white-space: nowrap;
 }
 
 /* ========== GRID DE CARDS ========== */
@@ -1783,14 +1805,12 @@ section[data-testid="stSidebar"]::after {
 
 .stDataFrame [data-testid="stTable"],
 .stDataFrame th,
-.tabla-estilizada th,
 .cal-col-header,
 .cal-row-header {
     background-color: #1c252f;
 }
 
-.stDataFrame td,
-.tabla-estilizada td {
+.stDataFrame td {
     color: #f3f6fa;
     border-color: #35414e;
 }
@@ -2137,4 +2157,61 @@ textarea {
     visibility: visible !important;
     color: #111827 !important;
     -webkit-text-fill-color: #111827 !important;
+}
+
+
+/* ========== RESPONSIVE GLOBAL (TABLET Y MOVIL) ========== */
+@media (max-width: 900px) {
+    .block-container {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin-left: 0 !important;
+        padding: 1rem 0.9rem 2rem !important;
+    }
+
+    section[data-testid="stSidebar"] {
+        width: 260px !important;
+        min-width: 260px !important;
+        max-width: 260px !important;
+    }
+
+    [data-testid="stHorizontalBlock"] {
+        flex-wrap: wrap !important;
+        gap: 0.75rem !important;
+    }
+
+    [data-testid="stHorizontalBlock"] > [data-testid="column"] {
+        flex: 1 1 100% !important;
+        min-width: 100% !important;
+        width: 100% !important;
+    }
+
+    .kpi-card {
+        padding: 0.95rem 1rem !important;
+    }
+
+    [data-testid="stDataFrame"],
+    [data-testid="stTable"],
+    table {
+        display: block !important;
+        width: 100% !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+    }
+}
+
+@media (max-width: 640px) {
+    .page-title {
+        font-size: 1.35rem !important;
+    }
+
+    .kpi-value {
+        font-size: 1.35rem !important;
+    }
+
+    [data-testid="stButton"] button,
+    [data-testid="stFormSubmitButton"] button,
+    [data-testid="stDownloadButton"] button {
+        width: 100% !important;
+    }
 }

@@ -465,8 +465,10 @@ def obtener_detalle_cotizacion(id_cotizacion, user=None):
             cur.execute(
                 """
                 SELECT p.id_pago, p.fecha_pago, p.tipo_pago, p.monto,
-                       p.id_usuario_registra
+                       p.id_usuario_registra,
+                       u_reg.nombre AS usuario_registra_nombre
                 FROM public.pagos p
+                LEFT JOIN public.usuarios u_reg ON p.id_usuario_registra = u_reg.id_usuario
                 WHERE p.id_cotizacion = %s
                 ORDER BY p.fecha_pago DESC
                 """,

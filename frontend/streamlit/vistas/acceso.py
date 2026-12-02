@@ -28,6 +28,39 @@ def _fondo_base64():
 
 
 def render():
+    # JS para mover parámetros de recuperación del hash (#access_token=..., #type=recovery)
+    # a la query string (?...) para que Streamlit los vea en st.query_params.
+    from urllib.parse import quote
+
+    hash_script = """
+    <script>
+    (function(){
+        try {
+            var hash = window.parent.location.hash || window.location.hash;
+            if (!hash) return;
+            var params = new URLSearchParams(hash.replace(/^#/, ''));
+            var hasRecovery = params.get('type') === 'recovery' || params.get('access_token') || params.get('token_hash') || params.get('code');
+            if (!hasRecovery) return;
+            var pairs = [];
+            if (params.get('type')) pairs.push('type=' + encodeURIComponent(params.get('type')));
+            if (params.get('access_token')) pairs.push('access_token=' + encodeURIComponent(params.get('access_token')));
+            if (params.get('token_hash')) pairs.push('token_hash=' + encodeURIComponent(params.get('token_hash')));
+            if (params.get('code')) pairs.push('code=' + encodeURIComponent(params.get('code')));
+            if (params.get('email')) pairs.push('email=' + encodeURIComponent(params.get('email')));
+            if (pairs.length === 0) return;
+            var loc = window.parent.location;
+            var newUrl = loc.origin + loc.pathname + '?' + pairs.join('&');
+            loc.replace(newUrl);
+        } catch(e) {}
+    })();
+    </script>
+    """
+    st.iframe(
+        "data:text/html," + quote(hash_script, safe=''),
+        width=1,
+        height=1,
+    )
+
     logo_src = _logo_base64()
     fondo_src = _fondo_base64()
     logo_img = (
@@ -36,80 +69,95 @@ def render():
         else '<div style="width:64px;height:64px;min-width:64px;min-height:64px;background:#ff2d55;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:1.15rem;color:#ffffff;font-weight:700;box-shadow:0 8px 22px rgba(0,0,0,0.32);">JT</div>'
     )
 
+    from utils.auth import verificar_recuperacion, actualizar_clave_recuperacion
+
+    query = st.query_params
+    modo_recuperacion = (
+        query.get("type") == "recovery"
+        and ("token_hash" in query or "code" in query or "access_token" in query)
+    ) or st.session_state.get("modo_recuperacion", False)
+
+    token_hash = query.get("token_hash") or st.session_state.get("recovery_token_hash", "")
+    access_token = query.get("access_token") or st.session_state.get("recovery_access_token", "")
+
+    if query.get("access_token") and query.get("type") == "recovery" and not st.session_state.get("recovery_access_token"):
+        st.session_state["recovery_access_token"] = query.get("access_token")
+        st.session_state["modo_recuperacion"] = True
+
     # CSS premium pantalla de acceso
     st.markdown(
         """
         <style>
-        .login-wrap {
-            display: flex;
-            min-height: 100vh;
-            background: #171e27;
-            font-family: 'Inter', sans-serif;
+        .stApp, [data-testid="stAppViewContainer"], .main, .block-container {
+            max-width: 100% !important;
+            width: 100% !important;
+            padding: 0 !important;
+            margin: 0 !important;
+        }
+
+        [data-testid="stHorizontalBlock"] {
+            gap: 0 !important;
+            align-items: stretch !important;
+        }
+
+        [data-testid="stHorizontalBlock"] > [data-testid="column"] {
+            padding: 0 !important;
         }
 
         .login-brand {
-            flex: 0.6;
             position: relative;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            align-items: flex-start;
-            text-align: left;
             min-height: 100vh;
-            padding: 3rem 3rem 4rem 3rem;
+            width: 100%;
+            padding: 2.25rem 2.5rem;
             overflow: hidden;
             background: #171e27;
+            box-sizing: border-box;
         }
 
-        /* Patrón de logos repetido - solo columna izquierda */
-        .login-brand::before {
-            content: "";
-            position: absolute;
-            inset: 0;
-            background-color: rgba(255, 45, 85, 0.02);
-            background-image:
-                radial-gradient(circle at 15% 20%, rgba(255, 45, 85, 0.04) 0%, transparent 25%),
-                radial-gradient(circle at 80% 40%, rgba(255, 45, 85, 0.03) 0%, transparent 25%),
-                radial-gradient(circle at 30% 70%, rgba(255, 45, 85, 0.03) 0%, transparent 25%),
-                radial-gradient(circle at 70% 85%, rgba(255, 45, 85, 0.02) 0%, transparent 25%);
-            pointer-events: none;
-            z-index: 1;
-        }
-
-        /* Glow rojo corporativo suave */
         .login-brand::after {
             content: "";
             position: absolute;
-            top: -30%;
-            left: -20%;
-            width: 140%;
-            height: 160%;
-            background: radial-gradient(
-                circle at 40% 35%,
-                rgba(255, 45, 85, 0.12) 0%,
-                rgba(255, 45, 85, 0.04) 35%,
-                transparent 60%
-            );
+            inset: 0;
+            background: linear-gradient(180deg, rgba(15, 23, 42, 0.12) 0%, rgba(10, 14, 20, 0.42) 100%);
             pointer-events: none;
             z-index: 2;
-            filter: blur(50px);
         }
 
         .login-brand-content {
             position: relative;
             z-index: 20;
-            max-width: 520px;
+            width: 100%;
+            height: 100%;
+            min-height: calc(100vh - 4.5rem);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
         }
 
         .login-brand-logo {
             display: inline-flex;
             align-items: center;
-            gap: 0.95rem;
-            margin-bottom: 1.75rem;
+            gap: 0.85rem;
+        }
+
+        .login-brand-top {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+        }
+
+        .login-brand-deco {
+            height: 1px;
+            background: rgba(255, 255, 255, 0.08);
+            margin: 1rem 0;
+            width: 100%;
         }
 
         .login-brand-name {
-            font-size: 1.875rem;
+            font-size: 1.75rem;
             font-weight: 700;
             color: #ffffff;
             letter-spacing: -0.02em;
@@ -119,216 +167,132 @@ def render():
         .login-brand-sub {
             font-size: 0.75rem;
             font-weight: 600;
-            color: #F8FAFC !important;
+            color: #f8fafc !important;
             text-transform: uppercase;
             letter-spacing: 0.14em;
-            margin-top: 0.25rem;
-            margin-bottom: 0;
-            text-shadow: 0 1px 4px rgba(0,0,0,0.75);
+            margin-top: 0.2rem;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
         }
 
-        .login-brand-titles {
-            font-size: 1.125rem;
-            font-weight: 600;
+        .login-brand-bottom {
+            margin-top: auto;
+            padding: 1.25rem 1.5rem;
+            border-radius: 14px;
+            background: rgba(15, 23, 42, 0.65);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            max-width: 520px;
+        }
+
+        .login-brand-titular {
+            font-size: clamp(1.5rem, 2.3vw, 2.1rem);
+            font-weight: 800;
             color: #ffffff;
-            margin: 1.5rem 0 0.5rem 0;
+            line-height: 1.15;
+            letter-spacing: -0.02em;
+            margin-bottom: 0.6rem;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
         }
 
-        .login-brand-text {
-            font-size: 0.875rem;
-            color: #a1a1aa;
-            line-height: 1.6;
-            margin-bottom: 0.5rem;
+        .login-brand-subtitulo {
+            font-size: 0.9rem;
+            color: #e2e8f0;
+            line-height: 1.45;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
         }
 
-        /* Columna derecha - formulario */
         .login-form-col {
-            flex: 0.4;
+            min-height: auto;
+            width: 100%;
             display: flex;
-            justify-content: center;
+            flex-direction: column;
             align-items: center;
-            padding: 2rem;
+            justify-content: flex-start;
+            padding: 2rem 1rem 2rem;
             background: #1c252f;
+            box-sizing: border-box;
         }
 
         .login-card {
             background: #232d38;
             border: 1px solid #3a4654;
-            border-radius: 20px;
-            padding: 32px;
-            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.28);
+            border-radius: 16px;
+            padding: 24px 26px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
             width: 100%;
-            max-width: 420px;
-            position: relative;
-            z-index: 20;
+            max-width: 440px;
+            margin: 0 auto 1rem auto;
+            box-sizing: border-box;
         }
 
         .login-card-logo {
             display: flex;
             align-items: center;
-            gap: 0.9rem;
-            margin-bottom: 1rem;
+            gap: 0.85rem;
+            margin-bottom: 0.5rem;
         }
 
         .login-card-title {
-            font-size: 1.5rem;
+            font-size: 1.45rem;
             font-weight: 700;
             color: #ffffff;
-            margin: 0 0 0.5rem 0;
+            margin: 0;
         }
 
         .login-card-subtitle {
             font-size: 0.875rem;
             color: #b6c1ce;
-            margin-bottom: 1.75rem;
+            margin: 0;
+        }
+
+        .stTextInput, .stButton {
+            max-width: 440px;
+            margin-left: auto !important;
+            margin-right: auto !important;
         }
 
         .stTextInput > label {
-            color: #b6c1ce !important;
+            color: #cbd5e1 !important;
             font-size: 0.75rem !important;
-            font-weight: 500 !important;
-            text-transform: uppercase !important;
-            letter-spacing: 0.05em !important;
-            margin-bottom: 0.5rem !important;
-            display: block !important;
-        }
-
-        .stTextInput > div > div > input {
-            background-color: #1c252f !important;
-            border: 1px solid #465361 !important;
-            border-radius: 8px !important;
-            color: #ffffff !important;
-            padding: 0.75rem 1rem !important;
-            font-size: 0.875rem !important;
-        }
-
-        .stTextInput > div > div > input:focus {
-            border-color: #ff2d55 !important;
-            box-shadow: 0 0 0 2px rgba(255, 45, 85, 0.2) !important;
-        }
-
-        .stButton > button[kind="primary"] {
-            background-color: #ff2d55 !important;
-            color: #000000 !important;
-            border: none !important;
-            border-radius: 8px !important;
-            padding: 0.75rem 1rem !important;
-            font-size: 0.875rem !important;
             font-weight: 600 !important;
-            width: 100% !important;
-            margin-top: 0.5rem !important;
-        }
-
-        .stButton > button[kind="primary"]:hover {
-            background-color: #ff4d6a !important;
-        }
-
-        .stButton > button[kind="secondary"] {
-            background-color: transparent !important;
-            color: #ff2d55 !important;
-            border: 1px solid #ff2d55 !important;
-            border-radius: 8px !important;
-            padding: 0.625rem 1rem !important;
-            font-size: 0.875rem !important;
-            font-weight: 500 !important;
-            width: 100% !important;
-            margin-top: 0.75rem !important;
-        }
-
-        .stButton > button[kind="secondary"]:hover {
-            background-color: rgba(255, 45, 85, 0.1) !important;
+            text-transform: uppercase !important;
         }
 
         .login-forgot {
-            margin-top: 1.25rem;
+            display: block;
+            width: 100%;
+            max-width: 440px;
+            margin-left: auto !important;
+            margin-right: auto !important;
+            margin-top: 0.75rem;
+            margin-bottom: 0.5rem;
+            text-align: left;
         }
 
         .login-forgot a {
             color: #ff2d55;
             text-decoration: none;
             font-size: 0.875rem;
+            display: inline-block;
         }
 
-        .login-forgot a:hover {
-            text-decoration: underline;
-        }
-
-        /* Ocultar elementos de streamlit */
-        #MainMenu {visibility: hidden;}
-        footer {visibility: hidden;}
-        header {visibility: hidden;}
-        .stDeployButton {visibility: hidden;}
-
-        /* Responsive */
-        @media (max-width: 768px) {
-            .login-wrap {
-                flex-direction: column;
+        @media (max-width: 900px) {
+            [data-testid="stHorizontalBlock"] {
+                flex-direction: column !important;
+            }
+            [data-testid="stHorizontalBlock"] > [data-testid="column"] {
+                width: 100% !important;
+                flex: 1 1 100% !important;
             }
             .login-brand {
-                flex: 1;
-                padding: 2rem 1.5rem;
-                min-height: 35vh;
+                min-height: 320px;
+                padding: 1.5rem 1.25rem;
             }
             .login-brand-content {
-                max-width: 100%;
+                min-height: 270px;
             }
             .login-form-col {
-                flex: 1;
-                padding: 2rem 1rem;
-            }
-            .login-card {
-                max-width: 100%;
-            }
-        }
-
-        .login-brand-content {
-            max-width: 100%;
-            width: 100%;
-        }
-
-        .login-brand-top {
-            display: flex;
-            align-items: center;
-            gap: 1rem;
-            margin-bottom: auto;
-        }
-
-        .login-brand-bottom {
-            margin-top: auto;
-        }
-
-        .login-brand-titular {
-            font-size: 3.25rem;
-            font-weight: 800;
-            line-height: 1.05;
-            color: #f5efe6;
-            margin-bottom: 1rem;
-        }
-
-        .login-brand-titular-line {
-            display: block;
-        }
-
-        .login-brand-subtitulo {
-            font-size: 1rem;
-            font-weight: 400;
-            color: #c9c3ba;
-            margin-bottom: 1rem;
-        }
-
-        .login-brand-deco {
-            width: 56px;
-            height: 3px;
-            background-color: #c0392b;
-            margin-top: 1rem;
-        }
-
-        @media (max-width: 768px) {
-            .login-brand {
-                min-height: 40vh;
-            }
-            .login-brand-titular {
-                font-size: 2rem;
+                min-height: auto;
+                padding: 1.5rem 1rem 2rem;
             }
         }
         </style>
@@ -377,70 +341,144 @@ def render():
 
     with col_form:
         st.markdown(
-            """
-            <div class="login-form-col">
+            '<div class="login-form-col">',
+            unsafe_allow_html=True,
+        )
+
+        if modo_recuperacion:
+            st.markdown(
+                """
                 <div class="login-card">
                     <div class="login-card-logo">
         """ + logo_img + """
-                        <div class="login-card-title">Iniciar sesión</div>
+                        <div class="login-card-title">Restablecer contraseña</div>
                     </div>
-                    <div class="login-card-subtitle">Ingresa tus credenciales para acceder al sistema</div>
-            """,
-            unsafe_allow_html=True,
-        )
+                    <div class="login-card-subtitle">Ingresa tu nueva contraseña</div>
+                """,
+                unsafe_allow_html=True,
+            )
 
-        correo = st.text_input("Correo electrónico", placeholder="usuario@dominio.cl", key="login_correo")
-        password = st.text_input("Contraseña", type="password", key="login_password")
+            nueva_password = st.text_input("Nueva contraseña", type="password", key="recovery_nueva_password")
+            confirmar_password = st.text_input("Confirmar nueva contraseña", type="password", key="recovery_confirmar_password")
 
-        if st.button("Ingresar al estudio", key="login_btn", width='stretch', type="primary"):
-            if not CORREO_REGEX.match(correo.strip()):
-                alert(
-                    "<b>No pudimos iniciar sesión</b><br>"
-                    "Correo inválido, ingresa un formato válido e intenta nuevamente.<br>"
-                    "Ejemplo: juanitoperes@gmail.cl",
-                    "error",
-                )
-            elif not password:
-                alert("<b>No pudimos iniciar sesión</b><br>Ingresa tu contraseña.", "error")
-            else:
-                from utils.auth import iniciar_sesion
-                usuario = iniciar_sesion(correo.strip(), password)
-                if usuario is None:
-                    alert(
-                        "<b>No pudimos iniciar sesión</b><br>"
-                        "Correo o contraseña incorrectos. Revisa tus datos e intenta nuevamente.",
-                        "error",
-                    )
+            if st.button("Guardar nueva contraseña", key="btn_guardar_recuperacion", width='stretch', type="primary"):
+                if not nueva_password or len(nueva_password) < 6:
+                    alert("La contraseña debe tener al menos 6 caracteres.", "error")
+                elif nueva_password != confirmar_password:
+                    alert("Las contraseñas no coinciden.", "error")
                 else:
-                    login(usuario["token"], usuario["rol"], usuario.get("nombre"), usuario["id_usuario"])
-                    st.session_state.user = usuario
-                    st.session_state.page = "inicio"
-                    st.rerun()
+                    token = access_token
+                    if not token and token_hash:
+                        verificado = verificar_recuperacion(token_hash)
+                        if verificado and verificado.get("access_token"):
+                            token = verificado["access_token"]
+                            st.session_state["recovery_access_token"] = token
+                        else:
+                            alert("No se pudo validar el enlace de recuperación. Solicita uno nuevo.", "error")
+                            token = None
+                    if token:
+                        success, message = actualizar_clave_recuperacion(token, nueva_password)
+                        if success:
+                            for clave in ("type", "token_hash", "code", "access_token"):
+                                if clave in st.query_params:
+                                    del st.query_params[clave]
+                            st.session_state.pop("modo_recuperacion", None)
+                            st.session_state.pop("recovery_token_hash", None)
+                            st.session_state.pop("recovery_access_token", None)
+                            alert(
+                                "<b>Contraseña actualizada con éxito.</b><br>"
+                                "Ya puedes iniciar sesión con tu nueva clave.",
+                                "success",
+                            )
+                            st.rerun()
+                        else:
+                            alert(
+                                f"<b>No se pudo actualizar la contraseña.</b><br>{message}",
+                                "error",
+                            )
+
+            st.markdown(
+                """
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+        else:
+            with st.container():
+                st.markdown(
+                    """
+                    <div class="login-card">
+                        <div class="login-card-logo">
+        """ + logo_img + """
+                            <div class="login-card-title">Iniciar sesión</div>
+                        </div>
+                        <div class="login-card-subtitle">Ingresa tus credenciales para acceder al sistema</div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+
+                correo = st.text_input("Correo electrónico", placeholder="usuario@dominio.cl", key="login_correo")
+                password = st.text_input("Contraseña", type="password", key="login_password")
+
+                if st.button("Ingresar al estudio", key="login_btn", width='stretch', type="primary"):
+                    if not CORREO_REGEX.match(correo.strip()):
+                        alert(
+                            "<b>No pudimos iniciar sesión</b><br>"
+                            "Correo inválido, ingresa un formato válido e intenta nuevamente.<br>"
+                            "Ejemplo: juanitoperes@gmail.cl",
+                            "error",
+                        )
+                    elif not password:
+                        alert("<b>No pudimos iniciar sesión</b><br>Ingresa tu contraseña.", "error")
+                    else:
+                        from utils.auth import iniciar_sesion
+                        usuario = iniciar_sesion(correo.strip(), password)
+                        if usuario is None:
+                            alert(
+                                "<b>No pudimos iniciar sesión</b><br>"
+                                "Correo o contraseña incorrectos. Revisa tus datos e intenta nuevamente.",
+                                "error",
+                            )
+                        else:
+                            login(usuario["token"], usuario["rol"], usuario.get("nombre"), usuario["id_usuario"])
+                            st.session_state.user = usuario
+                            st.session_state.page = "inicio"
+                            st.rerun()
+
+                st.markdown(
+                    """
+                    <div class="login-forgot">
+                        <a href="#">¿Olvidaste tu contraseña?</a>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+
+                # Botón para enviar enlace de recuperación (usa el correo del campo de login)
+                if st.button("Enviar enlace de recuperación", key="btn_recovery", width='stretch'):
+                    correo = st.session_state.get("login_correo", "").strip()
+                    if not correo:
+                        alert("<b>No pudimos enviar el enlace</b><br>Ingresa tu correo electrónico primero.", "error")
+                    else:
+                        from utils.auth import enviar_recuperacion_clave
+                        success, message = enviar_recuperacion_clave(correo)
+                        if success:
+                            alert(message, "success")
+                        else:
+                            alert(message, "error")
+
+                if st.button("Cancelar", key="login_cancel", width='stretch', type="secondary"):
+                    st.session_state.access_token = None
+                    st.session_state.user = None
+
+                st.markdown(
+                    """
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
 
         st.markdown(
-            """
-                    <div class="login-forgot">
-                        <a href="#" style="color: #ff2d55; text-decoration: none; font-size: 0.875rem;">¿Olvidaste tu contraseña?</a>
-                    </div>
-                </div>
-            </div>
-            """,
+            '</div>',
             unsafe_allow_html=True,
         )
-
-        # Botón para enviar enlace de recuperación (usa el correo del campo de login)
-        if st.button("Enviar enlace de recuperación", key="btn_recovery", width='stretch'):
-            correo = st.session_state.get("login_correo", "").strip()
-            if not correo:
-                alert("<b>No pudimos enviar el enlace</b><br>Ingresa tu correo electrónico primero.", "error")
-            else:
-                from utils.auth import enviar_recuperacion_clave
-                success, message = enviar_recuperacion_clave(correo)
-                if success:
-                    alert(message, "success")
-                else:
-                    alert(message, "error")
-
-        if st.button("Cancelar", key="login_cancel", width='stretch', type="secondary"):
-            st.session_state.access_token = None
-            st.session_state.user = None

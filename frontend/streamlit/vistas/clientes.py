@@ -643,7 +643,7 @@ def render():
 
                 monto = p.get("monto", 0) or 0
 
-                usuario_registra = p.get("nombre_usuario") or p.get("id_usuario_registra") or "—"
+                usuario_registra = p.get("usuario_registra_nombre") or p.get("id_usuario_registra") or "—"
 
 
 
@@ -748,27 +748,11 @@ def render():
 
 
 
-        nuevo_obs = st.text_area("Nueva observación", key="ficha_nueva_obs", placeholder="Agregar observación...")
+        if st.button("← Volver al listado", type="secondary", key="ficha_volver_listado", width='stretch'):
 
-        nueva_enc = st.number_input("Resultado encuesta 1-5", min_value=1, max_value=5, value=None, key="ficha_nueva_enc")
+            st.session_state.cliente_ficha_id = None
 
-
-
-        col_guardar_obs, col_volver = st.columns(2)
-
-        with col_guardar_obs:
-
-            if st.button("Guardar observación", type="primary", key="ficha_guardar_obs", width='stretch'):
-
-                alert("La edición de observaciones se realiza desde la ficha de cotización.", "info")
-
-        with col_volver:
-
-            if st.button("← Volver al listado", type="secondary", key="ficha_volver_listado", width='stretch'):
-
-                st.session_state.cliente_ficha_id = None
-
-                st.rerun()
+            st.rerun()
 
 
 

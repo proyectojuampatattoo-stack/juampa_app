@@ -195,8 +195,6 @@ def _vista_dueno(db):
 
     # --- Importes por estilo (solo dueño)
     st.markdown("<br>", unsafe_allow_html=True)
-    panel_title("Importes por estilo")
-    st.caption("Valor cotizado, pagado y saldo pendiente agrupado por estilo de tatuaje.")
     try:
         importes = dash.obtener_importes_por_estilo(db, user) or []
     except Exception as e:
@@ -214,7 +212,12 @@ def _vista_dueno(db):
                     "Saldo pendiente": clp(imp.get("saldo_pendiente", 0)),
                 }
             )
-        render_tabla_estilizada(filas, key="tabla_importes_por_estilo")
+        render_tabla_estilizada(
+            filas,
+            key="tabla_importes_por_estilo",
+            titulo="Importes por estilo",
+            subtitulo="Valor cotizado, pagado y saldo pendiente agrupado por estilo de tatuaje.",
+        )
     else:
         st.info("Sin importes por estilo registrados.")
 
