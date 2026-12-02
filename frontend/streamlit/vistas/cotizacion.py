@@ -513,9 +513,6 @@ def render():
                     with col_btn3:
                         cancelar = st.form_submit_button("Cancelar", type="secondary", width="stretch")
 
-                    responsable_nombre = user.get("nombre")
-                    responsable_id = user.get("id_usuario")
-
                     if submitted:
                         if not monto_cotizado_valido(monto):
                             alert(
@@ -524,8 +521,6 @@ def render():
                             )
                         elif not estilo or not zona or not tamano:
                             alert("Elige una opción en cada campo obligatorio.", "error")
-                        elif not responsable_nombre or not responsable_id:
-                            alert("No se pudo reconocer tu cuenta como responsable. Cierra sesión e ingresa nuevamente.", "error")
                         else:
                             st.session_state.wizard_datos_tatuaje = {
                                 "estilo": estilo,
@@ -535,8 +530,6 @@ def render():
                                 "observaciones": observaciones or None,
                             }
                             st.session_state.wizard_cot_monto_valor = monto
-                            st.session_state.wizard_cot_responsable = responsable_nombre
-                            st.session_state.wizard_cot_responsable_id = responsable_id
                             st.session_state.cotizacion_paso = 3
                             st.rerun()
  
