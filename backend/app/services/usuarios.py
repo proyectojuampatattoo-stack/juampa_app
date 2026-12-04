@@ -115,8 +115,27 @@ def crear_usuario(db, user, nombre: str, correo: str, rol: str, clave: str) -> d
         timeout=10,
     )
 
-    if resp.status_code != 200:
-        raise ValueError("No se pudo crear el usuario en Auth")
+    if resp.status_code not in (200, 201):
+        detalle = ""
+        try:
+            body = resp.json()
+        except ValueError:
+            body = None
+
+        if isinstance(body, dict):
+            for campo in ("msg", "error_description", "message", "error"):
+                valor = body.get(campo)
+                if valor:
+                    detalle = str(valor).strip()
+                    if detalle:
+                        break
+
+        if not detalle:
+            detalle = (resp.text or "").strip()[:300] or "Respuesta sin detalle"
+
+        raise ValueError(
+            f"No se pudo crear el usuario en Auth ({resp.status_code}): {detalle}"
+        )
 
     auth_data = resp.json()
     id_usuario = auth_data["id"]
