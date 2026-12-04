@@ -5,7 +5,7 @@ from utils.db import get_db
 from utils.session import is_dueno
 from components.kpi_cards import panel_title, alert, pagina_header
 from theme import load_theme
-from datetime import date
+from utils.formato import hoy_chile
 from app.services import reportes as reportes_svc
 
 
@@ -32,10 +32,11 @@ def render():
 
     panel_title("Filtro de Período")
     col1, col2 = st.columns(2)
+    fecha_hoy = hoy_chile()
     with col1:
-        fecha_inicio = st.date_input("Fecha Inicio", value=date.today().replace(day=1), key="rep_inicio", format="YYYY/MM/DD")
+        fecha_inicio = st.date_input("Fecha Inicio", value=fecha_hoy.replace(day=1), key="rep_inicio", format="YYYY/MM/DD")
     with col2:
-        fecha_fin = st.date_input("Fecha Fin", value=date.today(), key="rep_fin", format="YYYY/MM/DD")
+        fecha_fin = st.date_input("Fecha Fin", value=fecha_hoy, key="rep_fin", format="YYYY/MM/DD")
 
     st.markdown('<div style="height:0.75rem;"></div>', unsafe_allow_html=True)
     if st.button("Generar Reporte", type="primary", width='stretch', key="rep_generar"):
