@@ -3,6 +3,7 @@ import base64
 from pathlib import Path
 
 import streamlit as st
+import streamlit.components.v1 as components
 from utils.session import login
 from components.kpi_cards import alert
 
@@ -30,36 +31,43 @@ def _fondo_base64():
 def render():
     # JS para mover parámetros de recuperación del hash (#access_token=..., #type=recovery)
     # a la query string (?...) para que Streamlit los vea en st.query_params.
-    from urllib.parse import quote
-
     hash_script = """
     <script>
     (function(){
+        var hash = '';
         try {
-            var hash = window.parent.location.hash || window.location.hash;
-            if (!hash) return;
-            var params = new URLSearchParams(hash.replace(/^#/, ''));
-            var hasRecovery = params.get('type') === 'recovery' || params.get('access_token') || params.get('token_hash') || params.get('code');
-            if (!hasRecovery) return;
-            var pairs = [];
-            if (params.get('type')) pairs.push('type=' + encodeURIComponent(params.get('type')));
-            if (params.get('access_token')) pairs.push('access_token=' + encodeURIComponent(params.get('access_token')));
-            if (params.get('token_hash')) pairs.push('token_hash=' + encodeURIComponent(params.get('token_hash')));
-            if (params.get('code')) pairs.push('code=' + encodeURIComponent(params.get('code')));
-            if (params.get('email')) pairs.push('email=' + encodeURIComponent(params.get('email')));
-            if (pairs.length === 0) return;
+            hash = window.parent.location.hash;
+        } catch (error) {
+            console.error('No se pudo leer el hash de recuperación de la ventana principal.', error);
+        }
+        if (!hash) {
+            try {
+                hash = window.location.hash;
+            } catch (error) {
+                console.error('No se pudo leer el hash de recuperación del iframe.', error);
+            }
+        }
+        if (!hash) return;
+
+        var params = new URLSearchParams(hash.replace(/^#/, ''));
+        var hasRecovery = params.get('type') === 'recovery' || params.get('access_token') || params.get('token_hash') || params.get('code');
+        if (!hasRecovery) return;
+
+        try {
             var loc = window.parent.location;
-            var newUrl = loc.origin + loc.pathname + '?' + pairs.join('&');
-            loc.replace(newUrl);
-        } catch(e) {}
+            var newUrl = new URL(loc.href);
+            ['type', 'access_token', 'token_hash', 'code', 'email'].forEach(function(key) {
+                if (params.has(key)) newUrl.searchParams.set(key, params.get(key));
+            });
+            newUrl.hash = '';
+            loc.replace(newUrl.toString());
+        } catch (error) {
+            console.error('No se pudieron trasladar los parámetros de recuperación a la URL.', error);
+        }
     })();
     </script>
     """
-    st.iframe(
-        "data:text/html," + quote(hash_script, safe=''),
-        width=1,
-        height=1,
-    )
+    components.html(hash_script, width=1, height=1)
 
     logo_src = _logo_base64()
     fondo_src = _fondo_base64()
@@ -71,18 +79,29 @@ def render():
 
     from utils.auth import verificar_recuperacion, actualizar_clave_recuperacion
 
-    query = st.query_params
-    modo_recuperacion = (
-        query.get("type") == "recovery"
-        and ("token_hash" in query or "code" in query or "access_token" in query)
-    ) or st.session_state.get("modo_recuperacion", False)
+    if st.session_state.pop("_limpiar_claves_recuperacion", False):
+        st.session_state.pop("recovery_nueva_password", None)
+        st.session_state.pop("recovery_confirmar_password", None)
 
+    query = st.query_params
+    es_enlace_recuperacion = query.get("type") == "recovery"
     token_hash = query.get("token_hash") or st.session_state.get("recovery_token_hash", "")
     access_token = query.get("access_token") or st.session_state.get("recovery_access_token", "")
+    recovery_code = query.get("code") or st.session_state.get("recovery_code", "")
 
-    if query.get("access_token") and query.get("type") == "recovery" and not st.session_state.get("recovery_access_token"):
-        st.session_state["recovery_access_token"] = query.get("access_token")
+    if es_enlace_recuperacion and (token_hash or access_token or recovery_code):
         st.session_state["modo_recuperacion"] = True
+        if query.get("token_hash"):
+            st.session_state["recovery_token_hash"] = query.get("token_hash")
+        if query.get("access_token"):
+            st.session_state["recovery_access_token"] = query.get("access_token")
+        if query.get("code"):
+            st.session_state["recovery_code"] = query.get("code")
+
+    modo_recuperacion = (
+        es_enlace_recuperacion
+        and bool(token_hash or recovery_code or access_token)
+    ) or st.session_state.get("modo_recuperacion", False)
 
     # CSS premium pantalla de acceso
     st.markdown(
@@ -373,18 +392,26 @@ def render():
                         if verificado and verificado.get("access_token"):
                             token = verificado["access_token"]
                             st.session_state["recovery_access_token"] = token
-                        else:
+                        elif not recovery_code:
                             alert("No se pudo validar el enlace de recuperación. Solicita uno nuevo.", "error")
-                            token = None
+                    if not token and recovery_code:
+                        alert(
+                            "El enlace contiene un código PKCE, pero esta aplicación no dispone del "
+                            "code_verifier necesario para intercambiarlo por un access_token. "
+                            "Solicita un enlace compatible con token_hash o access_token.",
+                            "error",
+                        )
                     if token:
                         success, message = actualizar_clave_recuperacion(token, nueva_password)
                         if success:
-                            for clave in ("type", "token_hash", "code", "access_token"):
+                            for clave in ("type", "token_hash", "code", "access_token", "email"):
                                 if clave in st.query_params:
                                     del st.query_params[clave]
                             st.session_state.pop("modo_recuperacion", None)
                             st.session_state.pop("recovery_token_hash", None)
                             st.session_state.pop("recovery_access_token", None)
+                            st.session_state.pop("recovery_code", None)
+                            st.session_state["_limpiar_claves_recuperacion"] = True
                             alert(
                                 "<b>Contraseña actualizada con éxito.</b><br>"
                                 "Ya puedes iniciar sesión con tu nueva clave.",
@@ -396,6 +423,11 @@ def render():
                                 f"<b>No se pudo actualizar la contraseña.</b><br>{message}",
                                 "error",
                             )
+                    elif not token_hash and not recovery_code:
+                        alert(
+                            "El enlace de recuperación no incluye un token válido. Solicita uno nuevo.",
+                            "error",
+                        )
 
             st.markdown(
                 """
