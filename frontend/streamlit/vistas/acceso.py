@@ -505,6 +505,8 @@ def render():
             if st.button("Guardar nueva contraseña", key="btn_guardar_recovery", width="stretch", type="primary"):
                 if not nueva_password or not confirmar_password:
                     alert("Completa ambos campos de contraseña.", "error")
+                elif len(nueva_password) < 6:
+                    alert("La contraseña debe tener al menos 6 caracteres.", "error")
                 elif nueva_password != confirmar_password:
                     alert("Las contraseñas no coinciden.", "error")
                 else:
