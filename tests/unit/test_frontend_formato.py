@@ -1,5 +1,6 @@
 """Pruebas unitarias para frontend/streamlit/utils/formato.py"""
 from utils.formato import (
+    a_hora_chile,
     clp,
     pct,
     fecha_larga,
@@ -8,6 +9,18 @@ from utils.formato import (
     correo_valido,
     monto_cotizado_valido,
 )
+
+
+def test_a_hora_chile_convierte_utc_a_horario_de_chile():
+    assert a_hora_chile("2026-12-05 16:40:00+00:00") == "2026-12-05 13:40"
+
+
+def test_a_hora_chile_convierte_fecha_al_dia_anterior():
+    assert a_hora_chile("2026-12-05 02:00:00+00:00") == "2026-12-04 23:00"
+
+
+def test_a_hora_chile_none():
+    assert a_hora_chile(None) == "—"
 
 
 def test_clp_formato_miles():

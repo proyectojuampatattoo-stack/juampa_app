@@ -1,5 +1,6 @@
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 import re
+from zoneinfo import ZoneInfo
 
 DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
 MESES = [
@@ -60,3 +61,15 @@ def fecha_larga(valor):
 def hora_corta(valor):
     """'13:00:00' -> '13:00'"""
     return str(valor)[:5]
+
+
+def a_hora_chile(valor):
+    if valor is None or valor == "":
+        return "—"
+    try:
+        fecha = valor if isinstance(valor, datetime) else datetime.fromisoformat(str(valor))
+        if fecha.tzinfo is None:
+            fecha = fecha.replace(tzinfo=timezone.utc)
+        return fecha.astimezone(ZoneInfo("America/Santiago")).strftime("%Y-%m-%d %H:%M")
+    except Exception:
+        return str(valor)[:16]

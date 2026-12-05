@@ -14,7 +14,7 @@ from app.services import cotizaciones as cotizaciones_svc
 
 from app.services import citas as citas_svc
 
-from utils.formato import clp, telefono_valido, correo_valido
+from utils.formato import a_hora_chile, clp, telefono_valido, correo_valido
 
 from app.core.catalogos import SEXOS, CIUDADES, CIUDADES, CIUDADES, MEDIOS_CONTACTO
 
@@ -497,7 +497,7 @@ def render():
 
                 cot_saldo = monto - cot_total_pagado
 
-                fecha_cot = str(cot.get("created_at", ""))[:10] if cot.get("created_at") else "—"
+                fecha_cot = a_hora_chile(cot.get("created_at"))[:10]
 
 
 
@@ -637,7 +637,7 @@ def render():
 
                 cot_codigo = str(cot_id)[:8] if cot_id else "—"
 
-                fecha_pago = str(p.get("fecha_pago", ""))[:10] if p.get("fecha_pago") else "—"
+                fecha_pago = a_hora_chile(p.get("fecha_pago"))[:10]
 
                 tipo = p.get("tipo_pago", "—") or "—"
 

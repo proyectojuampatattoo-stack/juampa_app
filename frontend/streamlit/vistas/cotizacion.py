@@ -11,6 +11,7 @@ from app.services import cotizaciones as cotizaciones_svc
 from app.services import pagos as pagos_svc
 from app.validators.pagos import ABONO_MINIMO
 from utils.formato import (
+    a_hora_chile,
     clp,
     telefono_valido,
     correo_valido,
@@ -716,7 +717,7 @@ def render():
         total_pagado = sum(p.get("monto", 0) for p in pagos_lista)
         saldo_pendiente = monto_cotizado - total_pagado
         fecha_creado = cot.get("created_at")
-        fecha_str = str(fecha_creado)[:16] if fecha_creado else "—"
+        fecha_str = a_hora_chile(fecha_creado)
         responsable = tatdor.get("nombre") or "—"
         codigo = str(id_cotizacion)[:8]
  
