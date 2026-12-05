@@ -92,6 +92,7 @@ CREATE TABLE public.citas (
   estado_cita character varying NOT NULL CHECK (estado_cita IN ('Agendada', 'Reagendada', 'Cancelada', 'Atendida')),
   id_motivo integer,
   id_tatuador uuid NOT NULL,
+  es_reagendamiento boolean NOT NULL DEFAULT false,
   created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT citas_pkey PRIMARY KEY (id_cita),
   CONSTRAINT citas_id_cotizacion_fkey FOREIGN KEY (id_cotizacion) REFERENCES public.cotizaciones(id_cotizacion),
@@ -239,12 +240,14 @@ BEGIN
       SELECT COUNT(*) INTO total_reagendamientos
       FROM public.citas
       WHERE id_cotizacion = NEW.id_cotizacion
-        AND estado_cita = 'Reagendada'
+        AND es_reagendamiento
         AND id_cita <> NEW.id_cita;
       
       IF total_reagendamientos >= FLOOR(total_abonos) THEN
         RAISE EXCEPTION 'Este abono ya cubrió un reagendamiento. Se requiere un nuevo abono de $20.000.';
       END IF;
+
+      NEW.es_reagendamiento := true;
     END IF;
   END IF;
   RETURN NEW;

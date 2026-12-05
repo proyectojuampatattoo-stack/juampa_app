@@ -7,6 +7,7 @@ from app.validators.agenda import (
     validar_bloque_disponible,
     validar_motivo_requerido,
     motivo_requerido,
+    validar_reagendamiento_disponible,
 )
 from app.validators.estado_caja import (
     transicion_valida,
@@ -327,6 +328,19 @@ def reagendar_cita(db, id_cita, nueva_fecha, nueva_hora, user, id_motivo=None):
         if not activas:
             raise ValueError("No hay una cita activa para reagendar.")
 
+        cur.execute(
+            """
+            SELECT
+              (SELECT COALESCE(SUM(monto), 0) FROM public.pagos
+                WHERE id_cotizacion = %s AND tipo_pago IN ('Abono', 'Nuevo Abono')) AS total_abonos,
+              (SELECT COUNT(*) FROM public.citas
+                WHERE id_cotizacion = %s AND es_reagendamiento) AS reagendamientos
+            """,
+            (id_cotizacion, id_cotizacion),
+        )
+        uso = cur.fetchone()
+        validar_reagendamiento_disponible(uso["total_abonos"], uso["reagendamientos"])
+
         # Marcar todas las citas activas como Cancelada con el motivo elegido
         cur.execute(
             """
@@ -343,8 +357,8 @@ def reagendar_cita(db, id_cita, nueva_fecha, nueva_hora, user, id_motivo=None):
             """
             INSERT INTO public.citas
                 (id_cotizacion, fecha_cita, hora_bloque, id_tatuador,
-                 id_motivo, estado_cita)
-            VALUES (%s, %s, %s, %s, %s, 'Reagendada')
+                 id_motivo, estado_cita, es_reagendamiento)
+            VALUES (%s, %s, %s, %s, %s, 'Reagendada', true)
             RETURNING id_cita
             """,
             (
@@ -375,34 +389,6 @@ def reagendar_cita(db, id_cita, nueva_fecha, nueva_hora, user, id_motivo=None):
                     "Debe ser 'Cliente no asistió' o 'Reprogramación por cliente'."
                 )
 
-            cur.execute(
-                """
-                SELECT COUNT(*) AS total_abonos
-                FROM public.pagos
-                WHERE id_cotizacion = %s
-                  AND tipo_pago IN ('Abono', 'Nuevo Abono')
-                  AND monto >= 20000
-                """,
-                (id_cotizacion,),
-            )
-            abonos_validos = cur.fetchone()["total_abonos"]
-
-            cur.execute(
-                """
-                SELECT COUNT(*) AS total_reagendamientos
-                FROM public.citas
-                WHERE id_cotizacion = %s
-                  AND estado_cita = 'Reagendada'
-                """,
-                (id_cotizacion,),
-            )
-            reagendamientos_realizados = cur.fetchone()["total_reagendamientos"]
-
-            if reagendamientos_realizados >= abonos_validos:
-                raise ValueError(
-                    "Se requiere un nuevo abono de $20.000 para reagendar. "
-                    "No hay abonos disponibles para cubrir otro reagendamiento."
-                )
         except ValueError:
             raise
         except Exception:

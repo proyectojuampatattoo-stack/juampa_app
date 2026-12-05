@@ -280,6 +280,7 @@ def test_reagendar_cita_actualiza_estado(mock_db):
     cur.fetchone.side_effect = [
         {"id_cita": "cita-1", "id_cotizacion": "cot-1", "id_tatuador": "tat-1",
          "estado_cita": "Agendada", "cot_tatuador": "tat-1"},
+        {"total_abonos": 20000, "reagendamientos": 0},
         {"id_cita": "cita-nueva"},
         {"total_pagado": 50000, "estado_caja": "Abono pendiente", "monto_cotizado": 50000},
     ]
@@ -308,6 +309,7 @@ def test_reagendar_cita_cancela_todas_las_activas_antes_de_insertar(mock_db):
     cur.fetchone.side_effect = [
         {"id_cita": "cita-1", "id_cotizacion": "cot-1", "id_tatuador": "tat-1",
          "estado_cita": "Agendada", "cot_tatuador": "tat-1"},
+        {"total_abonos": 30000, "reagendamientos": 0},
         {"id_cita": "cita-nueva"},
         {"total_pagado": 30000, "estado_caja": "Abono pendiente", "monto_cotizado": 50000},
     ]
@@ -358,6 +360,7 @@ def test_reagendar_cita_desde_abono_pendiente_pasa_a_abonado_confirmado(mock_db)
     cur.fetchone.side_effect = [
         {"id_cita": "cita-1", "id_cotizacion": "cot-1", "id_tatuador": "tat-1",
          "estado_cita": "Agendada", "cot_tatuador": "tat-1"},
+        {"total_abonos": 30000, "reagendamientos": 0},
         {"id_cita": "cita-nueva"},
         {"total_pagado": 30000, "estado_caja": "Abono pendiente", "monto_cotizado": 50000},
     ]
@@ -369,6 +372,45 @@ def test_reagendar_cita_desde_abono_pendiente_pasa_a_abonado_confirmado(mock_db)
 
     args = cur.execute.call_args_list
     assert any("estado_caja = 'Abonado/confirmado'" in str(call) for call in args)
+
+
+def test_reagendar_segunda_vez_con_un_solo_abono_raise(mock_db):
+    conn, cur = mock_db
+    cur.fetchone.side_effect = [
+        {"id_cita": "cita-1", "id_cotizacion": "cot-1", "id_tatuador": "tat-1",
+         "estado_cita": "Agendada", "cot_tatuador": "tat-1"},
+        {"total_abonos": 20000, "reagendamientos": 1},
+    ]
+    cur.fetchall.side_effect = [[], [{"id_cita": "cita-1"}]]
+
+    with pytest.raises(ValueError, match="Este abono ya cubrió un reagendamiento"):
+        reagendar_cita(conn, "cita-1", "2025-01-20", "13:00:00",
+                       {"id_usuario": "tat-1", "rol": "tatuador"},
+                       id_motivo=2)
+
+    calls = cur.execute.call_args_list
+    assert not any("UPDATE public.citas" in str(call) for call in calls)
+    assert not any("INSERT INTO public.citas" in str(call) for call in calls)
+    conn.commit.assert_not_called()
+
+
+def test_reagendar_segunda_vez_con_dos_abonos_ok(mock_db):
+    conn, cur = mock_db
+    cur.fetchone.side_effect = [
+        {"id_cita": "cita-1", "id_cotizacion": "cot-1", "id_tatuador": "tat-1",
+         "estado_cita": "Agendada", "cot_tatuador": "tat-1"},
+        {"total_abonos": 40000, "reagendamientos": 1},
+        {"id_cita": "cita-nueva"},
+        {"total_pagado": 40000, "estado_caja": "Abono pendiente", "monto_cotizado": 50000},
+    ]
+    cur.fetchall.side_effect = [[], [{"id_cita": "cita-1"}]]
+
+    resultado = reagendar_cita(conn, "cita-1", "2025-01-20", "13:00:00",
+                               {"id_usuario": "tat-1", "rol": "tatuador"},
+                               id_motivo=2)
+
+    assert resultado["id_cita"] == "cita-nueva"
+    conn.commit.assert_called_once()
 
 
 def test_cancelar_cita_requiere_id_motivo(mock_db):

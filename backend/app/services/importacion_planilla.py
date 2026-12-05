@@ -513,6 +513,7 @@ def _eventos_cita(datos, id_tatuador, id_motivo):
                 "estado": estado_cita_actual,
                 "id_motivo": id_motivo,
                 "id_tatuador": id_tatuador,
+                "es_reagendamiento": True,
             },
         ]
     return [
@@ -939,12 +940,13 @@ def _insertar_fila(cur, resultado, id_usuario):
                 """
                 INSERT INTO public.citas
                     (id_cotizacion, fecha_cita, hora_bloque, estado_cita,
-                     id_motivo, id_tatuador)
-                VALUES (%s, %s, %s, %s, %s, %s)
+                     id_motivo, id_tatuador, es_reagendamiento)
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
                 """,
                 (
                     id_cotizacion, evento["fecha"], evento["hora"], evento["estado"],
                     evento["id_motivo"], evento["id_tatuador"],
+                    evento.get("es_reagendamiento", False),
                 ),
             )
 
