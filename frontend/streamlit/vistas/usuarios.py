@@ -62,42 +62,6 @@ def render():
                 except Exception as e:
                     alert(str(e), "error")
 
-    st.markdown('<hr class="divider">', unsafe_allow_html=True)
-    panel_title("Crear cuenta de tatuador")
-
-    with st.container(border=True):
-        with st.form("form_crear_tatuador"):
-            col_nombre, col_correo = st.columns(2)
-            with col_nombre:
-                nombre_nuevo = st.text_input("Nombre", key="nuevo_tatuador_nombre")
-            with col_correo:
-                correo_nuevo = st.text_input("Correo", key="nuevo_tatuador_correo")
-            clave_nueva = st.text_input(
-                "Contraseña inicial",
-                type="password",
-                key="nuevo_tatuador_clave",
-            )
-            enviado = st.form_submit_button("Crear tatuador", type="primary")
-
-        if enviado:
-            if not nombre_nuevo.strip() or not correo_nuevo.strip() or not clave_nueva:
-                alert("Completa el nombre, el correo y la contraseña inicial.", "error")
-            else:
-                try:
-                    with get_db() as db:
-                        usuarios_svc.crear_usuario(
-                            db,
-                            user,
-                            nombre_nuevo.strip(),
-                            correo_nuevo.strip(),
-                            "tatuador",
-                            clave_nueva,
-                        )
-                    alert("Cuenta de tatuador creada correctamente.", "success")
-                    st.rerun()
-                except Exception as e:
-                    alert(str(e), "error")
-
     try:
         with get_db() as db:
             todos = usuarios_svc.listar_usuarios(db, user) or []

@@ -87,8 +87,6 @@ def render_sidebar():
             if st.button("Cerrar Sesión", key="nav_logout", width='stretch', type="primary"):
                 logout()
 
-        st.markdown('</div>', unsafe_allow_html=True)
-
 
 def render_navbar():
     logo_src = _logo_base64()

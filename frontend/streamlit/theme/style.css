@@ -1937,35 +1937,35 @@ section[data-testid="stSidebar"]::after {
 
 /* Tokens adaptables para respetar el tema seleccionado por Streamlit o el sistema. */
 :root {
-    color-scheme: light;
-    --app-bg: #f5f7fb;
-    --surface: #ffffff;
-    --surface-raised: #eef2f7;
-    --text-primary: #1f2937;
-    --text-muted: #596579;
-    --border-color: #d7dee8;
-    --input-bg: #ffffff;
-    --input-text: #1f2937;
-    --accent-color: #c91f46;
-    --accent-text: #ffffff;
-    --status-success: #087443;
-    --status-danger: #b42318;
-    --status-warning: #9a5b00;
-    --status-success-bg: #ecfdf3;
-    --status-danger-bg: #fef2f2;
-    --status-warning-bg: #fff7ed;
-    --focus-ring: rgba(201, 31, 70, 0.24);
+    color-scheme: dark;
+    --app-bg: #0e1117;
+    --surface: #111827;
+    --surface-raised: #141923;
+    --text-primary: #f8fafc;
+    --text-muted: #cbd5e1;
+    --border-color: rgba(255, 255, 255, 0.10);
+    --input-bg: #111827;
+    --input-text: #f8fafc;
+    --accent-color: #ff2e54;
+    --accent-text: #0e1117;
+    --status-success: #34d399;
+    --status-danger: #fb7185;
+    --status-warning: #fbbf24;
+    --status-success-bg: #123326;
+    --status-danger-bg: #3f1d24;
+    --status-warning-bg: #3b2e14;
+    --focus-ring: rgba(255, 46, 84, 0.28);
 }
 
 [data-theme="dark"],
 .stApp[data-theme="dark"] {
     color-scheme: dark;
     --app-bg: #0e1117;
-    --surface: #161b22;
-    --surface-raised: #1f2937;
+    --surface: #111827;
+    --surface-raised: #141923;
     --text-primary: #f8fafc;
-    --text-muted: #b6c1ce;
-    --border-color: #374151;
+    --text-muted: #cbd5e1;
+    --border-color: rgba(255, 255, 255, 0.10);
     --input-bg: #111827;
     --input-text: #f8fafc;
     --accent-color: #ff2e54;
@@ -1981,35 +1981,35 @@ section[data-testid="stSidebar"]::after {
 
 [data-theme="light"],
 .stApp[data-theme="light"] {
-    color-scheme: light;
-    --app-bg: #f5f7fb;
-    --surface: #ffffff;
-    --surface-raised: #eef2f7;
-    --text-primary: #1f2937;
-    --text-muted: #596579;
-    --border-color: #d7dee8;
-    --input-bg: #ffffff;
-    --input-text: #1f2937;
-    --accent-color: #c91f46;
-    --accent-text: #ffffff;
-    --status-success: #087443;
-    --status-danger: #b42318;
-    --status-warning: #9a5b00;
-    --status-success-bg: #ecfdf3;
-    --status-danger-bg: #fef2f2;
-    --status-warning-bg: #fff7ed;
-    --focus-ring: rgba(201, 31, 70, 0.24);
+    color-scheme: dark;
+    --app-bg: #0e1117;
+    --surface: #111827;
+    --surface-raised: #141923;
+    --text-primary: #f8fafc;
+    --text-muted: #cbd5e1;
+    --border-color: rgba(255, 255, 255, 0.10);
+    --input-bg: #111827;
+    --input-text: #f8fafc;
+    --accent-color: #ff2e54;
+    --accent-text: #0e1117;
+    --status-success: #34d399;
+    --status-danger: #fb7185;
+    --status-warning: #fbbf24;
+    --status-success-bg: #123326;
+    --status-danger-bg: #3f1d24;
+    --status-warning-bg: #3b2e14;
+    --focus-ring: rgba(255, 46, 84, 0.28);
 }
 
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme]) {
         color-scheme: dark;
         --app-bg: #0e1117;
-        --surface: #161b22;
-        --surface-raised: #1f2937;
+        --surface: #111827;
+        --surface-raised: #141923;
         --text-primary: #f8fafc;
-        --text-muted: #b6c1ce;
-        --border-color: #374151;
+        --text-muted: #cbd5e1;
+        --border-color: rgba(255, 255, 255, 0.10);
         --input-bg: #111827;
         --input-text: #f8fafc;
         --accent-color: #ff2e54;
@@ -2028,13 +2028,14 @@ section[data-testid="stSidebar"]::after {
 [data-testid="stAppViewContainer"],
 .main,
 .block-container {
-    background-color: var(--app-bg) !important;
+    background-color: #0E1117 !important;
     color: var(--text-primary) !important;
 }
 
 h1, h2, h3, h4, h5, h6,
 .page-title, .kpi-value, .panel-title {
     color: var(--text-primary) !important;
+    font-family: 'Inter', sans-serif !important;
 }
 
 .page-subtitle, .kpi-label, .kpi-sub, .login-card-subtitle {
@@ -2046,10 +2047,26 @@ label, [data-testid="stWidgetLabel"] p,
     color: var(--text-primary) !important;
 }
 
+.premium-logo img,
+.premium-navbar-img,
+.login-brand-logo img,
+.login-card-logo img {
+    aspect-ratio: 1 / 1;
+    object-fit: contain;
+    display: block;
+    flex-shrink: 0;
+}
+
+.premium-navbar-img {
+    border-radius: 8px;
+}
+
 .kpi-card, .panel, .login-card,
 [data-testid="stVerticalBlockBorderWrapper"] {
     background-color: var(--surface) !important;
+    border: 1px solid var(--border-color) !important;
     border-color: var(--border-color) !important;
+    border-radius: 10px !important;
     color: var(--text-primary) !important;
 }
 
@@ -2061,11 +2078,12 @@ label, [data-testid="stWidgetLabel"] p,
     background-color: var(--surface) !important;
     color: var(--text-primary) !important;
     border-color: var(--border-color) !important;
+    border-radius: 10px !important;
 }
 
 .tabla-estilizada th {
     background-color: var(--surface-raised) !important;
-    color: var(--text-primary) !important;
+    color: var(--text-muted) !important;
     border-color: var(--border-color) !important;
 }
 
@@ -2089,6 +2107,17 @@ label, [data-testid="stWidgetLabel"] p,
 [data-testid="stSidebar"] {
     background-color: var(--surface) !important;
     border-color: var(--border-color) !important;
+}
+
+.premium-brand-name,
+.premium-navbar-text,
+.premium-user-name,
+.premium-navbar-user {
+    color: var(--text-primary) !important;
+}
+
+.premium-brand-sub {
+    color: var(--text-muted) !important;
 }
 
 [data-testid="stTextInput"] input,
@@ -2133,7 +2162,7 @@ label, [data-testid="stWidgetLabel"] p,
 
 .stButton > button[kind="primary"]:hover,
 [data-testid="stFormSubmitButton"] button[kind*="primary"]:hover {
-    filter: brightness(1.08);
+    filter: brightness(1.06);
     color: var(--accent-text) !important;
 }
 
@@ -2146,9 +2175,17 @@ label, [data-testid="stWidgetLabel"] p,
     border-color: var(--border-color) !important;
 }
 
+.stButton > button:not([kind="primary"]) {
+    background-color: var(--surface-raised) !important;
+    color: var(--text-primary) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: 8px !important;
+}
+
 .stButton > button[kind="secondary"]:hover,
 .stButton-secondary > button:hover,
 [data-testid="stFormSubmitButton"] button:not([kind*="primary"]):hover,
+.stButton > button:not([kind="primary"]):hover,
 [data-testid="stDownloadButton"] button:hover {
     background-color: var(--surface) !important;
     border-color: var(--accent-color) !important;
@@ -2183,6 +2220,7 @@ label, [data-testid="stWidgetLabel"] p,
 [data-testid="stDateInputCalendar"] [data-rac] {
     background-color: var(--surface) !important;
     color: var(--text-primary) !important;
+    border-color: var(--border-color) !important;
 }
 
 [data-testid="stDateInputCalendar"] [data-rac] [role="heading"],

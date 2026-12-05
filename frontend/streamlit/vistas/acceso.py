@@ -114,9 +114,9 @@ def render():
     logo_src = _logo_base64()
     fondo_src = _fondo_base64()
     logo_img = (
-        f'<img src="{logo_src}" alt="Logo Juampa Tattoo" style="width:64px;height:64px;min-width:64px;min-height:64px;aspect-ratio:1 / 1;object-fit:contain;padding:6px;background:#ffffff;border-radius:14px;border:1px solid rgba(255,255,255,0.22);box-shadow:0 8px 22px rgba(0,0,0,0.32);display:block;">'
+        f'<img src="{logo_src}" alt="Logo Juampa Tattoo" style="box-sizing:border-box;width:64px;height:64px;min-width:64px;min-height:64px;aspect-ratio:1 / 1;object-fit:contain;padding:6px;background:#ffffff;border-radius:12px;border:1px solid rgba(255,255,255,0.22);box-shadow:0 8px 22px rgba(0,0,0,0.32);display:block;">'
         if logo_src
-        else '<div style="width:64px;height:64px;min-width:64px;min-height:64px;background:#ff2d55;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:1.15rem;color:#ffffff;font-weight:700;box-shadow:0 8px 22px rgba(0,0,0,0.32);">JT</div>'
+        else '<div style="box-sizing:border-box;width:64px;height:64px;min-width:64px;min-height:64px;aspect-ratio:1 / 1;object-fit:contain;padding:6px;background:#ff2d55;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.15rem;color:#ffffff;font-weight:700;box-shadow:0 8px 22px rgba(0,0,0,0.32);">JT</div>'
     )
 
     # CSS premium pantalla de acceso
@@ -249,21 +249,34 @@ def render():
         .login-card-logo {
             display: flex;
             align-items: center;
+            flex: 0 0 auto;
+            margin-bottom: 0;
+        }
+
+        .login-card-header {
+            display: flex;
+            align-items: center;
             gap: 0.9rem;
-            margin-bottom: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .login-card-copy {
+            min-width: 0;
         }
 
         .login-card-title {
             font-size: 1.5rem;
             font-weight: 700;
             color: #ffffff;
-            margin: 0 0 0.5rem 0;
+            line-height: 1.2;
+            margin: 0 0 0.35rem 0;
         }
 
         .login-card-subtitle {
             font-size: 0.875rem;
             color: #b6c1ce;
-            margin-bottom: 1.75rem;
+            line-height: 1.45;
+            margin: 0;
         }
 
         .stTextInput > label {
@@ -458,20 +471,20 @@ def render():
             unsafe_allow_html=True,
         )
 
-    with col_form:
+    with col_form, st.container(border=True):
         st.markdown(
             f"""
-            <div class="login-form-col">
-                <div class="login-card">
-                    <div class="login-card-logo">
-                        {logo_img}
-                        <div class="login-card-title">
-                            {"Restablecer contraseña" if modo_recuperacion else "Iniciar sesión"}
-                        </div>
+            <div class="login-card-header">
+                <div class="login-card-logo">{logo_img}</div>
+                <div class="login-card-copy">
+                    <div class="login-card-title">
+                        {"Restablecer contraseña" if modo_recuperacion else "Iniciar sesión"}
                     </div>
                     <div class="login-card-subtitle">
                         {"Ingresa y confirma tu nueva contraseña" if modo_recuperacion else "Ingresa tus credenciales para acceder al sistema"}
                     </div>
+                </div>
+            </div>
             """,
             unsafe_allow_html=True,
         )
@@ -536,14 +549,6 @@ def render():
                             st.rerun()
                         else:
                             alert(f"<b>No se pudo actualizar la contraseña.</b><br>{message}", "error")
-            st.markdown(
-                """
-                    </div>
-                </div>
-            </div>
-                """,
-                unsafe_allow_html=True,
-            )
         else:
             correo = st.text_input(
                 "Correo electrónico",
@@ -579,10 +584,8 @@ def render():
 
             st.markdown(
                 """
-                        <div class="login-forgot">
-                            <span style="color: var(--accent-color); font-size: 0.875rem;">¿Olvidaste tu contraseña?</span>
-                        </div>
-                    </div>
+                <div class="login-forgot">
+                    <span style="color: var(--accent-color); font-size: 0.875rem;">¿Olvidaste tu contraseña?</span>
                 </div>
                 """,
                 unsafe_allow_html=True,
