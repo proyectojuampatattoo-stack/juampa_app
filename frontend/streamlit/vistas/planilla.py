@@ -11,63 +11,63 @@ from utils.session import is_dueno, is_tatuador
 _ESTILO_PLANILLA = """
 <style>
 .planilla-card {
-    background: #111827;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: var(--ui-surface-inset);
+    border: 1px solid var(--ui-border);
     border-radius: 10px;
     padding: 1.15rem 1.3rem;
     margin-bottom: 0.75rem;
 }
 .planilla-sub {
-    color: #9ca3af;
+    color: var(--ui-muted);
     font-size: 0.875rem;
     line-height: 1.5;
     margin: 0.25rem 0 0 0;
 }
 .planilla-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
     gap: 0.75rem 1.25rem;
     margin-top: 0.5rem;
 }
 .planilla-item-label {
-    color: #a1a1aa;
+    color: var(--ui-muted);
     font-size: 0.72rem;
     text-transform: uppercase;
     letter-spacing: 0.04em;
 }
 .planilla-item-val {
-    color: #f3f4f6;
+    color: var(--ui-text);
     font-size: 0.85rem;
     margin-top: 0.15rem;
 }
 [data-testid="stFileUploader"] section {
-    background-color: #0f172a !important;
-    border: 1px dashed rgba(255, 255, 255, 0.18) !important;
+    background-color: var(--ui-surface-inset) !important;
+    border: 1px dashed var(--ui-border) !important;
     border-radius: 10px !important;
     padding: 0.9rem 1rem !important;
 }
 [data-testid="stFileUploader"] section button {
-    background-color: #1f2937 !important;
-    color: #f9fafb !important;
-    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    background-color: var(--ui-surface-raised) !important;
+    color: var(--ui-text) !important;
+    border: 1px solid var(--ui-border) !important;
     border-radius: 8px !important;
 }
 [data-testid="stFileUploader"] section button:hover {
-    background-color: #374151 !important;
-    border-color: rgba(255, 255, 255, 0.28) !important;
+    background-color: var(--ui-hover) !important;
+    border-color: var(--ui-border) !important;
 }
 [data-testid="stFileUploader"] section small,
 [data-testid="stFileUploader"] section span[data-testid="stFileUploaderDropzoneInstructions"] small {
     display: none !important;
 }
 .planilla-metricas {
-    background: #111827;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: var(--ui-surface-inset);
+    border: 1px solid var(--ui-border);
     border-radius: 10px;
     padding: 1rem 1.25rem;
     margin-bottom: 1rem;
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
     gap: 0.75rem;
 }
 .planilla-metrica {
@@ -76,7 +76,7 @@ _ESTILO_PLANILLA = """
     gap: 0.25rem;
 }
 .planilla-metrica-label {
-    color: #cbd5e1;
+    color: var(--ui-muted);
     font-size: 0.75rem;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -84,21 +84,21 @@ _ESTILO_PLANILLA = """
     line-height: 1.2;
 }
 .planilla-metrica-valor {
-    color: #f8fafc;
+    color: var(--ui-text);
     font-size: 1.25rem;
     font-weight: 700;
     line-height: 1.2;
 }
 [data-testid="stDataFrame"] {
-    background: #0f172a !important;
-    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    background: var(--ui-surface-inset) !important;
+    border: 1px solid var(--ui-border) !important;
     border-radius: 10px !important;
     overflow: hidden !important;
 }
 [data-testid="stDataFrame"] div[role="columnheader"] {
-    color: #cbd5e1 !important;
-    background: #111827 !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+    color: var(--ui-muted) !important;
+    background: var(--ui-table-header) !important;
+    border-bottom: 1px solid var(--ui-border) !important;
     font-size: 0.75rem !important;
     text-transform: uppercase !important;
     letter-spacing: 0.04em !important;
@@ -106,11 +106,27 @@ _ESTILO_PLANILLA = """
     padding: 0.5rem 0.75rem !important;
 }
 [data-testid="stDataFrame"] div[role="gridcell"] {
-    color: #f8fafc !important;
-    background: #0f172a !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.04) !important;
+    color: var(--ui-text) !important;
+    background: var(--ui-table-cell) !important;
+    border-bottom: 1px solid var(--ui-border-soft) !important;
     font-size: 0.85rem !important;
     padding: 0.5rem 0.75rem !important;
+}
+@media (max-width: 900px) {
+    .planilla-grid,
+    .planilla-metricas {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@media (max-width: 640px) {
+    .planilla-grid,
+    .planilla-metricas {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .planilla-card,
+    .planilla-metricas {
+        padding: 0.85rem;
+    }
 }
 </style>
 """

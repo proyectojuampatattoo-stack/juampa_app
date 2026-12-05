@@ -884,12 +884,6 @@ section[data-testid="stSidebar"] > div {
     margin: 0.75rem 0;
 }
 
-/* Nav container */
-.premium-nav {
-    margin-left: 0.75rem;
-    margin-right: 0.75rem;
-}
-
 /* Navbar premium */
 .premium-navbar {
     background: linear-gradient(180deg, #0a0a0a 0%, #121214 100%);
@@ -2213,5 +2207,703 @@ textarea {
     [data-testid="stFormSubmitButton"] button,
     [data-testid="stDownloadButton"] button {
         width: 100% !important;
+    }
+}
+
+/* Tokens adaptativos para ambos temas */
+:root {
+    --ui-font: 'Inter', sans-serif;
+    --ui-bg: #151a22;
+    --ui-surface: #232d38;
+    --ui-surface-raised: #1c252f;
+    --ui-surface-inset: #111827;
+    --ui-text: #f3f6fa;
+    --ui-muted: #b6c1ce;
+    --ui-border: #3a4654;
+    --ui-border-soft: rgba(255, 255, 255, 0.1);
+    --ui-hover: rgba(255, 255, 255, 0.04);
+    --ui-accent: #ff2d55;
+    --ui-accent-text: #111827;
+    --ui-table-header: #1c252f;
+    --ui-table-cell: #111827;
+    --ui-scheme: dark;
+    --ui-status-neutral: #b6c1ce;
+    --ui-status-info: #79b8ff;
+    --ui-status-success: #3ddcaa;
+    --ui-status-warning: #e6b450;
+    --ui-status-danger: #ff7b86;
+    color-scheme: dark;
+}
+
+@media (prefers-color-scheme: light) {
+    :root {
+        --ui-bg: #f4f6fa;
+        --ui-surface: #ffffff;
+        --ui-surface-raised: #f8fafc;
+        --ui-surface-inset: #eef2f7;
+        --ui-text: #172033;
+        --ui-muted: #475569;
+        --ui-border: #cbd5e1;
+        --ui-border-soft: rgba(15, 23, 42, 0.12);
+        --ui-hover: rgba(15, 23, 42, 0.045);
+        --ui-accent: #ff2d55;
+        --ui-accent-text: #111827;
+        --ui-table-header: #e8edf4;
+        --ui-table-cell: #ffffff;
+        --ui-scheme: light;
+        --ui-status-neutral: #475569;
+        --ui-status-info: #175cd3;
+        --ui-status-success: #067647;
+        --ui-status-warning: #9a6700;
+        --ui-status-danger: #b42318;
+        color-scheme: light;
+    }
+}
+
+:root[data-theme="light"],
+body[data-theme="light"],
+[data-theme="light"] {
+    --ui-bg: #f4f6fa;
+    --ui-surface: #ffffff;
+    --ui-surface-raised: #f8fafc;
+    --ui-surface-inset: #eef2f7;
+    --ui-text: #172033;
+    --ui-muted: #475569;
+    --ui-border: #cbd5e1;
+    --ui-border-soft: rgba(15, 23, 42, 0.12);
+    --ui-hover: rgba(15, 23, 42, 0.045);
+    --ui-accent: #ff2d55;
+    --ui-accent-text: #111827;
+    --ui-table-header: #e8edf4;
+    --ui-table-cell: #ffffff;
+    --ui-scheme: light;
+    --ui-status-neutral: #475569;
+    --ui-status-info: #175cd3;
+    --ui-status-success: #067647;
+    --ui-status-warning: #9a6700;
+    --ui-status-danger: #b42318;
+    color-scheme: light;
+}
+
+:root[data-theme="dark"],
+body[data-theme="dark"],
+[data-theme="dark"] {
+    --ui-bg: #151a22;
+    --ui-surface: #232d38;
+    --ui-surface-raised: #1c252f;
+    --ui-surface-inset: #111827;
+    --ui-text: #f3f6fa;
+    --ui-muted: #b6c1ce;
+    --ui-border: #3a4654;
+    --ui-border-soft: rgba(255, 255, 255, 0.1);
+    --ui-hover: rgba(255, 255, 255, 0.04);
+    --ui-accent: #ff2d55;
+    --ui-accent-text: #111827;
+    --ui-table-header: #1c252f;
+    --ui-table-cell: #111827;
+    --ui-scheme: dark;
+    --ui-status-neutral: #b6c1ce;
+    --ui-status-info: #79b8ff;
+    --ui-status-success: #3ddcaa;
+    --ui-status-warning: #e6b450;
+    --ui-status-danger: #ff7b86;
+    color-scheme: dark;
+}
+
+body,
+.stApp,
+[data-testid="stAppViewContainer"] {
+    background-color: var(--ui-bg) !important;
+    color: var(--ui-text) !important;
+    font-family: var(--ui-font) !important;
+}
+
+.stApp h1,
+.stApp h2,
+.stApp h3,
+.stApp h4,
+.stApp h5,
+.stApp h6,
+[data-testid="stHeading"] h1,
+[data-testid="stHeading"] h2,
+[data-testid="stHeading"] h3 {
+    color: var(--ui-text);
+    font-family: var(--ui-font);
+}
+
+.page-title,
+.stApp [data-testid="stHeading"] h1 {
+    color: var(--ui-text) !important;
+    font-size: clamp(1.5rem, 2.4vw, 1.875rem) !important;
+    font-weight: 700 !important;
+    line-height: 1.2 !important;
+}
+
+.panel-title,
+.form-section-title,
+.stApp [data-testid="stHeading"] h2,
+.stApp [data-testid="stHeading"] h3 {
+    color: var(--ui-text) !important;
+    font-size: 1.125rem !important;
+    font-weight: 600 !important;
+    line-height: 1.3 !important;
+}
+
+.page-subtitle,
+.stCaption,
+[data-testid="stCaptionContainer"],
+[data-testid="stMarkdownContainer"] p {
+    color: var(--ui-muted);
+    font-family: var(--ui-font);
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+.kpi-label,
+.kpi-sub,
+.premium-card-subtitle,
+.premium-form-subtitle,
+.cot-card-subtitle,
+.estado-vacio,
+.table-subtitle,
+.crm-card-subtitle,
+.crm-card-field-label {
+    color: var(--ui-muted) !important;
+}
+
+.kpi-value,
+.premium-card-title,
+.premium-form-title,
+.cot-card-title,
+.cot-sidebar-title,
+.table-title,
+.crm-card-field-value {
+    color: var(--ui-text) !important;
+}
+
+.panel-title,
+.form-section-title {
+    border-color: var(--ui-border);
+}
+
+.stApp,
+[data-testid="stSidebar"],
+.premium-navbar,
+.navbar,
+.premium-header,
+.premium-user,
+.kpi-card,
+.panel,
+.form-section,
+.premium-card,
+.premium-form-card,
+.cot-card,
+.cot-sidebar-card,
+.report-period,
+.item-lista,
+.login-card,
+.login-form-col {
+    background-color: var(--ui-surface) !important;
+    border-color: var(--ui-border) !important;
+    color: var(--ui-text) !important;
+}
+
+[data-testid="stSidebar"] {
+    background-color: var(--ui-surface) !important;
+}
+
+.premium-navbar {
+    background-image: none !important;
+}
+
+.alert {
+    color: var(--ui-text) !important;
+}
+
+.premium-brand-name,
+.premium-navbar-text,
+.premium-user-name,
+.login-card-title {
+    color: var(--ui-text) !important;
+}
+
+.premium-navbar-user,
+.premium-brand-sub,
+.login-card-subtitle {
+    color: var(--ui-muted) !important;
+}
+
+.login-brand {
+    background-color: #171e27 !important;
+    color: #f8fafc !important;
+}
+
+.login-brand-name,
+.login-brand-titular {
+    color: #ffffff !important;
+}
+
+.login-brand-sub,
+.login-brand-subtitulo {
+    color: #e2e8f0 !important;
+}
+
+.login-card,
+.login-form-col {
+    background-color: var(--ui-surface) !important;
+}
+
+.kpi-card,
+.panel,
+.form-section,
+.premium-card,
+.premium-form-card,
+.cot-card,
+.cot-sidebar-card,
+.report-period,
+.item-lista {
+    border: 1px solid var(--ui-border) !important;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+}
+
+.tabla-estilizada {
+    background: var(--ui-table-cell) !important;
+    border-color: var(--ui-border) !important;
+    color: var(--ui-text) !important;
+}
+
+.tabla-estilizada th {
+    background: var(--ui-table-header) !important;
+    border-color: var(--ui-border) !important;
+    color: var(--ui-muted) !important;
+    font-family: var(--ui-font);
+}
+
+.tabla-estilizada td {
+    background: var(--ui-table-cell) !important;
+    border-color: var(--ui-border-soft) !important;
+    color: var(--ui-text) !important;
+}
+
+.tabla-estilizada tr:hover td {
+    background: var(--ui-hover) !important;
+}
+
+.tabla-estilizada .monto {
+    color: var(--ui-text) !important;
+}
+
+.stDataFrame,
+[data-testid="stDataFrame"],
+.stTable,
+[data-testid="stTable"] {
+    background-color: var(--ui-surface) !important;
+    border-color: var(--ui-border) !important;
+    color: var(--ui-text) !important;
+}
+
+.stDataFrame [data-testid="stTable"],
+.stDataFrame th,
+[data-testid="stDataFrame"] [role="columnheader"] {
+    background-color: var(--ui-table-header) !important;
+    border-color: var(--ui-border) !important;
+    color: var(--ui-muted) !important;
+}
+
+.stDataFrame td,
+[data-testid="stDataFrame"] [role="gridcell"] {
+    background-color: var(--ui-table-cell) !important;
+    border-color: var(--ui-border-soft) !important;
+    color: var(--ui-text) !important;
+}
+
+.stDataFrame tr:hover td {
+    background-color: var(--ui-hover) !important;
+}
+
+.table-title {
+    color: var(--ui-text);
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin-bottom: 0.25rem;
+}
+
+.table-subtitle {
+    font-size: 0.8rem;
+    margin: 0 0 0.75rem;
+}
+
+.crm-card-title {
+    color: var(--ui-status-info);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    margin-bottom: 0.65rem;
+    text-transform: uppercase;
+}
+
+.crm-card-subtitle {
+    font-size: 0.8rem;
+    margin-bottom: 0.75rem;
+}
+
+.crm-card-field-label {
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.crm-card-field-value {
+    font-weight: 600;
+    margin-top: 0.2rem;
+    overflow-wrap: anywhere;
+}
+
+.estado-campo-text {
+    color: var(--ui-text) !important;
+}
+
+.badge-solo-cotizando {
+    color: var(--ui-status-neutral) !important;
+}
+
+.badge-abono-pendiente,
+.badge-reagendada {
+    color: var(--ui-status-warning) !important;
+}
+
+.badge-abonado-confirmado,
+.badge-agendada,
+.badge-atendida {
+    color: var(--ui-status-success) !important;
+}
+
+.badge-cancelado,
+.badge-cancelada {
+    color: var(--ui-status-danger) !important;
+}
+
+.badge-finalizado {
+    color: var(--ui-status-info) !important;
+}
+
+.stTextInput > div > div > input,
+.stSelectbox > div > div > div,
+.stNumberInput > div > div > input,
+.stDateInput > div > div > input,
+.stTextArea > div > div > textarea {
+    background-color: var(--ui-surface-raised) !important;
+    border-color: var(--ui-border) !important;
+    color: var(--ui-text) !important;
+    font-family: var(--ui-font) !important;
+}
+
+.stTextInput > label,
+.stSelectbox > label,
+.stNumberInput > label,
+.stDateInput > label,
+.stTextArea > label,
+.stMultiSelect > label {
+    color: var(--ui-muted) !important;
+    font-family: var(--ui-font) !important;
+}
+
+[data-testid="stTextInputRootElement"] {
+    max-width: 100%;
+    min-width: 0;
+}
+
+[data-testid="stTextInputRootElement"] input {
+    min-width: 0;
+}
+
+[data-testid="stTextInputRootElement"] button[aria-label="Show password"],
+[data-testid="stTextInputRootElement"] button[aria-label="Hide password"] {
+    align-items: center;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    color: var(--ui-muted) !important;
+    display: flex;
+    flex-shrink: 0;
+    justify-content: center;
+    min-width: 2.5rem;
+    padding: 0 0.5rem;
+    transform: none !important;
+}
+
+[data-testid="stTextInputRootElement"] button[aria-label="Show password"]:hover,
+[data-testid="stTextInputRootElement"] button[aria-label="Hide password"]:hover {
+    color: var(--ui-text) !important;
+}
+
+.stButton > button,
+[data-testid="stFormSubmitButton"] button,
+[data-testid="stDownloadButton"] button {
+    border-radius: 0.5rem !important;
+    font-family: var(--ui-font) !important;
+    font-size: 0.875rem !important;
+    font-weight: 600 !important;
+    line-height: 1.25 !important;
+    min-height: 2.5rem;
+    padding: 0.625rem 1rem !important;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.stButton > button[kind="primary"],
+[data-testid="stFormSubmitButton"] button[kind="primary"] {
+    background: var(--ui-accent) !important;
+    color: var(--ui-accent-text) !important;
+}
+
+.stButton > button[kind="secondary"],
+[data-testid="stFormSubmitButton"] button:not([kind*="primary"]),
+[data-testid="stDownloadButton"] button {
+    background: var(--ui-surface-raised) !important;
+    border: 1px solid var(--ui-border) !important;
+    color: var(--ui-text) !important;
+}
+
+[data-testid="stSidebar"] .stButton > button[kind="secondary"] {
+    background: var(--ui-surface-raised) !important;
+    color: var(--ui-text) !important;
+}
+
+[data-testid="stButton"] button:focus-visible,
+[data-testid="stFormSubmitButton"] button:focus-visible,
+[data-testid="stDownloadButton"] button:focus-visible,
+[data-testid="stTextInputRootElement"] button:focus-visible {
+    outline: 2px solid var(--ui-accent) !important;
+    outline-offset: 2px;
+}
+
+[data-baseweb="popover"],
+[data-testid="stDateInputCalendar"],
+[data-baseweb="menu"] {
+    background-color: var(--ui-surface) !important;
+    color: var(--ui-text) !important;
+    color-scheme: var(--ui-scheme);
+    max-width: calc(100vw - 1rem);
+    z-index: 999999 !important;
+}
+
+[data-testid="stDateInputCalendar"],
+[data-testid="stDateInputCalendar"] [data-rac],
+[data-testid="stDateInputCalendar"] [data-rac] > div:first-child,
+[data-baseweb="popover"] [role="listbox"],
+[data-baseweb="menu"] {
+    background-color: var(--ui-surface) !important;
+    border-color: var(--ui-border) !important;
+    color: var(--ui-text) !important;
+}
+
+[data-testid="stDateInputCalendar"] [data-rac] [role="heading"],
+[data-testid="stDateInputCalendar"] [data-rac] h2,
+[data-testid="stDateInputCalendar"] [data-rac] h3,
+[data-testid="stDateInputCalendar"] [data-rac] button,
+[data-baseweb="popover"] [role="option"] {
+    color: var(--ui-text) !important;
+    -webkit-text-fill-color: var(--ui-text) !important;
+}
+
+[data-testid="stDateInputCalendar"] button:focus-visible,
+[data-baseweb="popover"] [role="option"]:focus-visible {
+    outline: 2px solid var(--ui-accent) !important;
+}
+
+[data-baseweb="popover"] [role="option"]:hover,
+[data-testid="stDateInputCalendar"] button:hover {
+    background-color: var(--ui-hover) !important;
+}
+
+[data-testid="stDataFrame"],
+[data-testid="stTable"],
+.tabla-estilizada {
+    max-width: 100%;
+}
+
+@media (prefers-color-scheme: light) {
+    [data-testid="stMarkdownContainer"] [style*="color:#ffffff" i],
+    [data-testid="stMarkdownContainer"] [style*="color: #ffffff" i],
+    [data-testid="stMarkdownContainer"] [style*="color:#f3f6fa" i],
+    [data-testid="stMarkdownContainer"] [style*="color: #f3f6fa" i],
+    [data-testid="stMarkdownContainer"] [style*="color:#f8fafc" i],
+    [data-testid="stMarkdownContainer"] [style*="color: #f8fafc" i],
+    [data-testid="stMarkdownContainer"] [style*="color:#a1a1aa" i],
+    [data-testid="stMarkdownContainer"] [style*="color: #a1a1aa" i],
+    [data-testid="stMarkdownContainer"] [style*="color:#9ca3af" i],
+    [data-testid="stMarkdownContainer"] [style*="color: #9ca3af" i],
+    [data-testid="stMarkdownContainer"] [style*="color:#8b949e" i],
+    [data-testid="stMarkdownContainer"] [style*="color: #8b949e" i],
+    [data-testid="stMarkdownContainer"] [style*="color:#c9d1d9" i],
+    [data-testid="stMarkdownContainer"] [style*="color: #c9d1d9" i] {
+        color: var(--ui-text) !important;
+        -webkit-text-fill-color: var(--ui-text) !important;
+    }
+
+    [data-testid="stMarkdownContainer"] [style*="background:#111827" i],
+    [data-testid="stMarkdownContainer"] [style*="background: #111827" i],
+    [data-testid="stMarkdownContainer"] [style*="background-color:#111827" i],
+    [data-testid="stMarkdownContainer"] [style*="background-color: #111827" i],
+    [data-testid="stMarkdownContainer"] [style*="background:#1c252f" i],
+    [data-testid="stMarkdownContainer"] [style*="background: #1c252f" i],
+    [data-testid="stMarkdownContainer"] [style*="background-color:#1c252f" i],
+    [data-testid="stMarkdownContainer"] [style*="background-color: #1c252f" i],
+    [data-testid="stMarkdownContainer"] [style*="background:#232d38" i],
+    [data-testid="stMarkdownContainer"] [style*="background: #232d38" i],
+    [data-testid="stMarkdownContainer"] [style*="background-color:#232d38" i],
+    [data-testid="stMarkdownContainer"] [style*="background-color: #232d38" i] {
+        background-color: var(--ui-surface) !important;
+        border-color: var(--ui-border) !important;
+    }
+}
+
+[data-theme="light"] [data-testid="stMarkdownContainer"] [style*="color:#ffffff" i],
+[data-theme="light"] [data-testid="stMarkdownContainer"] [style*="color: #ffffff" i],
+[data-theme="light"] [data-testid="stMarkdownContainer"] [style*="color:#f3f6fa" i],
+[data-theme="light"] [data-testid="stMarkdownContainer"] [style*="color: #f3f6fa" i],
+[data-theme="light"] [data-testid="stMarkdownContainer"] [style*="color:#f8fafc" i],
+[data-theme="light"] [data-testid="stMarkdownContainer"] [style*="color: #f8fafc" i],
+[data-theme="light"] [data-testid="stMarkdownContainer"] [style*="color:#a1a1aa" i],
+[data-theme="light"] [data-testid="stMarkdownContainer"] [style*="color: #a1a1aa" i],
+[data-theme="light"] [data-testid="stMarkdownContainer"] [style*="color:#9ca3af" i],
+[data-theme="light"] [data-testid="stMarkdownContainer"] [style*="color: #9ca3af" i],
+[data-theme="light"] [data-testid="stMarkdownContainer"] [style*="color:#8b949e" i],
+[data-theme="light"] [data-testid="stMarkdownContainer"] [style*="color: #8b949e" i],
+[data-theme="light"] [data-testid="stMarkdownContainer"] [style*="color:#c9d1d9" i],
+[data-theme="light"] [data-testid="stMarkdownContainer"] [style*="color: #c9d1d9" i] {
+    color: var(--ui-text) !important;
+    -webkit-text-fill-color: var(--ui-text) !important;
+}
+
+[data-theme="light"] [data-testid="stMarkdownContainer"] [style*="background:#111827" i],
+[data-theme="light"] [data-testid="stMarkdownContainer"] [style*="background: #111827" i],
+[data-theme="light"] [data-testid="stMarkdownContainer"] [style*="background-color:#111827" i],
+[data-theme="light"] [data-testid="stMarkdownContainer"] [style*="background-color: #111827" i],
+[data-theme="light"] [data-testid="stMarkdownContainer"] [style*="background:#1c252f" i],
+[data-theme="light"] [data-testid="stMarkdownContainer"] [style*="background: #1c252f" i],
+[data-theme="light"] [data-testid="stMarkdownContainer"] [style*="background-color:#1c252f" i],
+[data-theme="light"] [data-testid="stMarkdownContainer"] [style*="background-color: #1c252f" i],
+[data-theme="light"] [data-testid="stMarkdownContainer"] [style*="background:#232d38" i],
+[data-theme="light"] [data-testid="stMarkdownContainer"] [style*="background: #232d38" i],
+[data-theme="light"] [data-testid="stMarkdownContainer"] [style*="background-color:#232d38" i],
+[data-theme="light"] [data-testid="stMarkdownContainer"] [style*="background-color: #232d38" i] {
+    background-color: var(--ui-surface) !important;
+    border-color: var(--ui-border) !important;
+}
+
+@media (max-width: 900px) {
+    .block-container,
+    .main > div {
+        box-sizing: border-box !important;
+        margin-left: 0 !important;
+        max-width: 100% !important;
+        width: 100% !important;
+    }
+
+    [data-testid="stHorizontalBlock"] {
+        flex-wrap: wrap !important;
+        min-width: 0;
+    }
+
+    [data-testid="stHorizontalBlock"] > [data-testid="column"] {
+        flex: 1 1 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        width: 100% !important;
+    }
+
+    .kpi-grid,
+    .form-grid,
+    .cot-layout,
+    .premium-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    .kpi-card,
+    .panel,
+    .form-section,
+    .premium-card,
+    .premium-form-card,
+    .cot-card,
+    .cot-sidebar-card,
+    .report-period {
+        box-sizing: border-box;
+        max-width: 100%;
+        min-width: 0;
+    }
+
+    [data-testid="stTextInput"],
+    [data-testid="stSelectbox"],
+    [data-testid="stNumberInput"],
+    [data-testid="stDateInput"],
+    [data-testid="stTextArea"],
+    [data-testid="stForm"] {
+        max-width: 100%;
+        min-width: 0;
+        width: 100%;
+    }
+
+    [data-testid="stDataFrame"],
+    [data-testid="stTable"],
+    .tabla-estilizada,
+    table {
+        display: block;
+        max-width: 100%;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+    }
+}
+
+@media (max-width: 640px) {
+    .block-container,
+    .main > div {
+        padding: 0.75rem 0.65rem 1.5rem !important;
+    }
+
+    .page-title,
+    .stApp [data-testid="stHeading"] h1 {
+        font-size: 1.4rem !important;
+    }
+
+    .page-subtitle,
+    [data-testid="stCaptionContainer"],
+    [data-testid="stMarkdownContainer"] p {
+        font-size: 0.85rem;
+    }
+
+    .panel-title,
+    .form-section-title,
+    .stApp [data-testid="stHeading"] h2,
+    .stApp [data-testid="stHeading"] h3 {
+        font-size: 1rem !important;
+    }
+
+    .kpi-card,
+    .panel,
+    .form-section,
+    .premium-card,
+    .premium-form-card,
+    .cot-card,
+    .cot-sidebar-card {
+        padding: 0.875rem !important;
+    }
+
+    .kpi-value {
+        font-size: 1.35rem !important;
+    }
+
+    [data-testid="stButton"] button,
+    [data-testid="stFormSubmitButton"] button,
+    [data-testid="stDownloadButton"] button {
+        min-height: 2.75rem;
+        width: 100% !important;
+    }
+
+    [data-baseweb="popover"],
+    [data-testid="stDateInputCalendar"],
+    [data-baseweb="menu"] {
+        max-width: calc(100vw - 1rem) !important;
     }
 }
