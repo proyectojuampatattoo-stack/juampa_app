@@ -164,26 +164,27 @@ def render():
  
         # ---------- COLUMNA DERECHA: Card fija ----------
         with col_derecha:
-            with st.container(border=True):
-                st.markdown(
-                    '<div style="font-size:0.78rem;color:#93c5fd;text-transform:uppercase;font-weight:700;letter-spacing:0.05em;margin-bottom:0.65rem;">Sin apuro por la fecha</div>',
-                    unsafe_allow_html=True,
-                )
-                st.markdown(
-                    '<div style="display:grid;grid-template-columns:auto 1fr;gap:0.5rem 1rem;margin-bottom:0.5rem;">'
-                    '<div style="color:#a1a1aa;font-size:0.72rem;text-transform:uppercase;letter-spacing:0.04em;">Estado</div>'
-                    '<div style="color:#ffffff;font-weight:600;">Solo cotizando</div>'
-                    '<div style="color:#a1a1aa;font-size:0.72rem;text-transform:uppercase;letter-spacing:0.04em;">Fecha</div>'
-                    '<div style="color:#ffffff;font-weight:600;">No requerida</div>'
-                    '<div style="color:#a1a1aa;font-size:0.72rem;text-transform:uppercase;letter-spacing:0.04em;">Pago</div>'
-                    '<div style="color:#ffffff;font-weight:600;">No requerido</div>'
-                    '</div>',
-                    unsafe_allow_html=True,
-                )
-                st.markdown(
-                    '<div style="color:#ffffff;margin-top:0.75rem;">Después de guardar podrás registrar un abono y elegir un bloque libre.<br>La confirmación requiere un abono mínimo de $20.000.</div>',
-                    unsafe_allow_html=True,
-                )
+            st.markdown('<div class="cot-sidebar-resaltado">', unsafe_allow_html=True)
+            st.markdown(
+                '<div style="font-size:0.78rem;color:#F8FAFC;text-transform:uppercase;font-weight:700;letter-spacing:0.05em;margin-bottom:0.65rem;">Sin apuro por la fecha</div>',
+                unsafe_allow_html=True,
+            )
+            st.markdown(
+                '<div style="display:grid;grid-template-columns:auto 1fr;gap:0.5rem 1rem;margin-bottom:0.5rem;">'
+                '<div style="color:#CBD5E1;font-size:0.72rem;text-transform:uppercase;letter-spacing:0.04em;">Estado</div>'
+                '<div style="color:#F8FAFC;font-weight:600;">Solo cotizando</div>'
+                '<div style="color:#CBD5E1;font-size:0.72rem;text-transform:uppercase;letter-spacing:0.04em;">Fecha</div>'
+                '<div style="color:#F8FAFC;font-weight:600;">No requerida</div>'
+                '<div style="color:#CBD5E1;font-size:0.72rem;text-transform:uppercase;letter-spacing:0.04em;">Pago</div>'
+                '<div style="color:#F8FAFC;font-weight:600;">No requerido</div>'
+                '</div>',
+                unsafe_allow_html=True,
+            )
+            st.markdown(
+                '<div style="color:#F8FAFC;margin-top:0.75rem;">Después de guardar podrás registrar un abono y elegir un bloque libre.<br>La confirmación requiere un abono mínimo de $20.000.</div>',
+                unsafe_allow_html=True,
+            )
+            st.markdown('</div>', unsafe_allow_html=True)
         # ---------- COLUMNA IZQUIERDA: Formulario ----------
         with col_izquierda:
             # ----- PASO 1: CLIENTE -----
@@ -493,7 +494,7 @@ def render():
                     with col_cat:
                         categoria = st.text_input(
                             "Categoría (opcional)",
-                            placeholder="Ej: Personaje, Retrato, Geometríco, etc.",
+                            placeholder="Ej: Personaje, Retrato, Geometrío, etc.",
                             key="wizard_opt_categoria",
                         )
                     with col_obs:
@@ -512,14 +513,6 @@ def render():
                     with col_btn3:
                         cancelar = st.form_submit_button("Cancelar", type="secondary", width="stretch")
 
-                    user = st.session_state.get("user") or {}
-                    responsable_id = user.get("id_usuario") if isinstance(user, dict) else None
-                    responsable_nombre = (
-                        (user.get("nombre") or user.get("correo"))
-                        if isinstance(user, dict)
-                        else None
-                    )
-
                     if submitted:
                         if not monto_cotizado_valido(monto):
                             alert(
@@ -528,8 +521,6 @@ def render():
                             )
                         elif not estilo or not zona or not tamano:
                             alert("Elige una opción en cada campo obligatorio.", "error")
-                        elif not responsable_nombre or not responsable_id:
-                            alert("No se pudo reconocer tu cuenta como responsable. Cierra sesión e ingresa nuevamente.", "error")
                         else:
                             st.session_state.wizard_datos_tatuaje = {
                                 "estilo": estilo,
@@ -539,8 +530,6 @@ def render():
                                 "observaciones": observaciones or None,
                             }
                             st.session_state.wizard_cot_monto_valor = monto
-                            st.session_state.wizard_cot_responsable = responsable_nombre
-                            st.session_state.wizard_cot_responsable_id = responsable_id
                             st.session_state.cotizacion_paso = 3
                             st.rerun()
  
@@ -567,46 +556,48 @@ def render():
                     ).strip()
                 nombre_tat = st.session_state.get("wizard_cot_responsable") or st.session_state.get("user", {}).get("nombre", "")
 
-                st.markdown(
-                    f"""
-                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
-                        <div style="color:#ffffff;font-weight:700;">Información Cotización</div>
-                    </div>
-                    <div style="display:flex;justify-content:space-between;align-items:center;">
-                        <div style="color:#a1a1aa;font-size:0.7rem;">Cliente</div>
-                        <div style="color:#ffffff;font-weight:600;">{nombre_cli}</div>
-                    </div>
-                    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.25rem;">
-                        <div style="color:#a1a1aa;font-size:0.7rem;">Responsable</div>
-                        <div style="color:#ffffff;font-weight:600;">{nombre_tat}</div>
-                    </div>
-                    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.25rem;">
-                        <div style="color:#a1a1aa;font-size:0.7rem;">Estilo</div>
-                        <div style="color:#ffffff;font-weight:600;">{tatuaje_guardado.get('estilo') or '—'}</div>
-                    </div>
-                    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.25rem;">
-                        <div style="color:#a1a1aa;font-size:0.7rem;">Zona del cuerpo</div>
-                        <div style="color:#ffffff;font-weight:600;">{tatuaje_guardado.get('zona_cuerpo') or '—'}</div>
-                    </div>
-                    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.25rem;">
-                        <div style="color:#a1a1aa;font-size:0.7rem;">Tamaño</div>
-                        <div style="color:#ffffff;font-weight:600;">{tatuaje_guardado.get('tamano') or '—'}</div>
-                    </div>
-                    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.25rem;">
-                        <div style="color:#a1a1aa;font-size:0.7rem;">Categoría</div>
-                        <div style="color:#ffffff;font-weight:600;">{tatuaje_guardado.get('categoria') or '—'}</div>
-                    </div>
-                    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.25rem;">
-                        <div style="color:#a1a1aa;font-size:0.7rem;">Monto cotizado</div>
-                        <div style="color:#ffffff;font-weight:600;">{clp(st.session_state.get('wizard_cot_monto_valor', 0))}</div>
-                    </div>
-                    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.25rem;">
-                        <div style="color:#a1a1aa;font-size:0.7rem;">Observaciones</div>
-                        <div style="color:#ffffff;font-weight:600;">{tatuaje_guardado.get('observaciones') or '—'}</div>
-                    </div>
-                    """,
-                    unsafe_allow_html=True,
-                )
+                with st.container(border=True):
+                    st.markdown(
+                        '<div style="color:#ffffff;font-weight:700;font-size:1rem;margin-bottom:0.5rem;">Información Cotización</div>',
+                        unsafe_allow_html=True,
+                    )
+                    st.markdown(
+                        f"""
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <div style="color:#CBD5E1;font-size:0.75rem;">Cliente</div>
+                            <div style="color:#F8FAFC;font-weight:600;">{nombre_cli}</div>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.35rem;">
+                            <div style="color:#CBD5E1;font-size:0.75rem;">Responsable</div>
+                            <div style="color:#F8FAFC;font-weight:600;">{nombre_tat}</div>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.35rem;">
+                            <div style="color:#CBD5E1;font-size:0.75rem;">Estilo</div>
+                            <div style="color:#F8FAFC;font-weight:600;">{tatuaje_guardado.get('estilo') or '—'}</div>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.35rem;">
+                            <div style="color:#CBD5E1;font-size:0.75rem;">Zona del cuerpo</div>
+                            <div style="color:#F8FAFC;font-weight:600;">{tatuaje_guardado.get('zona_cuerpo') or '—'}</div>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.35rem;">
+                            <div style="color:#CBD5E1;font-size:0.75rem;">Tamaño</div>
+                            <div style="color:#F8FAFC;font-weight:600;">{tatuaje_guardado.get('tamano') or '—'}</div>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.35rem;">
+                            <div style="color:#CBD5E1;font-size:0.75rem;">Categoría</div>
+                            <div style="color:#F8FAFC;font-weight:600;">{tatuaje_guardado.get('categoria') or '—'}</div>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.35rem;">
+                            <div style="color:#CBD5E1;font-size:0.75rem;">Monto cotizado</div>
+                            <div style="color:#F8FAFC;font-weight:600;">{clp(st.session_state.get('wizard_cot_monto_valor', 0))}</div>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.35rem;">
+                            <div style="color:#CBD5E1;font-size:0.75rem;">Observaciones</div>
+                            <div style="color:#F8FAFC;font-weight:600;">{tatuaje_guardado.get('observaciones') or '—'}</div>
+                        </div>
+                        """,
+                        unsafe_allow_html=True,
+                    )
 
                 total_pagado = 0
                 if total_pagado == 0:
