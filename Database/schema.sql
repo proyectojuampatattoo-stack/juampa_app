@@ -626,6 +626,12 @@ FROM public.pagos p
 JOIN public.cotizaciones c ON p.id_cotizacion = c.id_cotizacion
 JOIN public.usuarios u ON p.id_usuario_registra = u.id_usuario;
 
+ALTER VIEW public.vw_dashboard_kpis SET (security_invoker = true);
+ALTER VIEW public.vw_historial_pagos SET (security_invoker = true);
+ALTER VIEW public.vw_importes_por_estilo SET (security_invoker = true);
+ALTER VIEW IF EXISTS public.vw_looker_reactivaciones SET (security_invoker = true);
+ALTER VIEW public.vw_reporte_cotizaciones SET (security_invoker = true);
+
 -- ============================================================================
 -- 7. SEMILLAS (SEED) - Datos iniciales de motivos
 -- ============================================================================
