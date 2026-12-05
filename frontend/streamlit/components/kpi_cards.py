@@ -4,12 +4,9 @@ import streamlit as st
 def kpi_card(label, value, trend=None, trend_label=""):
     trend_html = ""
     if trend is not None:
-        trend_class = "positive" if trend >= 0 else "negative"
+        color = "#00d084" if trend >= 0 else "#ff4757"
         arrow = "▲" if trend >= 0 else "▼"
-        trend_html = (
-            f'<div class="kpi-trend {trend_class}">'
-            f'{arrow} {abs(trend):.1%} {trend_label}</div>'
-        )
+        trend_html = f'<div class="kpi-trend">{arrow} {abs(trend):.1%} {trend_label}</div>'
     st.markdown(
         f"""
         <div class="kpi-card">
@@ -41,7 +38,7 @@ def alert(message, tipo="error"):
 
 
 def estado_campo(mensaje, valido):
-    color = "var(--ui-status-success)" if valido else "var(--ui-status-warning)"
+    color = "#00d084" if valido else "#ff9f43"
     fondo = "rgba(0, 208, 132, 0.12)" if valido else "rgba(255, 159, 67, 0.12)"
     icono = "✓" if valido else "!"
     st.markdown(

@@ -10,6 +10,10 @@ from components.tables import render_tabla_estilizada
 from app.services import dashboard as dash
 
 
+COLOR_TEXTO = "#ffffff"
+COLOR_PISTA = "rgba(255,255,255,0.08)"
+
+
 def _titulo(texto):
     st.markdown(
         f'<h1 class="page-title">{texto}</h1>',
@@ -57,9 +61,10 @@ def _tabla_sesiones(sesiones):
 
 def _fila_resumen(etiqueta, cantidad):
     return (
-        '<div class="dashboard-summary-row">'
+        f'<div style="display:flex;justify-content:space-between;padding:10px 0;'
+        f'border-bottom:1px solid {COLOR_PISTA};color:{COLOR_TEXTO};">'
         f'<span>{html.escape(etiqueta)}</span>'
-        f'<span class="dashboard-summary-value">{cantidad}</span></div>'
+        f'<span style="font-weight:700;">{cantidad}</span></div>'
     )
 
 
@@ -111,13 +116,18 @@ def _vista_dueno(db):
             kpi_card("Reagendamientos", str(kpis.get("reagendamientos", 0)))
             st.caption("Historial total")
 
+    st.markdown("<br>", unsafe_allow_html=True)
+
     # --- Resumen y agenda
     c1, c2 = st.columns([1, 1.25])
 
     with c1:
         with st.container(border=True, key="dashboard_embudo"):
-            panel_title("De la consulta a la reserva")
-            st.caption("Estado de cotización, no de cita")
+            st.markdown(
+                '<div style="color:#F8FAFC;font-size:1rem;font-weight:700;margin-bottom:0.25rem;">De la consulta a la reserva</div>'
+                '<div style="color:#CBD5E1;font-size:0.75rem;margin:0;">Estado de cotización, no de cita</div>',
+                unsafe_allow_html=True,
+            )
             try:
                 embudo = dash.obtener_embudo(db, user) or []
             except Exception as e:
@@ -136,8 +146,11 @@ def _vista_dueno(db):
                 st.caption("Sin datos de embudo.")
 
         with st.container(border=True, key="dashboard_seguimientos"):
-            panel_title("Seguimientos pendientes")
-            st.caption("Gestión manual por WhatsApp")
+            st.markdown(
+                '<div style="color:#F8FAFC;font-size:1rem;font-weight:700;margin-bottom:0.25rem;">Seguimientos pendientes</div>'
+                '<div style="color:#CBD5E1;font-size:0.75rem;margin:0;">Gestión manual por WhatsApp</div>',
+                unsafe_allow_html=True,
+            )
             try:
                 seg = dash.obtener_seguimientos(db, user) or {}
             except Exception as e:
@@ -155,8 +168,24 @@ def _vista_dueno(db):
 
     with c2:
         with st.container(border=True, key="dashboard_proximas_sesiones"):
-            panel_title("Próximas sesiones")
-            st.caption("Agenda de citas próximas")
+            st.markdown(
+                """
+                <div style="
+                    background: #111827;
+                    border: 1px solid #CBD5E1;
+                    border-radius: 16px;
+                    padding: 24px;
+                    margin-bottom: 1.5rem;
+                    display: flex;
+                    flex-direction: column;
+                    justify-content: center;
+                ">
+                    <div style="color: #F8FAFC; font-size: 1rem; font-weight: 700; margin-bottom: 0.25rem;">Próximas sesiones</div>
+                    <div style="color: #CBD5E1; font-size: 0.75rem; margin: 0;">Agenda de citas próximas</div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
             try:
                 sesiones = dash.obtener_proximas_sesiones(db, user) or []
             except Exception as e:
@@ -165,6 +194,7 @@ def _vista_dueno(db):
             _tabla_sesiones(sesiones)
 
     # --- Importes por estilo (solo dueño)
+    st.markdown("<br>", unsafe_allow_html=True)
     try:
         importes = dash.obtener_importes_por_estilo(db, user) or []
     except Exception as e:
@@ -228,6 +258,8 @@ def _vista_tatuador(db):
     with c3:
         kpi_card("Mis seguimientos", str(pendientes))
         st.caption("Pendientes de gestión manual")
+
+    st.markdown("<br>", unsafe_allow_html=True)
 
     panel_title("Hoy en el estudio")
     st.caption("Disponibilidad compartida · una sesión por bloque y tatuador")
