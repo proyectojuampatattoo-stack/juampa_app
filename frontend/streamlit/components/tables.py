@@ -45,6 +45,7 @@ def render_tabla_estilizada(data, key="tabla", class_name=None, titulo=None, sub
                 f'<div class="table-subtitle">{subtitulo}</div>'
             )
 
+    html.append('<div class="tabla-scroll-container">')
     html.append(f'<table class="{table_classes}">')
     html.append("<thead><tr>")
     for col in df.columns:
@@ -72,7 +73,7 @@ def render_tabla_estilizada(data, key="tabla", class_name=None, titulo=None, sub
             html.append(f"<td{align}>{celda}</td>")
         html.append("</tr>")
 
-    html.append("</tbody></table>")
+    html.append("</tbody></table></div>")
     st.markdown("".join(html), unsafe_allow_html=True)
 
 
