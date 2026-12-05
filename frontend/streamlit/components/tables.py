@@ -38,11 +38,11 @@ def render_tabla_estilizada(data, key="tabla", class_name=None, titulo=None, sub
     html = []
     if titulo:
         html.append(
-            f'<div class="table-title">{titulo}</div>'
+            f'<div style="color:#F8FAFC;font-size:1rem;font-weight:700;margin-bottom:0.25rem;letter-spacing:-0.01em;">{titulo}</div>'
         )
         if subtitulo:
             html.append(
-                f'<div class="table-subtitle">{subtitulo}</div>'
+                f'<div style="color:#A1A1AA;font-size:0.75rem;margin:0 0 0.75rem 0;">{subtitulo}</div>'
             )
 
     html.append(f'<table class="{table_classes}">')

@@ -72,7 +72,7 @@ def render():
             pagina_header("Cotizaciones",
                         "Listado y administración de cotizaciones del estudio.")
         with col_top2:
-            if st.button("+ Nueva cotización", type="primary", width="stretch"):
+            if st.button("+ Nueva Cotización", type="primary", width="stretch"):
                 st.session_state.cotizacion_estado = "crear"
                 st.session_state.cotizacion_paso = 1
                 st.rerun()
@@ -896,7 +896,7 @@ def render():
                 st.session_state.mostrar_reagendar = True
                 st.rerun()
         with acc4:
-            if st.button("← Volver al listado", key="btn_volver_listado", type="secondary", width="stretch"):
+            if st.button("Volver al listado", key="btn_volver_listado", type="secondary", width="stretch"):
                 st.session_state.cotizacion_estado = "listado"
                 st.session_state.id_cotizacion_abierta = None
                 st.session_state.cotizacion_paso = 1

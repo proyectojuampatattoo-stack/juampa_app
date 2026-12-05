@@ -44,7 +44,7 @@ def estado_campo(mensaje, valido):
     st.markdown(
         f'<div role="status" class="estado-campo" style="--ec-color:{color};--ec-bg:{fondo};">'
         f'<span style="color:{color};">{icono}</span>&nbsp;'
-        f'<span class="estado-campo-text">{mensaje}</span></div>',
+        f'<span style="color:#f3f6fa;">{mensaje}</span></div>',
         unsafe_allow_html=True,
     )
 
@@ -80,14 +80,11 @@ def metrica_card(titulo, valor, subtitulo=""):
 
 
 def pagina_header(titulo, subtitulo=""):
-    subtitulo_html = (
-        f'<p class="page-subtitle">{subtitulo}</p>' if subtitulo else ""
-    )
     st.markdown(
         f"""
         <div class="page-header">
             <h1 class="page-title">{titulo}</h1>
-            {subtitulo_html}
+            <p class="page-subtitle">{subtitulo}</p>
         </div>
         """,
         unsafe_allow_html=True,
@@ -99,12 +96,13 @@ def tarjeta_crm(titulo=None, campos=None, subtitulo=None):
     with st.container(border=True):
         if titulo:
             st.markdown(
-                f'<div class="crm-card-title">{titulo}</div>',
+                f'<div style="font-size:0.78rem;color:#93c5fd;text-transform:uppercase;'
+                f'font-weight:700;letter-spacing:0.05em;margin-bottom:0.65rem;">{titulo}</div>',
                 unsafe_allow_html=True,
             )
         if subtitulo:
             st.markdown(
-                f'<div class="crm-card-subtitle">{subtitulo}</div>',
+                f'<div style="font-size:0.8rem;color:#a1a1aa;margin-bottom:0.75rem;">{subtitulo}</div>',
                 unsafe_allow_html=True,
             )
         if campos:
@@ -113,8 +111,8 @@ def tarjeta_crm(titulo=None, campos=None, subtitulo=None):
                 val_str = "—" if valor is None or str(valor).strip() == "" else str(valor)
                 items_html.append(
                     f'<div>'
-                    f'<div class="crm-card-field-label">{etiqueta}</div>'
-                    f'<div class="crm-card-field-value">{val_str}</div>'
+                    f'<div style="color:#a1a1aa;font-size:0.72rem;text-transform:uppercase;letter-spacing:0.04em;">{etiqueta}</div>'
+                    f'<div style="color:#ffffff;font-weight:600;margin-top:0.2rem;">{val_str}</div>'
                     f'</div>'
                 )
             partes = "".join(items_html)

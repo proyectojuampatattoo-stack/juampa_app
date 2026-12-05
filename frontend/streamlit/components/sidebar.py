@@ -54,6 +54,8 @@ def render_sidebar():
                 unsafe_allow_html=True,
             )
 
+            st.markdown('<div class="premium-nav">', unsafe_allow_html=True)
+
             rol = st.session_state.user.get("rol", "")
 
             items = [
@@ -80,8 +82,12 @@ def render_sidebar():
                     reset_module_view(page_key)
                     st.rerun()
 
+            st.markdown('</div>', unsafe_allow_html=True)
+
             if st.button("Cerrar Sesión", key="nav_logout", width='stretch', type="primary"):
                 logout()
+
+        st.markdown('</div>', unsafe_allow_html=True)
 
 
 def render_navbar():

@@ -72,7 +72,7 @@ select {
         .main > div, .block-container {
             margin-left: 280px !important;
         }
-        @media (max-width: 900px) {
+        @media (max-width: 768px) {
             section[data-testid="stSidebar"] {
                 position: relative !important;
                 left: auto !important;
@@ -94,16 +94,6 @@ select {
                 max-width: 100% !important;
                 margin-left: 0 !important;
                 box-sizing: border-box !important;
-            }
-        }
-        @media (max-width: 640px) {
-            section[data-testid="stSidebar"] > div {
-                padding-left: 0.75rem !important;
-                padding-right: 0.75rem !important;
-            }
-            .main > div, .block-container {
-                padding-left: 0.75rem !important;
-                padding-right: 0.75rem !important;
             }
         }
         </style>
