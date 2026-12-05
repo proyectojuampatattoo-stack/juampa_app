@@ -54,9 +54,11 @@ def main():
             bottom: 0 !important;
             z-index: 1000 !important;
         }
-        /* Ocultar el botón nativo de colapsar de Streamlit */
-        [data-testid="stSidebarCollapsedControl"] {
-            display: none !important;
+        /* Ocultar el toggle cuando el sidebar está fijado en escritorio. */
+        @media (min-width: 901px) {
+            [data-testid="stSidebarCollapsedControl"] {
+                display: none !important;
+            }
         }
 
 
@@ -72,7 +74,24 @@ select {
         .main > div, .block-container {
             margin-left: 280px !important;
         }
-        @media (max-width: 768px) {
+        @media (max-width: 900px) {
+            header {
+                visibility: visible !important;
+            }
+            [data-testid="stSidebarCollapsedControl"],
+            [data-testid="stSidebarCollapseButton"] {
+                display: flex !important;
+                visibility: visible !important;
+                opacity: 1 !important;
+                z-index: 1002 !important;
+            }
+            [data-testid="stSidebarCollapsedControl"] button,
+            [data-testid="stSidebarCollapseButton"] button {
+                color: #F8FAFC !important;
+                background: #111827 !important;
+                border: 1px solid rgba(255, 255, 255, 0.18) !important;
+                border-radius: 8px !important;
+            }
             section[data-testid="stSidebar"] {
                 position: relative !important;
                 left: auto !important;

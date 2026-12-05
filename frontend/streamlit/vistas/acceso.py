@@ -356,7 +356,7 @@ def render():
         .stDeployButton {visibility: hidden;}
 
         /* Responsive */
-        @media (max-width: 768px) {
+        @media (max-width: 900px) {
             .login-wrap {
                 flex-direction: column;
             }
@@ -419,12 +419,35 @@ def render():
             margin-top: 1rem;
         }
 
-        @media (max-width: 768px) {
+        @media (max-width: 900px) {
             .login-brand {
                 min-height: 40vh;
             }
             .login-brand-titular {
                 font-size: 2rem;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .login-brand {
+                min-height: 32vh;
+                padding: 1.5rem 1rem;
+            }
+            .login-brand-logo {
+                gap: 0.65rem;
+                margin-bottom: 1.25rem;
+            }
+            .login-brand-name {
+                font-size: 1.5rem;
+            }
+            .login-brand-titular {
+                font-size: 1.6rem;
+            }
+            .login-brand-subtitulo {
+                font-size: 0.9rem;
+            }
+            .login-form-col {
+                padding: 1.25rem 0.75rem;
             }
         }
         </style>

@@ -37,7 +37,6 @@ def render():
     with col2:
         fecha_fin = st.date_input("Fecha Fin", value=date.today(), key="rep_fin", format="YYYY/MM/DD")
 
-    st.markdown('<div style="height:0.75rem;"></div>', unsafe_allow_html=True)
     if st.button("Generar Reporte", type="primary", width='stretch', key="rep_generar"):
         try:
             with get_db() as db:
@@ -101,7 +100,6 @@ def render():
         except Exception as e:
             alert(str(e), "error")
 
-    st.markdown('<div style="height:0.75rem;"></div>', unsafe_allow_html=True)
     st.divider()
 
     panel_title("Información del Reporte")

@@ -229,8 +229,6 @@ def render():
                                 st.info(f"Cliente seleccionado: {nombre_sug}. Los campos de contacto quedan bloqueados.")
                                 st.rerun()
  
-                st.markdown('<div style="margin-bottom:1rem;"></div>', unsafe_allow_html=True)
-
                 cliente_existente = st.session_state.get("id_cliente") is not None
                 datos_cli = st.session_state.get("wizard_datos_cliente") or {}
 

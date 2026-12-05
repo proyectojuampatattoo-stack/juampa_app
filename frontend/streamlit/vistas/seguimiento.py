@@ -173,8 +173,6 @@ def render():
         with h_cerr:
             st.markdown('<div style="color:#a1a1aa;font-size:0.7rem;text-transform:uppercase;font-weight:600;">Cerrar</div>', unsafe_allow_html=True)
 
-        st.markdown('<div style="margin-top:0.5rem;"></div>', unsafe_allow_html=True)
-
         for c in cots:
             nombre = c.get("cliente_nombre", "")
             apellido = c.get("cliente_apellido", "")
@@ -270,8 +268,6 @@ def render():
         with h_cerr:
             st.markdown('<div style="color:#a1a1aa;font-size:0.7rem;text-transform:uppercase;font-weight:600;">Cerrar</div>', unsafe_allow_html=True)
 
-        st.markdown('<div style="margin-top:0.5rem;"></div>', unsafe_allow_html=True)
-
         for r in recs:
             nombre = r.get("cliente_nombre", "")
             apellido = r.get("cliente_apellido", "")
@@ -348,8 +344,6 @@ def render():
             st.markdown('<div style="color:#a1a1aa;font-size:0.7rem;text-transform:uppercase;font-weight:600;">Enviado</div>', unsafe_allow_html=True)
         with h_cerr:
             st.markdown('<div style="color:#a1a1aa;font-size:0.7rem;text-transform:uppercase;font-weight:600;">Cerrar</div>', unsafe_allow_html=True)
-
-        st.markdown('<div style="margin-top:0.5rem;"></div>', unsafe_allow_html=True)
 
         for e in encs:
             nombre = e.get("cliente_nombre", "")

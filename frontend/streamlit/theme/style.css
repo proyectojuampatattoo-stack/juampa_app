@@ -874,12 +874,6 @@ section[data-testid="stSidebar"] > div {
     margin: 0.75rem 0;
 }
 
-/* Nav container */
-.premium-nav {
-    margin-left: 0.75rem;
-    margin-right: 0.75rem;
-}
-
 /* Navbar premium */
 .premium-navbar {
     background: linear-gradient(180deg, #0a0a0a 0%, #121214 100%);
@@ -2239,41 +2233,58 @@ label, [data-testid="stWidgetLabel"] p,
 }
 
 @media (max-width: 900px) {
-    .main .block-container {
+    .main > div,
+    .block-container {
+        width: 100% !important;
         max-width: 100% !important;
+        margin-left: 0 !important;
         padding-left: 1rem !important;
         padding-right: 1rem !important;
+        box-sizing: border-box !important;
     }
 
     [data-testid="stHorizontalBlock"] {
         flex-wrap: wrap !important;
+        flex-direction: column !important;
         gap: 0.75rem !important;
+        width: 100% !important;
+        min-width: 0 !important;
     }
 
     [data-testid="stHorizontalBlock"] > [data-testid="column"] {
-        min-width: min(100%, 280px) !important;
-        flex: 1 1 280px !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        flex: 1 1 100% !important;
+        box-sizing: border-box !important;
     }
 
     .kpi-grid {
         grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
     }
 
-    [data-testid="stSidebar"] {
-        width: min(280px, 85vw) !important;
-        max-width: 85vw !important;
-        z-index: 1001 !important;
+    .stDataFrame,
+    [data-testid="stDataFrame"],
+    .stTable,
+    [data-testid="stTable"],
+    .tabla-scroll {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
     }
 
-    .tabla-scroll {
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        max-width: 100%;
+    .stApp,
+    [data-testid="stAppViewContainer"] {
+        min-width: 0 !important;
+        max-width: 100% !important;
     }
 }
 
 @media (max-width: 640px) {
-    .main .block-container {
+    .main > div,
+    .block-container {
         padding-left: 0.75rem !important;
         padding-right: 0.75rem !important;
     }
@@ -2299,8 +2310,91 @@ label, [data-testid="stWidgetLabel"] p,
     }
 
     [data-testid="stSidebar"] {
-        width: min(280px, 85vw) !important;
-        max-width: 85vw !important;
-        height: 100dvh !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: auto !important;
+        max-height: 45vh !important;
     }
+}
+
+[data-testid="stButton"] button,
+[data-testid="stFormSubmitButton"] button,
+[data-testid="stDownloadButton"] button {
+    min-height: 40px !important;
+    border-radius: 8px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-family: inherit !important;
+    font-size: 0.9rem !important;
+    font-weight: 600 !important;
+    line-height: 1.2 !important;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, filter 140ms ease !important;
+}
+
+[data-testid="stButton"] button[kind="primary"],
+[data-testid="stFormSubmitButton"] button[kind*="primary"],
+[data-testid="stDownloadButton"] button[kind*="primary"] {
+    background-color: var(--accent-color) !important;
+    color: var(--accent-text) !important;
+    border: 1px solid var(--accent-color) !important;
+}
+
+[data-testid="stButton"] button[kind="primary"]:hover,
+[data-testid="stFormSubmitButton"] button[kind*="primary"]:hover,
+[data-testid="stDownloadButton"] button[kind*="primary"]:hover {
+    filter: brightness(1.08) !important;
+}
+
+[data-testid="stButton"] button:not([kind="primary"]),
+[data-testid="stFormSubmitButton"] button:not([kind*="primary"]),
+[data-testid="stDownloadButton"] button:not([kind*="primary"]) {
+    background-color: var(--surface-raised) !important;
+    color: var(--text-primary) !important;
+    border: 1px solid var(--border-color) !important;
+}
+
+[data-testid="stButton"] button:not([kind="primary"]):hover,
+[data-testid="stFormSubmitButton"] button:not([kind*="primary"]):hover,
+[data-testid="stDownloadButton"] button:not([kind*="primary"]):hover {
+    background-color: var(--surface) !important;
+    border-color: var(--accent-color) !important;
+    color: var(--text-primary) !important;
+}
+
+[data-testid="stButton"] button:active,
+[data-testid="stFormSubmitButton"] button:active,
+[data-testid="stDownloadButton"] button:active {
+    transform: translateY(1px);
+}
+
+[data-testid="stButton"] button:disabled,
+[data-testid="stFormSubmitButton"] button:disabled,
+[data-testid="stDownloadButton"] button:disabled,
+[data-testid="stButton"] button[aria-disabled="true"],
+[data-testid="stFormSubmitButton"] button[aria-disabled="true"],
+[data-testid="stDownloadButton"] button[aria-disabled="true"] {
+    cursor: not-allowed !important;
+    filter: grayscale(0.35);
+    opacity: 0.58 !important;
+}
+
+[data-testid="stButton"] button:focus-visible,
+[data-testid="stFormSubmitButton"] button:focus-visible,
+[data-testid="stDownloadButton"] button:focus-visible {
+    outline: 2px solid var(--accent-color) !important;
+    outline-offset: 2px !important;
+}
+
+[data-testid="stSidebar"] [data-testid="stButton"] {
+    margin: 0.2rem 0.75rem !important;
+    width: calc(100% - 1.5rem) !important;
+}
+
+[data-testid="stDataFrame"],
+[data-testid="stTable"],
+.tabla-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
 }
