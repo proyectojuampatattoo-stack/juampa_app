@@ -4,6 +4,7 @@ Convierte códigos de error de PostgreSQL (psycopg.errors) en mensajes
 amigables para mostrar en la UI de Streamlit.
 """
 
+import psycopg
 from psycopg.errors import (
     CheckViolation,
     UniqueViolation,
@@ -83,5 +84,14 @@ def traducir_error_psycopg(exc):
     if isinstance(exc, InvalidTextRepresentation) or pgcode == "22P02":
         return "El identificador proporcionado no tiene un formato válido."
 
+    if isinstance(exc, psycopg.errors.RaiseException):
+        return getattr(getattr(exc, "diag", None), "message_primary", None) or str(exc)
+
     # Mensaje genérico
     return f"Error de base de datos: {pgerror}" or "Ocurrió un error inesperado."
+
+
+def mensaje_error(exc):
+    if isinstance(exc, psycopg.Error):
+        return traducir_error_psycopg(exc)
+    return str(exc)

@@ -9,7 +9,9 @@ from app.services import citas as citas_svc
 from app.services import clientes as clientes_svc
 from app.services import cotizaciones as cotizaciones_svc
 from app.services import pagos as pagos_svc
+from app.validators.clientes import normalizar_telefono, validar_cliente
 from app.validators.pagos import ABONO_MINIMO
+from utils.errores import mensaje_error
 from utils.formato import (
     a_hora_chile,
     clp,
@@ -80,7 +82,7 @@ def render():
             with get_db() as db:
                 cots = cotizaciones_svc.obtener_cotizaciones(db, user) or []
         except Exception as e:
-            alert(str(e), "error")
+            alert(mensaje_error(e), "error")
             cots = []
 
         if cots:
@@ -386,13 +388,13 @@ def render():
                             st.rerun()
                     else:
                         if submitted:
-                            if not nombre or not apellido or not telefono or not correo:
-                                alert("Nombre, apellido, teléfono y correo son obligatorios.", "error")
-                            elif not telefono_valido(telefono):
-                                alert("Teléfono inválido. Usa solo números, con un + inicial opcional y 8 a 15 dígitos.", "error")
-                            elif not correo_valido(correo):
-                                alert("Correo inválido. Ejemplo: usuario@dominio.cl", "error")
+                            errores = validar_cliente(
+                                nombre, apellido, telefono, correo, instagram or None, edad
+                            )
+                            if errores:
+                                alert("<br>".join(errores), "error")
                             else:
+                                telefono = normalizar_telefono(telefono)
                                 try:
                                     with get_db() as db:
                                         clientes_existentes = clientes_svc.obtener_clientes(db, user)
@@ -677,7 +679,7 @@ def render():
 
                             st.rerun()
                         except Exception as e:
-                            alert(str(e), "error")
+                            alert(mensaje_error(e), "error")
  
     # ============================================================
     # ESTADO 3: FICHA OPERATIVA (misma pantalla, sin navegar)
@@ -692,13 +694,13 @@ def render():
                     db, user, id_cotizacion
                 )
         except Exception as e:
-            alert(f"No se pudo actualizar el estado de las citas vencidas: {e}", "error")
+            alert(f"No se pudo actualizar el estado de las citas vencidas: {mensaje_error(e)}", "error")
             st.stop()
 
         try:
             detalle = cotizaciones_svc.obtener_detalle_cotizacion(id_cotizacion, user)
         except Exception as e:
-            alert(str(e), "error")
+            alert(mensaje_error(e), "error")
             detalle = None
  
         if not detalle:
@@ -994,7 +996,7 @@ def render():
                                 st.session_state.mostrar_abono = False
                                 st.rerun()
                             except Exception as e:
-                                alert(str(e), "error")
+                                alert(mensaje_error(e), "error")
  
         # ---------- EXPANDER: AGENDAR CITA ----------
         if st.session_state.get("mostrar_agendar"):
@@ -1090,7 +1092,7 @@ def render():
                                 st.session_state.mostrar_agendar = False
                                 st.rerun()
                             except Exception as e:
-                                alert(str(e), "error")
+                                alert(mensaje_error(e), "error")
         # ---------- EXPANDER: REAGENDAR CITA ----------
         if st.session_state.get("mostrar_reagendar"):
             cita_para_reagendar = None
@@ -1240,7 +1242,7 @@ def render():
                                     st.session_state.mostrar_reagendar = False
                                     st.rerun()
                                 except Exception as e:
-                                    alert(str(e), "error")
+                                    alert(mensaje_error(e), "error")
 
         # ---------- EXPANDER: CANCELAR CITA ----------
         if st.session_state.get("mostrar_cancelar_cita"):
@@ -1302,7 +1304,7 @@ def render():
                                     st.session_state.mostrar_cancelar_cita = False
                                     st.rerun()
                                 except Exception as e:
-                                    alert(str(e), "error")
+                                    alert(mensaje_error(e), "error")
 
         # ---------- EXPANDER: CANCELAR COTIZACIÓN ----------
         if st.session_state.get("mostrar_cancelar_cot"):
@@ -1324,7 +1326,7 @@ def render():
                         st.session_state.mostrar_cancelar_cot = False
                         st.rerun()
                     except Exception as e:
-                        alert(str(e), "error")
+                        alert(mensaje_error(e), "error")
 
         # ---------- EXPANDER: FINALIZAR COTIZACIÓN ----------
         if st.session_state.get("mostrar_finalizar"):
@@ -1349,7 +1351,7 @@ def render():
                             st.session_state.mostrar_finalizar = False
                             st.rerun()
                         except Exception as e:
-                            alert(str(e), "error")
+                            alert(mensaje_error(e), "error")
 
         # ---------- CLIENTE ----------
         st.markdown('<hr class="divider">', unsafe_allow_html=True)
