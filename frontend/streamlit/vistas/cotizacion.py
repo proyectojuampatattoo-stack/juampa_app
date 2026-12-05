@@ -164,27 +164,26 @@ def render():
  
         # ---------- COLUMNA DERECHA: Card fija ----------
         with col_derecha:
-            st.markdown('<div class="cot-sidebar-resaltado">', unsafe_allow_html=True)
-            st.markdown(
-                '<div style="font-size:0.78rem;color:#F8FAFC;text-transform:uppercase;font-weight:700;letter-spacing:0.05em;margin-bottom:0.65rem;">Sin apuro por la fecha</div>',
-                unsafe_allow_html=True,
-            )
-            st.markdown(
-                '<div style="display:grid;grid-template-columns:auto 1fr;gap:0.5rem 1rem;margin-bottom:0.5rem;">'
-                '<div style="color:#CBD5E1;font-size:0.72rem;text-transform:uppercase;letter-spacing:0.04em;">Estado</div>'
-                '<div style="color:#F8FAFC;font-weight:600;">Solo cotizando</div>'
-                '<div style="color:#CBD5E1;font-size:0.72rem;text-transform:uppercase;letter-spacing:0.04em;">Fecha</div>'
-                '<div style="color:#F8FAFC;font-weight:600;">No requerida</div>'
-                '<div style="color:#CBD5E1;font-size:0.72rem;text-transform:uppercase;letter-spacing:0.04em;">Pago</div>'
-                '<div style="color:#F8FAFC;font-weight:600;">No requerido</div>'
-                '</div>',
-                unsafe_allow_html=True,
-            )
-            st.markdown(
-                '<div style="color:#F8FAFC;margin-top:0.75rem;">Después de guardar podrás registrar un abono y elegir un bloque libre.<br>La confirmación requiere un abono mínimo de $20.000.</div>',
-                unsafe_allow_html=True,
-            )
-            st.markdown('</div>', unsafe_allow_html=True)
+            with st.container(border=True):
+                st.markdown(
+                    '<div style="font-size:0.78rem;color:#93c5fd;text-transform:uppercase;font-weight:700;letter-spacing:0.05em;margin-bottom:0.65rem;">Sin apuro por la fecha</div>',
+                    unsafe_allow_html=True,
+                )
+                st.markdown(
+                    '<div style="display:grid;grid-template-columns:auto 1fr;gap:0.5rem 1rem;margin-bottom:0.5rem;">'
+                    '<div style="color:#a1a1aa;font-size:0.72rem;text-transform:uppercase;letter-spacing:0.04em;">Estado</div>'
+                    '<div style="color:#ffffff;font-weight:600;">Solo cotizando</div>'
+                    '<div style="color:#a1a1aa;font-size:0.72rem;text-transform:uppercase;letter-spacing:0.04em;">Fecha</div>'
+                    '<div style="color:#ffffff;font-weight:600;">No requerida</div>'
+                    '<div style="color:#a1a1aa;font-size:0.72rem;text-transform:uppercase;letter-spacing:0.04em;">Pago</div>'
+                    '<div style="color:#ffffff;font-weight:600;">No requerido</div>'
+                    '</div>',
+                    unsafe_allow_html=True,
+                )
+                st.markdown(
+                    '<div style="color:#ffffff;margin-top:0.75rem;">Después de guardar podrás registrar un abono y elegir un bloque libre.<br>La confirmación requiere un abono mínimo de $20.000.</div>',
+                    unsafe_allow_html=True,
+                )
         # ---------- COLUMNA IZQUIERDA: Formulario ----------
         with col_izquierda:
             # ----- PASO 1: CLIENTE -----
@@ -288,20 +287,16 @@ def render():
                             else:
                                 estado_campo("Correo inválido. Ejemplo: usuario@dominio.cl", False)
 
-                    col_medio, col_insta = st.columns(2)
-                    with col_medio:
-                        medio_opciones = list(CIUDADES) if CIUDADES else ["Instagram", "WhatsApp", "Recomendación"]
-                        medio_index = None
-                        if datos_cli.get("medio_contacto") and datos_cli.get("medio_contacto") in medio_opciones:
-                            medio_index = medio_opciones.index(datos_cli.get("medio_contacto"))
-                        medio = st.selectbox(
-                            "Medio de contacto (opcional)",
-                            medio_opciones,
-                            index=medio_index,
-                            placeholder="Elige una opción",
-                            key="wizard_cli_medio",
-                            disabled=cliente_existente,
-                        )
+                    medio = st.selectbox(
+                        "Medio de contacto (opcional)",
+                        ["Instagram", "WhatsApp", "Recomendación"],
+                        index=None,
+                        placeholder="Elige una opción",
+                        key="wizard_cli_medio",
+                        disabled=cliente_existente,
+                    )
+
+                    col_insta, col_sexo, col_edad, col_ciudad = st.columns(4)
                     with col_insta:
                         instagram = st.text_input(
                             "Instagram (opcional)",
@@ -310,8 +305,6 @@ def render():
                             value=datos_cli.get("instagram", "") or "",
                             disabled=cliente_existente,
                         )
-
-                    col_sexo, col_edad, col_ciudad = st.columns(3)
                     with col_sexo:
                         sexo_opciones = list(SEXOS)
                         sexo_index = None
@@ -384,6 +377,11 @@ def render():
                                 "wizard_cli_apellido",
                                 "wizard_cli_telefono",
                                 "wizard_cli_correo",
+                                "wizard_cli_medio",
+                                "wizard_cli_instagram",
+                                "wizard_cli_sexo",
+                                "wizard_cli_edad",
+                                "wizard_cli_ciudad",
                             ):
                                 st.session_state.pop(key, None)
                             st.rerun()
@@ -489,21 +487,16 @@ def render():
                         )
                         st.markdown(f'<div style="color:#8b949e;font-size:0.7rem;">→ {clp(monto)}</div>', unsafe_allow_html=True)
 
-
-                    col_cat, col_obs = st.columns(2)
-                    with col_cat:
-                        categoria = st.text_input(
-                            "Categoría (opcional)",
-                            placeholder="Ej: Personaje, Retrato, Geometrío, etc.",
-                            key="wizard_opt_categoria",
-                        )
-                    with col_obs:
-                        observaciones = st.text_area(
-                            "Observaciones (opcional)",
-                            placeholder="Ej: piel sensible",
-                            max_chars=500,
-                            key="wizard_opt_obs",
-                        )
+                    responsable_nombre = user.get("nombre")
+                    responsable_id = user.get("id_usuario")
+                    st.markdown(
+                        '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;margin-top:0.5rem;">Responsable (sesión actual)</div>',
+                        unsafe_allow_html=True,
+                    )
+                    st.markdown(
+                        f'<div style="color:#ffffff;font-weight:600;">{_e(responsable_nombre)}</div>',
+                        unsafe_allow_html=True,
+                    )
 
                     col_btn1, col_btn2, col_btn3 = st.columns(3)
                     with col_btn1:
@@ -512,9 +505,6 @@ def render():
                         atras = st.form_submit_button("Volver al Cliente", type="secondary", width="stretch")
                     with col_btn3:
                         cancelar = st.form_submit_button("Cancelar", type="secondary", width="stretch")
-
-                    responsable_nombre = user.get("nombre")
-                    responsable_id = user.get("id_usuario")
 
                     if submitted:
                         if not monto_cotizado_valido(monto):
@@ -531,8 +521,6 @@ def render():
                                 "estilo": estilo,
                                 "zona_cuerpo": zona,
                                 "tamano": tamano,
-                                "categoria": categoria or None,
-                                "observaciones": observaciones or None,
                             }
                             st.session_state.wizard_cot_monto_valor = monto
                             st.session_state.wizard_cot_responsable = responsable_nombre
@@ -548,11 +536,10 @@ def render():
                         st.session_state.cotizacion_estado = "listado"
                         st.rerun()
  
-            # ----- PASO 3: RESUMEN Y CONFIRMACIÓN -----
+            # ----- PASO 3: INFORMACIÓN OPCIONAL -----
             elif paso == 3:
-                st.markdown('<div class="cot-card-title">03 Resumen y confirmación</div>', unsafe_allow_html=True)
-                st.markdown('<div class="cot-card-subtitle">Revisa los datos antes de crear la cotización.</div>', unsafe_allow_html=True)
-
+                st.markdown('<div class="cot-card-title">03 Información opcional</div>', unsafe_allow_html=True)
+ 
                 cliente_guardado = st.session_state.get("wizard_datos_cliente") or {}
                 tatuaje_guardado = st.session_state.get("wizard_datos_tatuaje") or {}
                 nombre_cli = st.session_state.get("cliente_nombre", "")
@@ -562,50 +549,56 @@ def render():
                         f'{cliente_guardado.get("apellido", "")}'
                     ).strip()
                 nombre_tat = st.session_state.get("wizard_cot_responsable") or st.session_state.get("user", {}).get("nombre", "")
-
-                with st.container(border=True):
-                    st.markdown(
-                        '<div style="color:#ffffff;font-weight:700;font-size:1rem;margin-bottom:0.5rem;">Información Cotización</div>',
-                        unsafe_allow_html=True,
+ 
+                st.markdown(
+                    f"""
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+                        <div style="color:#ffffff;font-weight:700;">Información Cotización</div>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <div style="color:#a1a1aa;font-size:0.7rem;">Cliente</div>
+                        <div style="color:#ffffff;font-weight:600;">{nombre_cli}</div>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.25rem;">
+                        <div style="color:#a1a1aa;font-size:0.7rem;">Responsable</div>
+                        <div style="color:#ffffff;font-weight:600;">{nombre_tat}</div>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.25rem;">
+                        <div style="color:#a1a1aa;font-size:0.7rem;">Monto cotizado</div>
+                        <div style="color:#ffffff;font-weight:600;">{clp(st.session_state.get('wizard_cot_monto_valor', 0))}</div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+ 
+                col_insta, col_cat = st.columns(2)
+                with col_insta:
+                    instagram_opt = st.text_input("Instagram (opcional)", placeholder="@usuario", key="wizard_opt_instagram")
+                with col_cat:
+                    categoria_opt = st.text_input("Categoría (opcional)", key="wizard_opt_categoria")
+ 
+                col_sexo, col_edad, col_ciudad = st.columns(3)
+                with col_sexo:
+                    sexo_opt = st.selectbox(
+                        "Sexo (opcional)",
+                        list(SEXOS),
+                        index=None,
+                        placeholder="Elige una opción",
+                        key="wizard_opt_sexo",
                     )
-                    st.markdown(
-                        f"""
-                        <div style="display:flex;justify-content:space-between;align-items:center;">
-                            <div style="color:#CBD5E1;font-size:0.75rem;">Cliente</div>
-                            <div style="color:#F8FAFC;font-weight:600;">{nombre_cli}</div>
-                        </div>
-                        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.35rem;">
-                            <div style="color:#CBD5E1;font-size:0.75rem;">Responsable</div>
-                            <div style="color:#F8FAFC;font-weight:600;">{nombre_tat}</div>
-                        </div>
-                        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.35rem;">
-                            <div style="color:#CBD5E1;font-size:0.75rem;">Estilo</div>
-                            <div style="color:#F8FAFC;font-weight:600;">{tatuaje_guardado.get('estilo') or '—'}</div>
-                        </div>
-                        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.35rem;">
-                            <div style="color:#CBD5E1;font-size:0.75rem;">Zona del cuerpo</div>
-                            <div style="color:#F8FAFC;font-weight:600;">{tatuaje_guardado.get('zona_cuerpo') or '—'}</div>
-                        </div>
-                        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.35rem;">
-                            <div style="color:#CBD5E1;font-size:0.75rem;">Tamaño</div>
-                            <div style="color:#F8FAFC;font-weight:600;">{tatuaje_guardado.get('tamano') or '—'}</div>
-                        </div>
-                        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.35rem;">
-                            <div style="color:#CBD5E1;font-size:0.75rem;">Categoría</div>
-                            <div style="color:#F8FAFC;font-weight:600;">{tatuaje_guardado.get('categoria') or '—'}</div>
-                        </div>
-                        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.35rem;">
-                            <div style="color:#CBD5E1;font-size:0.75rem;">Monto cotizado</div>
-                            <div style="color:#F8FAFC;font-weight:600;">{clp(st.session_state.get('wizard_cot_monto_valor', 0))}</div>
-                        </div>
-                        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.35rem;">
-                            <div style="color:#CBD5E1;font-size:0.75rem;">Observaciones</div>
-                            <div style="color:#F8FAFC;font-weight:600;">{tatuaje_guardado.get('observaciones') or '—'}</div>
-                        </div>
-                        """,
-                        unsafe_allow_html=True,
+                with col_edad:
+                    edad_opt = st.number_input("Edad (opcional)", min_value=14, max_value=100, value=None, key="wizard_opt_edad")
+                with col_ciudad:
+                    ciudad_opt = st.selectbox(
+                        "Ciudad (opcional)",
+                        list(CIUDADES),
+                        index=None,
+                        placeholder="Elige una opción",
+                        key="wizard_opt_ciudad",
                     )
-
+ 
+                observaciones = st.text_area("Observaciones (opcional)", key="wizard_opt_obs")
+ 
                 total_pagado = 0
                 if total_pagado == 0:
                     estado_caja = "Solo cotizando"
@@ -613,7 +606,7 @@ def render():
                     estado_caja = "Abono pendiente"
                 else:
                     estado_caja = "Abonado/confirmado"
-
+ 
                 col_btn1, col_btn2, col_btn3 = st.columns(3)
                 with col_btn1:
                     atras = st.button("Volver al Tatuaje", key="wizard_opt_atras", type="secondary", width="stretch")
@@ -621,11 +614,11 @@ def render():
                     pass
                 with col_btn3:
                     guardar = st.button("✓ Guardar Cotización", type="primary", key="wizard_opt_guardar", width="stretch")
-
+ 
                 if atras:
                     st.session_state.cotizacion_paso = 2
                     st.rerun()
-
+ 
                 if guardar:
                     id_cliente = st.session_state.get("id_cliente")
                     nombre_tat = st.session_state.get("wizard_cot_responsable") or st.session_state.get("user", {}).get("nombre", "")
@@ -659,7 +652,7 @@ def render():
                             )
                             datos_tatuaje = SimpleNamespace(
                                 estilo=tatuaje_guardado["estilo"],
-                                categoria=tatuaje_guardado.get("categoria"),
+                                categoria=None,
                                 zona_cuerpo=tatuaje_guardado["zona_cuerpo"],
                                 tamano=tatuaje_guardado["tamano"],
                             )
@@ -668,7 +661,7 @@ def render():
                                 rol_usuario=user.get("rol"),
                                 monto_cotizado=st.session_state.get("wizard_cot_monto_valor", 0),
                                 estado_caja=estado_caja,
-                                observaciones=tatuaje_guardado.get("observaciones"),
+                                observaciones=observaciones or None,
                                 resultado_encuesta=None,
                             )
                             with get_db() as db:
@@ -1334,12 +1327,16 @@ def render():
                 )
 
                 with st.form("form_finalizar_ficha"):
+                    encuesta_val = st.number_input(
+                        "Resultado Encuesta 1-5 (opcional)", min_value=1, max_value=5, value=None,
+                        key="finalizar_encuesta_ficha",
+                    )
 
                     if st.form_submit_button("Finalizar", type="primary", width="stretch"):
                         try:
                             with get_db() as db:
                                 cotizaciones_svc.finalizar_cotizacion(
-                                    db, id_cotizacion, resultado_encuesta=None, user=user
+                                    db, id_cotizacion, resultado_encuesta=encuesta_val, user=user
                                 )
                             st.session_state.mostrar_finalizar = False
                             st.rerun()

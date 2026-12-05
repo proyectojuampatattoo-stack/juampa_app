@@ -12,7 +12,7 @@ def render_table(data, key="tabla"):
     st.dataframe(data, width='stretch', key=key, hide_index=True)
 
 
-def render_tabla_estilizada(data, key="tabla", class_name=None, titulo=None, subtitulo=None):
+def render_tabla_estilizada(data, key="tabla", class_name=None):
     """Renderiza una lista de dicts como tabla HTML estilizada con badges de estado
     y montos alineados a la derecha."""
     if not data:
@@ -34,22 +34,11 @@ def render_tabla_estilizada(data, key="tabla", class_name=None, titulo=None, sub
     table_classes = "tabla-estilizada"
     if class_name:
         table_classes += f" {class_name}"
-
-    html = []
-    if titulo:
-        html.append(
-            f'<div style="color:#F8FAFC;font-size:1rem;font-weight:700;margin-bottom:0.25rem;letter-spacing:-0.01em;">{titulo}</div>'
-        )
-        if subtitulo:
-            html.append(
-                f'<div style="color:#A1A1AA;font-size:0.75rem;margin:0 0 0.75rem 0;">{subtitulo}</div>'
-            )
-
-    html.append(f'<table class="{table_classes}">')
+    html = [f'<table class="{table_classes}">']
     html.append("<thead><tr>")
     for col in df.columns:
         align = ' style="text-align:right;"' if col in monto_cols else ""
-        html.append(f"<th{align}>{str(col).upper()}</th>")
+        html.append(f"<th{align}>{col}</th>")
     html.append("</tr></thead><tbody>")
 
     for _, fila in df.iterrows():
