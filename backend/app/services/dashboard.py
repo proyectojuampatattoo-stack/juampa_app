@@ -87,7 +87,7 @@ def obtener_seguimientos(db, current_user):
               AND r.fecha_confirmado_envio IS NULL
               AND ci.fecha_cita = CURRENT_DATE + 1
               """ + filtro + """
-                        ORDER BY ci.hora_bloque
+            ORDER BY ci.hora_bloque
             """,
             params,
         )

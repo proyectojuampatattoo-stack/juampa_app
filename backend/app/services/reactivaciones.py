@@ -29,14 +29,14 @@ def generar_pendientes(db, user):
       - 'Reactivacion Cotizacion': cotizaciones estancadas > 3 días
         (Solo cotizando / Abono pendiente).
       - 'Recordatorio Dia Previo': citas Agendadas para mañana.
-      - 'Encuesta Satisfaccion': citas Atendidas de hoy.
+      - 'Encuesta Satisfaccion': citas Atendidas de los últimos 7 días.
 
-    No crea una reactivacion si ya existe una con el mismo tipo y
-    fecha_confirmado_envio IS NULL para esa cotizacion.
+    Evita duplicar pendientes, reactivaciones recientes y recordatorios del día.
     """
     id_usuario = user.get("id_usuario")
     with db.cursor() as cur:
-        # 1) Reactivacion Cotizacion para cotizaciones estancadas > 3 dias
+        # 1) Reactivacion Cotizacion: estancadas > 3 dias, sin pendiente
+        #    ni confirmada en los ultimos 3 dias
         cur.execute(
             """
             INSERT INTO public.reactivaciones
@@ -49,12 +49,17 @@ def generar_pendientes(db, user):
                   SELECT 1 FROM public.reactivaciones r
                   WHERE r.id_cotizacion = c.id_cotizacion
                     AND r.tipo_mensaje = 'Reactivacion Cotizacion'
+                    AND (
+                        r.fecha_confirmado_envio IS NULL
+                        OR r.fecha_confirmado_envio >= CURRENT_TIMESTAMP - INTERVAL '3 days'
+                    )
               )
             """,
             (id_usuario,),
         )
 
-        # 2) Recordatorio Dia Previo para citas Agendadas de manana
+        # 2) Recordatorio Dia Previo: citas Agendadas de manana,
+        #    una por cotizacion y por dia
         cur.execute(
             """
             INSERT INTO public.reactivaciones
@@ -67,20 +72,22 @@ def generar_pendientes(db, user):
                   SELECT 1 FROM public.reactivaciones r
                   WHERE r.id_cotizacion = ci.id_cotizacion
                     AND r.tipo_mensaje = 'Recordatorio Dia Previo'
+                    AND r.fecha_generacion::date = CURRENT_DATE
               )
             """,
             (id_usuario,),
         )
 
-        # 3) Encuesta Satisfaccion para citas Atendidas de hoy
+        # 3) Encuesta Satisfaccion: citas Atendidas de los ultimos 7 dias,
+        #    una sola vez por cotizacion
         cur.execute(
             """
             INSERT INTO public.reactivaciones
                 (id_cotizacion, tipo_mensaje, id_usuario_confirma)
-            SELECT ci.id_cotizacion, 'Encuesta Satisfaccion', %s
+            SELECT DISTINCT ci.id_cotizacion, 'Encuesta Satisfaccion', %s
             FROM public.citas ci
             WHERE ci.estado_cita = 'Atendida'
-              AND ci.fecha_cita = CURRENT_DATE
+              AND ci.fecha_cita BETWEEN CURRENT_DATE - 7 AND CURRENT_DATE
               AND NOT EXISTS (
                   SELECT 1 FROM public.reactivaciones r
                   WHERE r.id_cotizacion = ci.id_cotizacion
