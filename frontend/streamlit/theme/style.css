@@ -2398,3 +2398,109 @@ label, [data-testid="stWidgetLabel"] p,
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
 }
+
+:is(
+    input[type="text"],
+    input[type="password"],
+    input[type="number"],
+    input[type="search"],
+    textarea,
+    [data-baseweb="input"] input,
+    [data-baseweb="base-input"] input,
+    [data-baseweb="textarea"] textarea,
+    [data-testid="stTextInput"] input,
+    [data-testid="stNumberInput"] input,
+    [data-testid="stTextArea"] textarea
+):not([data-baseweb="popover"] *) {
+    background-color: #111827 !important;
+    color: #F8FAFC !important;
+    -webkit-text-fill-color: #F8FAFC !important;
+    caret-color: #FF2E54 !important;
+}
+
+:is(
+    input[type="text"],
+    input[type="password"],
+    input[type="number"],
+    input[type="search"],
+    textarea,
+    [data-baseweb="input"] input,
+    [data-baseweb="base-input"] input,
+    [data-baseweb="textarea"] textarea,
+    [data-testid="stTextInput"] input,
+    [data-testid="stNumberInput"] input,
+    [data-testid="stTextArea"] textarea
+):not([data-baseweb="popover"] *):hover,
+:is(
+    input[type="text"],
+    input[type="password"],
+    input[type="number"],
+    input[type="search"],
+    textarea,
+    [data-baseweb="input"] input,
+    [data-baseweb="base-input"] input,
+    [data-baseweb="textarea"] textarea,
+    [data-testid="stTextInput"] input,
+    [data-testid="stNumberInput"] input,
+    [data-testid="stTextArea"] textarea
+):not([data-baseweb="popover"] *):focus,
+:is(
+    input[type="text"],
+    input[type="password"],
+    input[type="number"],
+    input[type="search"],
+    textarea,
+    [data-baseweb="input"] input,
+    [data-baseweb="base-input"] input,
+    [data-baseweb="textarea"] textarea,
+    [data-testid="stTextInput"] input,
+    [data-testid="stNumberInput"] input,
+    [data-testid="stTextArea"] textarea
+):not([data-baseweb="popover"] *):active {
+    background-color: #111827 !important;
+    color: #F8FAFC !important;
+    -webkit-text-fill-color: #F8FAFC !important;
+    caret-color: #FF2E54 !important;
+}
+
+input:-webkit-autofill:not([data-baseweb="popover"] *),
+input:-webkit-autofill:hover:not([data-baseweb="popover"] *),
+input:-webkit-autofill:focus:not([data-baseweb="popover"] *),
+input:-webkit-autofill:active:not([data-baseweb="popover"] *) {
+    -webkit-box-shadow: 0 0 0 1000px #111827 inset !important;
+    -webkit-text-fill-color: #F8FAFC !important;
+    caret-color: #FF2E54 !important;
+}
+
+[data-baseweb="popover"]:has([data-baseweb="calendar"]),
+[data-baseweb="popover"]:has([data-testid="stDateInputCalendar"]) {
+    background-color: #ffffff !important;
+    color: #111827 !important;
+    -webkit-text-fill-color: #111827 !important;
+}
+
+[data-baseweb="popover"]:has([data-baseweb="calendar"]) [role="listbox"],
+[data-baseweb="popover"]:has([data-baseweb="calendar"]) [role="option"],
+[data-baseweb="popover"]:has([data-testid="stDateInputCalendar"]) [role="listbox"],
+[data-baseweb="popover"]:has([data-testid="stDateInputCalendar"]) [role="option"] {
+    background-color: #ffffff !important;
+    color: #111827 !important;
+    -webkit-text-fill-color: #111827 !important;
+}
+
+[data-baseweb="popover"]:has([data-baseweb="calendar"]) *,
+[data-baseweb="popover"]:has([data-testid="stDateInputCalendar"]) *,
+[data-baseweb="calendar"],
+[data-baseweb="calendar"] *,
+[data-testid="stDateInputCalendar"],
+[data-testid="stDateInputCalendar"] * {
+    color: #111827 !important;
+    -webkit-text-fill-color: #111827 !important;
+}
+
+[data-baseweb="calendar"],
+[data-baseweb="calendar"] header,
+[data-baseweb="calendar"] > div:first-child,
+[data-testid="stDateInputCalendar"] {
+    background-color: #ffffff !important;
+}

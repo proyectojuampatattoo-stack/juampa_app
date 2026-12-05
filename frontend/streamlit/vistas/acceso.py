@@ -289,11 +289,16 @@ def render():
             display: block !important;
         }
 
-        .stTextInput > div > div > input {
-            background-color: #1c252f !important;
+        .stTextInput > div > div > input,
+        .stTextInput > div > div > input:hover,
+        .stTextInput > div > div > input:focus,
+        .stTextInput > div > div > input:active {
+            background-color: #111827 !important;
             border: 1px solid #465361 !important;
             border-radius: 8px !important;
-            color: #ffffff !important;
+            color: #F8FAFC !important;
+            -webkit-text-fill-color: #F8FAFC !important;
+            caret-color: #FF2E54 !important;
             padding: 0.75rem 1rem !important;
             font-size: 0.875rem !important;
         }
