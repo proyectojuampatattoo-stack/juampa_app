@@ -1,5 +1,3 @@
-import html
-
 import streamlit as st
 from utils.db import get_db
 from utils.session import is_dueno
@@ -79,25 +77,18 @@ def render():
         if not tatuadores:
             st.info("No hay tatuadores registrados.")
         else:
-            with st.container(key="usuarios_tabla_header"):
-                h_nombre, h_estado, h_accion = st.columns([2, 1, 1])
-                with h_nombre:
-                    st.markdown(
-                        '<div class="usuarios-list-header">Nombre</div>',
-                        unsafe_allow_html=True,
-                    )
-                with h_estado:
-                    st.markdown(
-                        '<div class="usuarios-list-header">Estado</div>',
-                        unsafe_allow_html=True,
-                    )
-                with h_accion:
-                    st.markdown(
-                        '<div class="usuarios-list-header">Acción</div>',
-                        unsafe_allow_html=True,
-                    )
+            # Encabezados
+            h_nombre, h_estado, h_accion = st.columns([2, 1, 1])
+            with h_nombre:
+                st.markdown('<div style="color:#a1a1aa;font-size:0.7rem;text-transform:uppercase;font-weight:600;">Nombre</div>', unsafe_allow_html=True)
+            with h_estado:
+                st.markdown('<div style="color:#a1a1aa;font-size:0.7rem;text-transform:uppercase;font-weight:600;">Estado</div>', unsafe_allow_html=True)
+            with h_accion:
+                st.markdown('<div style="color:#a1a1aa;font-size:0.7rem;text-transform:uppercase;font-weight:600;">Acción</div>', unsafe_allow_html=True)
 
-            for indice, u in enumerate(tatuadores):
+            st.markdown('<div style="margin-top:0.5rem;"></div>', unsafe_allow_html=True)
+
+            for u in tatuadores:
                 id_u = u.get("id_usuario")
                 nombre = u.get("nombre", "—")
                 correo = u.get("correo", "—")
@@ -106,35 +97,13 @@ def render():
 
                 col_nom, col_est, col_acc = st.columns([2, 1, 1])
                 with col_nom:
-                    st.markdown(
-                        '<div class="usuario-fila-campo">'
-                        '<span class="usuario-campo-label">Nombre</span>'
-                        f'<span class="usuario-nombre">{html.escape(str(nombre))}</span>'
-                        '</div>',
-                        unsafe_allow_html=True,
-                    )
-                    st.markdown(
-                        '<div class="usuario-fila-campo">'
-                        '<span class="usuario-campo-label">Correo</span>'
-                        f'<span class="usuario-correo">{html.escape(str(correo))}</span>'
-                        '</div>',
-                        unsafe_allow_html=True,
-                    )
+                    st.markdown(f'<div style="color:#ffffff;font-size:0.85rem;">{nombre}</div>', unsafe_allow_html=True)
+                    st.markdown(f'<div style="color:#a1a1aa;font-size:0.7rem;">{correo}</div>', unsafe_allow_html=True)
                 with col_est:
                     estado_texto = "Activo" if activo else "Inactivo"
-                    estado_clase = "usuario-estado-activo" if activo else "usuario-estado-inactivo"
-                    st.markdown(
-                        '<div class="usuario-fila-campo">'
-                        '<span class="usuario-campo-label">Estado</span>'
-                        f'<span class="usuario-estado {estado_clase}">{estado_texto}</span>'
-                        '</div>',
-                        unsafe_allow_html=True,
-                    )
+                    estado_color = "#00d084" if activo else "#e50914"
+                    st.markdown(f'<div style="color:{estado_color};font-size:0.8rem;font-weight:600;">{estado_texto}</div>', unsafe_allow_html=True)
                 with col_acc:
-                    st.markdown(
-                        '<div class="usuario-campo-label">Acciones</div>',
-                        unsafe_allow_html=True,
-                    )
                     if st.button("Enviar enlace de clave", key=f"enlace_{id_u}", width="stretch", type="secondary"):
                         from utils.auth import enviar_recuperacion_clave
                         success, message = enviar_recuperacion_clave(u["correo"])
@@ -158,8 +127,10 @@ def render():
                                 st.rerun()
                             except Exception as e:
                                 alert(str(e), "error")
-                if indice < len(tatuadores) - 1:
-                    st.divider()
+                st.markdown(
+                    '<div style="border-top:1px solid rgba(255,255,255,0.10);margin:0.75rem 0;"></div>',
+                    unsafe_allow_html=True,
+                )
 
     st.markdown('<hr class="divider">', unsafe_allow_html=True)
     panel_title("Todos los Usuarios")
