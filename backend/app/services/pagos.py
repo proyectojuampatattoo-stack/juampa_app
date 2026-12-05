@@ -19,14 +19,16 @@ def registrar_pago(db, datos, id_usuario):
     validar_abono(datos.tipo_pago, datos.monto)
 
     with db.cursor() as cur:
-        # Obtener estado actual y monto de la cotización
+        # Obtener estado actual, monto y pagos previos de la cotización
         cur.execute(
             """
-            SELECT estado_caja, monto_cotizado
+            SELECT estado_caja, monto_cotizado,
+                   (SELECT COALESCE(SUM(monto), 0) FROM public.pagos
+                    WHERE id_cotizacion = %s) AS total_pagado_previo
             FROM public.cotizaciones
             WHERE id_cotizacion = %s
             """,
-            (datos.id_cotizacion,),
+            (datos.id_cotizacion, datos.id_cotizacion),
         )
         row = cur.fetchone()
         if not row:
@@ -34,6 +36,12 @@ def registrar_pago(db, datos, id_usuario):
 
         estado_actual = row["estado_caja"]
         monto_cotizado = row["monto_cotizado"]
+        saldo = monto_cotizado - row["total_pagado_previo"]
+        if datos.monto > saldo:
+            saldo_formateado = f"{saldo:,.0f}".replace(",", ".")
+            raise ValueError(
+                f"El pago no puede superar el saldo pendiente (${saldo_formateado})."
+            )
 
         # Insertar el pago
         cur.execute(
