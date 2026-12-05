@@ -459,10 +459,10 @@ def marcar_atendida(db, id_cita, user):
         if user_rol != "dueno" and cita["id_tatuador"] != id_usuario:
             raise ValueError("No tienes permiso para marcar esta cita como atendida.")
 
-        if cita["estado_cita"] != "Agendada":
+        if cita["estado_cita"] not in ("Agendada", "Reagendada"):
             raise ValueError(
-                f"Solo se puede marcar como atendida una cita 'Agendada'. "
-                f"Estado actual: '{cita['estado_cita']}'."
+                "Solo se puede marcar como atendida una cita activa "
+                f"(Agendada o Reagendada). Estado actual: '{cita['estado_cita']}'"
             )
 
         cur.execute(

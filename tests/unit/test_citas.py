@@ -506,6 +506,21 @@ def test_marcar_atendida(mock_db):
     assert "estado_cita = 'Atendida'" in args
 
 
+def test_marcar_atendida_reagendada_ok(mock_db):
+    conn, cur = mock_db
+    cur.fetchone.return_value = {
+        "id_cita": "cita-1", "estado_cita": "Reagendada", "id_tatuador": "tat-1",
+    }
+
+    resultado = marcar_atendida(conn, "cita-1",
+                                {"id_usuario": "tat-1", "rol": "tatuador"})
+
+    assert resultado == {"id_cita": "cita-1"}
+    args = cur.execute.call_args_list[-1][0][0]
+    assert "SET estado_cita = 'Atendida'" in args
+    conn.commit.assert_called_once()
+
+
 def test_marcar_atendida_no_agendada_raise(mock_db):
     conn, cur = mock_db
     cur.fetchone.return_value = {
