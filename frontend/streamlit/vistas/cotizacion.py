@@ -17,7 +17,6 @@ from utils.formato import (
     monto_cotizado_valido,
     MONTO_COTIZADO_MINIMO,
     INCREMENTO_MONTO_COTIZADO,
-    hoy_chile,
 )
 from utils.agenda import ESTADOS_CITA_ACTIVA
 from datetime import date
@@ -30,7 +29,6 @@ def _e(valor):
 
 def render():
     load_theme()
-    fecha_hoy = hoy_chile()
 
     if not st.session_state.get("access_token"):
         st.session_state.page = "acceso"
@@ -1025,14 +1023,14 @@ def render():
                     id_tatuador = cot.get("id_tatuador")
                     fecha_base = st.session_state.get(
                         "agendar_fecha_ficha",
-                        st.session_state.get("agendar_fecha_seleccionada", fecha_hoy),
+                        st.session_state.get("agendar_fecha_seleccionada", date.today()),
                     )
                     if isinstance(fecha_base, str):
                         fecha_base = date.fromisoformat(fecha_base[:10])
                     elif not isinstance(fecha_base, date):
-                        fecha_base = fecha_hoy
-                    if fecha_base < fecha_hoy:
-                        fecha_base = fecha_hoy
+                        fecha_base = date.today()
+                    if fecha_base < date.today():
+                        fecha_base = date.today()
                     st.session_state["agendar_fecha_seleccionada"] = fecha_base.isoformat()
                     bloques_libres = []
                     try:
@@ -1045,7 +1043,7 @@ def render():
                     with col_fecha:
                         fecha_cita = st.date_input(
                             "Fecha *",
-                            min_value=fecha_hoy,
+                            min_value=date.today(),
                             value=fecha_base,
                             key="agendar_fecha_ficha",
                         )
@@ -1168,14 +1166,14 @@ def render():
 
                     fecha_base_reag = st.session_state.get(
                         "reagendar_fecha_ficha",
-                        st.session_state.get("reagendar_fecha_seleccionada", fecha_hoy),
+                        st.session_state.get("reagendar_fecha_seleccionada", date.today()),
                     )
                     if isinstance(fecha_base_reag, str):
                         fecha_base_reag = date.fromisoformat(fecha_base_reag[:10])
                     elif not isinstance(fecha_base_reag, date):
-                        fecha_base_reag = fecha_hoy
-                    if fecha_base_reag < fecha_hoy:
-                        fecha_base_reag = fecha_hoy
+                        fecha_base_reag = date.today()
+                    if fecha_base_reag < date.today():
+                        fecha_base_reag = date.today()
                     fecha_sel = fecha_base_reag.isoformat()
                     st.session_state["reagendar_fecha_seleccionada"] = fecha_sel
 
@@ -1202,7 +1200,7 @@ def render():
                             with col_fecha:
                                 nueva_fecha = st.date_input(
                                     "Nueva Fecha *",
-                                    min_value=fecha_hoy,
+                                    min_value=date.today(),
                                     value=fecha_base_reag,
                                     key="reagendar_fecha_ficha",
                                 )

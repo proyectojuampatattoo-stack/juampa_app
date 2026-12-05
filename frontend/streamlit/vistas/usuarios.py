@@ -127,10 +127,6 @@ def render():
                                 st.rerun()
                             except Exception as e:
                                 alert(str(e), "error")
-                st.markdown(
-                    '<div style="border-top:1px solid rgba(255,255,255,0.10);margin:0.75rem 0;"></div>',
-                    unsafe_allow_html=True,
-                )
 
     st.markdown('<hr class="divider">', unsafe_allow_html=True)
     panel_title("Todos los Usuarios")
