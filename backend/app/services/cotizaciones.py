@@ -23,7 +23,7 @@ def crear_cotizacion(db, datos):
         return {"id_cotizacion": row["id_cotizacion"]}
 
 
-def crear_cotizacion_completa(db, cliente, tatuaje, cotizacion):
+def crear_cotizacion_completa(db, cliente, tatuaje, cotizacion, id_cliente_existente=None):
     """Crea una cotización en una sola transacción, reutilizando el cliente permitido.
 
     Args:
@@ -42,7 +42,9 @@ def crear_cotizacion_completa(db, cliente, tatuaje, cotizacion):
 
     with db.cursor() as cur:
         cliente_existente_id = getattr(cliente, "id_cliente", None)
-        if cliente_existente_id:
+        if id_cliente_existente:
+            id_cliente = id_cliente_existente
+        elif cliente_existente_id:
             rol = getattr(cotizacion, "rol_usuario", None)
             id_usuario = cotizacion.id_tatuador
             if rol == "dueno":

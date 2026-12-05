@@ -665,7 +665,8 @@ def render():
                             )
                             with get_db() as db:
                                 res = cotizaciones_svc.crear_cotizacion_completa(
-                                    db, datos_cliente, datos_tatuaje, datos_cotizacion
+                                    db, datos_cliente, datos_tatuaje, datos_cotizacion,
+                                    id_cliente_existente=st.session_state.get("id_cliente"),
                                 )
                             st.success(f"Cotización creada: {res['id_cotizacion']}")
 
@@ -938,54 +939,62 @@ def render():
                     unsafe_allow_html=True,
                 )
  
-                col_monto, col_tipo = st.columns(2)
-                with col_tipo:
-                    tipo_pago = st.selectbox(
-                        "Tipo de Pago",
-                        ["Abono", "Saldo", "Nuevo Abono"],
-                        index=None,
-                        placeholder="Elige una opción",
-                        key="abono_tipo_ficha",
-                    )
+                if saldo_pendiente <= 0:
+                    st.info("La cotización no tiene saldo pendiente.")
+                else:
+                    col_monto, col_tipo = st.columns(2)
+                    with col_tipo:
+                        tipo_pago = st.selectbox(
+                            "Tipo de Pago",
+                            ["Abono", "Saldo", "Nuevo Abono"],
+                            index=None,
+                            placeholder="Elige una opción",
+                            key="abono_tipo_ficha",
+                        )
 
-                monto_minimo = 1 if tipo_pago == "Saldo" else 20000
-                # Asegurar valor por defecto en session_state
-                if "abono_monto_ficha" not in st.session_state:
-                    st.session_state.abono_monto_ficha = 20000
+                    monto_minimo = 1 if tipo_pago == "Saldo" else 20000
+                    # Asegurar valor por defecto en session_state
+                    if "abono_monto_ficha" not in st.session_state:
+                        st.session_state.abono_monto_ficha = min(20000, int(saldo_pendiente))
+                    elif st.session_state.abono_monto_ficha > saldo_pendiente:
+                        st.session_state.abono_monto_ficha = int(saldo_pendiente)
 
-                with col_monto:
-                    monto_pago = st.number_input(
-                        "Monto (CLP)",
-                        min_value=monto_minimo,
-                        step=5000,
-                        key="abono_monto_ficha",
-                    )
-                    if tipo_pago == "Saldo":
-                        st.caption("El saldo puede ser menor a $20.000.")
-                    else:
-                        st.caption("Abono: desde $20.000, con aumentos de $5.000.")
+                    with col_monto:
+                        monto_pago = st.number_input(
+                            "Monto (CLP)",
+                            min_value=min(monto_minimo, int(saldo_pendiente)),
+                            max_value=int(saldo_pendiente),
+                            step=5000,
+                            key="abono_monto_ficha",
+                        )
+                        if tipo_pago == "Saldo":
+                            st.caption("El saldo puede ser menor a $20.000.")
+                        else:
+                            st.caption("Abono: desde $20.000, con aumentos de $5.000.")
 
-                if st.button("Registrar Abono", key="btn_guardar_abono_ficha", type="primary", width="stretch"):
-                    if tipo_pago is None:
-                        alert("Elige una opción para el tipo de pago.", "error")
-                    elif tipo_pago in ("Abono", "Nuevo Abono") and monto_pago < 20000:
-                        alert("El abono mínimo para confirmar la cita es $20.000.", "error")
-                    elif tipo_pago == "Saldo" and monto_pago <= 0:
-                        alert("El monto de saldo debe ser mayor a 0.", "error")
-                    else:
-                        try:
-                            datos = SimpleNamespace(
-                                id_cotizacion=id_cotizacion,
-                                monto=monto_pago,
-                                tipo_pago=tipo_pago,
-                                id_usuario_registra=id_usuario,
-                            )
-                            with get_db() as db:
-                                pagos_svc.registrar_pago(db, datos, id_usuario)
-                            st.session_state.mostrar_abono = False
-                            st.rerun()
-                        except Exception as e:
-                            alert(str(e), "error")
+                    if st.button("Registrar Abono", key="btn_guardar_abono_ficha", type="primary", width="stretch"):
+                        if tipo_pago is None:
+                            alert("Elige una opción para el tipo de pago.", "error")
+                        elif monto_pago > saldo_pendiente:
+                            alert("El pago no puede superar el saldo pendiente (" + clp(saldo_pendiente) + ").", "error")
+                        elif tipo_pago in ("Abono", "Nuevo Abono") and monto_pago < 20000:
+                            alert("El abono mínimo para confirmar la cita es $20.000.", "error")
+                        elif tipo_pago == "Saldo" and monto_pago <= 0:
+                            alert("El monto de saldo debe ser mayor a 0.", "error")
+                        else:
+                            try:
+                                datos = SimpleNamespace(
+                                    id_cotizacion=id_cotizacion,
+                                    monto=monto_pago,
+                                    tipo_pago=tipo_pago,
+                                    id_usuario_registra=id_usuario,
+                                )
+                                with get_db() as db:
+                                    pagos_svc.registrar_pago(db, datos, id_usuario)
+                                st.session_state.mostrar_abono = False
+                                st.rerun()
+                            except Exception as e:
+                                alert(str(e), "error")
  
         # ---------- EXPANDER: AGENDAR CITA ----------
         if st.session_state.get("mostrar_agendar"):

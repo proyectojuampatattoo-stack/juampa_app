@@ -96,6 +96,63 @@ def test_crear_cotizacion_completa_reutiliza_cliente_del_tatuador(
     conn.commit.assert_called_once()
 
 
+def test_crear_cotizacion_completa_usa_cliente_existente_sin_insertar_cliente(mock_db):
+    conn, cur = mock_db
+    cur.fetchone.side_effect = [
+        {"id_tatuaje": "t-1"},
+        {"id_cotizacion": "c-1"},
+    ]
+    cliente = MagicMock(
+        nombre="Ana", apellido="Pérez", telefono="+56912345678",
+        correo="ana@example.com", instagram=None, sexo=None, edad=None,
+        ciudad=None, medio_contacto=None,
+    )
+    tatuaje = MagicMock(estilo="Tradicional", categoria=None, zona_cuerpo="Brazo", tamano="Mediano")
+    cotizacion = MagicMock(
+        id_tatuador="tat-1", monto_cotizado=50000,
+        estado_caja="Solo cotizando", observaciones=None,
+    )
+
+    resultado = crear_cotizacion_completa(
+        conn, cliente, tatuaje, cotizacion, id_cliente_existente="cli-9"
+    )
+
+    assert resultado["id_cliente"] == "cli-9"
+    assert not any(
+        "INSERT INTO public.clientes" in llamada.args[0]
+        for llamada in cur.execute.call_args_list
+    )
+    conn.commit.assert_called_once()
+
+
+def test_crear_cotizacion_completa_sin_cliente_existente_inserta_cliente(mock_db):
+    conn, cur = mock_db
+    cur.fetchone.side_effect = [
+        None,
+        {"id_cliente": "cli-1"},
+        {"id_tatuaje": "t-1"},
+        {"id_cotizacion": "c-1"},
+    ]
+    cliente = MagicMock(
+        id_cliente=None, nombre="Ana", apellido="Pérez", telefono="+56912345678",
+        correo="ana@example.com", instagram=None, sexo=None, edad=None,
+        ciudad=None, medio_contacto=None,
+    )
+    tatuaje = MagicMock(estilo="Tradicional", categoria=None, zona_cuerpo="Brazo", tamano="Mediano")
+    cotizacion = MagicMock(
+        id_tatuador="tat-1", monto_cotizado=50000,
+        estado_caja="Solo cotizando", observaciones=None,
+    )
+
+    resultado = crear_cotizacion_completa(conn, cliente, tatuaje, cotizacion)
+
+    assert resultado["id_cliente"] == "cli-1"
+    assert any(
+        "INSERT INTO public.clientes" in llamada.args[0]
+        for llamada in cur.execute.call_args_list
+    )
+
+
 def test_crear_cotizacion_completa_rechaza_cliente_de_otro_tatuador(
     mock_db, usuario_tatuador, datos_cliente, datos_tatuaje, datos_cotizacion
 ):
