@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from app.core.database import get_db_connection
 
 
@@ -34,6 +36,7 @@ def generar_pendientes(db, user):
     Evita duplicar pendientes, reactivaciones recientes y recordatorios del día.
     """
     id_usuario = user.get("id_usuario")
+    id_usuario = UUID(str(id_usuario)) if id_usuario else None
     with db.cursor() as cur:
         # 1) Reactivacion Cotizacion: estancadas > 3 dias, sin pendiente
         #    ni confirmada en los ultimos 3 dias
@@ -41,7 +44,7 @@ def generar_pendientes(db, user):
             """
             INSERT INTO public.reactivaciones
                 (id_cotizacion, tipo_mensaje, id_usuario_confirma)
-            SELECT c.id_cotizacion, 'Reactivacion Cotizacion', %s
+            SELECT c.id_cotizacion, 'Reactivacion Cotizacion', %s::uuid
             FROM public.cotizaciones c
             WHERE c.estado_caja IN ('Solo cotizando', 'Abono pendiente')
               AND (CURRENT_DATE - c.created_at::date) > 3
@@ -64,7 +67,7 @@ def generar_pendientes(db, user):
             """
             INSERT INTO public.reactivaciones
                 (id_cotizacion, tipo_mensaje, id_usuario_confirma)
-            SELECT ci.id_cotizacion, 'Recordatorio Dia Previo', %s
+            SELECT ci.id_cotizacion, 'Recordatorio Dia Previo', %s::uuid
             FROM public.citas ci
             WHERE ci.estado_cita = 'Agendada'
               AND ci.fecha_cita = CURRENT_DATE + 1
@@ -84,7 +87,7 @@ def generar_pendientes(db, user):
             """
             INSERT INTO public.reactivaciones
                 (id_cotizacion, tipo_mensaje, id_usuario_confirma)
-            SELECT DISTINCT ci.id_cotizacion, 'Encuesta Satisfaccion', %s
+            SELECT DISTINCT ci.id_cotizacion, 'Encuesta Satisfaccion', %s::uuid
             FROM public.citas ci
             WHERE ci.estado_cita = 'Atendida'
               AND ci.fecha_cita BETWEEN CURRENT_DATE - 7 AND CURRENT_DATE
