@@ -71,3 +71,18 @@ def test_obtener_seguimientos_retorna_tres_claves(mock_db, usuario_tatuador):
     resultado = obtener_seguimientos(conn, usuario_tatuador)
 
     assert set(resultado.keys()) == {"cotizaciones_sin_abono", "recordatorios_manana", "encuestas_pendientes"}
+
+
+def test_obtener_seguimientos_filtra_recordatorios_por_fecha_de_cita(
+    mock_db, usuario_tatuador
+):
+    conn, cur = mock_db
+    cur.fetchall.side_effect = [[], [], []]
+
+    obtener_seguimientos(conn, usuario_tatuador)
+
+    sql_recordatorios = cur.execute.call_args_list[1][0][0]
+    assert "ci.fecha_cita = CURRENT_DATE + 1" in sql_recordatorios
+    assert "JOIN public.citas ci" in sql_recordatorios
+    assert "LEFT JOIN public.citas ci" not in sql_recordatorios
+    assert "fecha_generacion::date = CURRENT_DATE + 1" not in sql_recordatorios
