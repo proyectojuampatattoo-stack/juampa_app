@@ -65,6 +65,8 @@ def render():
         st.session_state.mostrar_cancelar_cot = False
     if "mostrar_finalizar" not in st.session_state:
         st.session_state.mostrar_finalizar = False
+    if "cot_page" not in st.session_state:
+        st.session_state.cot_page = 1
 
     # ============================================================
     # ESTADO 1: LISTADO DE COTIZACIONES
@@ -127,12 +129,33 @@ def render():
             if not cots_filtradas:
                 st.info("No hay cotizaciones que coincidan con el filtro.")
             else:
+                # --- Paginación (patrón clientes) ---
+                PAGE_SIZE = 10
+
+                filtro_clave = (filtro_texto or "", filtro_estado)
+                filtro_previo = st.session_state.get("cot_filtro_previo")
+                tamano_previo = st.session_state.get("cot_tamano_previo")
+                if filtro_previo != filtro_clave or tamano_previo != len(cots_filtradas):
+                    st.session_state.cot_page = 1
+                st.session_state.cot_filtro_previo = filtro_clave
+                st.session_state.cot_tamano_previo = len(cots_filtradas)
+
+                total_paginas = max(1, (len(cots_filtradas) + PAGE_SIZE - 1) // PAGE_SIZE)
+                if st.session_state.cot_page > total_paginas:
+                    st.session_state.cot_page = 1
+                if st.session_state.cot_page < 1:
+                    st.session_state.cot_page = 1
+
+                inicio = (st.session_state.cot_page - 1) * PAGE_SIZE
+                fin = inicio + PAGE_SIZE
+                cots_pagina = cots_filtradas[inicio:fin]
+
                 cols_header = st.columns([1, 2, 1.4, 1, 1.4])
                 headers = ["Código", "Cliente", "Estado", "Monto", "Acción"]
                 for i, h in enumerate(headers):
                     cols_header[i].markdown(f"**{h}**")
 
-                for idx_c, c in enumerate(cots_filtradas):
+                for idx_c, c in enumerate(cots_pagina):
                     id_cot_full = str(c.get("id_cotizacion", ""))
                     codigo = id_cot_full[:8]
                     cliente = f"{c.get('cliente_nombre', '')} {c.get('cliente_apellido', '')}".strip(
@@ -141,19 +164,42 @@ def render():
                     monto = c.get("monto_cotizado", 0)
 
                     cols = st.columns([1, 2, 1.4, 1, 1.4], vertical_alignment="center")
-                    cols[0].markdown(f"**C-{_e(codigo)}**")
-                    cols[1].markdown(f"**{_e(cliente)}**")
+                    cols[0].markdown(f"C-{codigo}")
+                    cols[1].markdown(f"{_e(cliente)}")
                     cols[2].markdown(estado_badge(estado), unsafe_allow_html=True)
                     cols[3].markdown(f"**{clp(monto)}**")
                     with cols[4]:
-                        if st.button("Abrir →", key=f"abrir_tabla_{codigo}_{idx_c}", width='stretch', type="secondary"):
+                        if st.button("Abrir →", key=f"abrir_tabla_{codigo}_{idx_c}_{st.session_state.cot_page}", width='stretch', type="secondary"):
                             st.session_state.id_cotizacion_abierta = id_cot_full
                             st.session_state.cotizacion_estado = "ficha"
                             st.session_state.pop(f"_vh_aplicado_{id_cot_full}", None)
                             st.rerun()
 
-                st.caption(
-                    f"{len(cots_filtradas)} cotización(es) encontrada(s)")
+                # Paginación inferior
+                inicio_mostrar = inicio + 1
+                fin_mostrar = min(fin, len(cots_filtradas))
+                col_pag_info, col_pag_btns = st.columns([2, 1])
+                with col_pag_info:
+                    st.markdown(
+                        f'<div style="color:#a1a1aa;font-size:0.75rem;">'
+                        f'Mostrando {inicio_mostrar}–{fin_mostrar} de {len(cots_filtradas)} registros</div>',
+                        unsafe_allow_html=True,
+                    )
+                    st.markdown(
+                        f'<div style="color:#a1a1aa;font-size:0.75rem;">'
+                        f'Página {st.session_state.cot_page} de {total_paginas}</div>',
+                        unsafe_allow_html=True,
+                    )
+                with col_pag_btns:
+                    col_ant, col_sig = st.columns(2)
+                    with col_ant:
+                        if st.button("← Anterior", key="cot_pag_ant", disabled=(st.session_state.cot_page <= 1), width='stretch'):
+                            st.session_state.cot_page -= 1
+                            st.rerun()
+                    with col_sig:
+                        if st.button("Siguiente →", key="cot_pag_sig", disabled=(st.session_state.cot_page >= total_paginas), width='stretch'):
+                            st.session_state.cot_page += 1
+                            st.rerun()
         else:
             st.info("No hay cotizaciones registradas.")
 

@@ -1,5 +1,35 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 
+/* ========== CURSOR TEMÁTICO DE TATUAJE (máquina de bobina) ========== */
+html,
+body,
+[data-testid="stAppViewContainer"],
+[data-testid="stSidebar"] {
+    cursor: url(data:image/svg+xml;base64,77u/PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgdmlld0JveD0iMCAwIDMyIDMyIiBmaWxsPSJub25lIj4KICA8cmVjdCB4PSI5IiB5PSI4IiB3aWR0aD0iOCIgaGVpZ2h0PSIxNCIgcng9IjIiIGZpbGw9IiNGOEZBRkMiIHN0cm9rZT0iIzA5MEQxNiIgc3Ryb2tlLXdpZHRoPSIyLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxlbGxpcHNlIGN4PSIxMyIgY3k9IjE1IiByeD0iNSIgcnk9IjMuNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDkwRDE2IiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxsaW5lIHgxPSIyIiB5MT0iMiIgeDI9IjEwIiB5Mj0iMTAiIHN0cm9rZT0iI0NCRDVFMSIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8bGluZSB4MT0iMiIgeTE9IjIiIHgyPSIxMCIgeTI9IjEwIiBzdHJva2U9IiMwOTBEMTYiIHN0cm9rZS13aWR0aD0iMSIvPgogIDxjaXJjbGUgY3g9IjIiIGN5PSIyIiByPSIxLjIiIGZpbGw9IiMwOTBEMTYiLz4KPC9zdmc+DQo=) 2 2, default !important;
+}
+
+button,
+a[role="button"],
+input[type="submit"],
+select,
+[data-testid="stButton"] button,
+[data-testid="stFormSubmitButton"] button,
+[data-testid="stDownloadButton"] button {
+    cursor: url(data:image/svg+xml;base64,77u/PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgdmlld0JveD0iMCAwIDMyIDMyIiBmaWxsPSJub25lIj4KICA8cmVjdCB4PSI5IiB5PSI4IiB3aWR0aD0iOCIgaGVpZ2h0PSIxNCIgcng9IjIiIGZpbGw9IiNGOEZBRkMiIHN0cm9rZT0iIzA5MEQxNiIgc3Ryb2tlLXdpZHRoPSIyLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxlbGxpcHNlIGN4PSIxMyIgY3k9IjE1IiByeD0iNSIgcnk9IjMuNSIgZmlsbD0iI0ZGMkU1NCIgc3Ryb2tlPSIjMDkwRDE2IiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxsaW5lIHgxPSIyIiB5MT0iMiIgeDI9IjEwIiB5Mj0iMTAiIHN0cm9rZT0iI0ZGMkU1NCIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8bGluZSB4MT0iMiIgeTE9IjIiIHgyPSIxMCIgeTI9IjEwIiBzdHJva2U9IiMwOTBEMTYiIHN0cm9rZS13aWR0aD0iMSIvPgogIDxjaXJjbGUgY3g9IjIiIGN5PSIyIiByPSIxLjIiIGZpbGw9IiMwOTBEMTYiLz4KPC9zdmc+DQo=) 2 2, pointer !important;
+}
+
+input[type="text"],
+input[type="password"],
+input[type="number"],
+input[type="search"],
+textarea {
+    cursor: text !important;
+}
+
+[data-baseweb="popover"] * {
+    cursor: auto !important;
+}
+
 .stApp {
     background-color: #090d16;
     color: #f8fafc;

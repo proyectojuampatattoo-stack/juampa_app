@@ -61,16 +61,6 @@ def main():
             }
         }
 
-
-/* Cursor de máquina de tatuar para elementos interactivos */
-button,
-a[role="button"],
-input[type="submit"],
-select {
-    cursor: url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiIgdmlld0JveD0iMCAwIDE2IDE2Ij48cGF0aCBmaWxsPSIjQ0NDQ0NDIiBkPSJNMiAyaDR2MTJIMlYyeiIvPjxwYXRoIGZpbGw9IiNGRjJFNTQiIGQ9Ik0xMiAxMmgtNHYtOGg0djR6TTQgMTJIMnYtNGgydjR6Ii8+PC9zdmc+) !important;
-    cursor: pointer !important;
-}
-
         .main > div, .block-container {
             margin-left: 280px !important;
         }
