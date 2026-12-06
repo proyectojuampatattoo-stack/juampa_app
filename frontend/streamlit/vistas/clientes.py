@@ -953,30 +953,16 @@ def render():
 
 
     def _mascarar_telefono(tel):
-
-        if not tel or rol_tatuador is False:
-
-            return tel or "—"
-
-        tel = str(tel)
-
-        return "****" + tel[-4:] if len(tel) >= 4 else "****"
+        if not tel:
+            return "—"
+        return str(tel)
 
 
 
     def _mascarar_correo(correo):
-
-        if not correo or rol_tatuador is False:
-
-            return correo or "—"
-
-        partes = str(correo).split("@")
-
-        if len(partes) == 2:
-
-            return partes[0][0] + "***" + "@" + partes[1]
-
-        return "***@***"
+        if not correo:
+            return "—"
+        return str(correo)
 
 
 

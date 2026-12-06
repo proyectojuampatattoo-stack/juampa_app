@@ -274,13 +274,6 @@ def _vista_tatuador(db):
 
     st.markdown("<br>", unsafe_allow_html=True)
 
-    panel_title("Hoy en el estudio")
-    st.caption("Disponibilidad compartida · una sesión por bloque y tatuador")
-    if not sesiones_hoy:
-        st.info("No hay sesiones agendadas para hoy.")
-    else:
-        _tabla_sesiones(sesiones_hoy, key_prefix="sesiones_tatuador_hoy")
-
     panel_title("Mis próximas sesiones")
     _tabla_sesiones(sesiones, key_prefix="sesiones_tatuador_proximas")
 
