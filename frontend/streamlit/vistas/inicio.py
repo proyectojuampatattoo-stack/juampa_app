@@ -73,7 +73,7 @@ def _vista_dueno(db):
     user = st.session_state.get("user") or {}
     nombre = user.get("nombre")
     saludo = f"Hola, {nombre}." if nombre else "Hola."
-    col_top1, col_top2 = st.columns([3, 1], vertical_alignment="center")
+    col_top1, col_top2 = st.columns([5, 1.1], vertical_alignment="center")
     with col_top1:
         _titulo("Bienvenido a Juampa Tattoo. Este es el pulso de tu estudio y lo que viene en tu agenda.")
         _subtitulo("Resumen histórico de cotizaciones, pagos y agenda.")
@@ -118,8 +118,8 @@ def _vista_dueno(db):
 
     st.markdown("<br>", unsafe_allow_html=True)
 
-    # --- Resumen y agenda
-    c1, c2 = st.columns([1, 1.25])
+    # --- Resumen y seguimientos
+    c1, c2 = st.columns([1, 1])
 
     with c1:
         with st.container(border=True, key="dashboard_embudo"):
@@ -145,6 +145,7 @@ def _vista_dueno(db):
             else:
                 st.caption("Sin datos de embudo.")
 
+    with c2:
         with st.container(border=True, key="dashboard_seguimientos"):
             st.markdown(
                 '<div style="color:#F8FAFC;font-size:1rem;font-weight:700;margin-bottom:0.25rem;">Seguimientos pendientes</div>'
@@ -166,37 +167,35 @@ def _vista_dueno(db):
             else:
                 st.info("No hay seguimientos pendientes.")
 
-    with c2:
-        with st.container(border=True, key="dashboard_proximas_sesiones"):
-            st.markdown(
-                """
-                <div style="
-                    background: #111827;
-                    border: 1px solid #CBD5E1;
-                    border-radius: 16px;
-                    padding: 24px;
-                    margin-bottom: 1.5rem;
-                    display: flex;
-                    flex-direction: column;
-                    justify-content: center;
-                ">
-                    <div style="color: #F8FAFC; font-size: 1rem; font-weight: 700; margin-bottom: 0.25rem;">Próximas sesiones</div>
-                    <div style="color: #CBD5E1; font-size: 0.75rem; margin: 0;">Agenda de citas próximas</div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-            try:
-                sesiones = dash.obtener_proximas_sesiones(db, user) or []
-            except Exception as e:
-                alert(f"No se pudieron cargar las sesiones: {str(e)}", "error")
-                sesiones = []
-            _tabla_sesiones(sesiones)
+    with st.container(border=True, key="dashboard_proximas_sesiones"):
+        st.markdown(
+            """
+            <div style="
+                background: #111827;
+                border: 1px solid #CBD5E1;
+                border-radius: 16px;
+                padding: 24px;
+                margin-bottom: 1.5rem;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+            ">
+                <div style="color: #F8FAFC; font-size: 1rem; font-weight: 700; margin-bottom: 0.25rem;">Próximas sesiones</div>
+                <div style="color: #CBD5E1; font-size: 0.75rem; margin: 0;">Agenda de citas próximas</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        try:
+            sesiones = dash.obtener_proximas_sesiones(db, user) or []
+        except Exception as e:
+            alert(f"No se pudieron cargar las sesiones: {str(e)}", "error")
+            sesiones = []
+        _tabla_sesiones(sesiones)
 
     # --- Importes por estilo (solo dueño)
     st.markdown("<br>", unsafe_allow_html=True)
     panel_title("Importes por estilo")
-    st.caption("Valor cotizado, pagado y saldo pendiente agrupado por estilo de tatuaje.")
     try:
         importes = dash.obtener_importes_por_estilo(db, user) or []
     except Exception as e:
@@ -208,10 +207,7 @@ def _vista_dueno(db):
             filas.append(
                 {
                     "Estilo": imp.get("estilo") or "—",
-                    "Cotizaciones": imp.get("total_cotizaciones", 0),
-                    "Cotizado": clp(imp.get("total_cotizado", 0)),
-                    "Pagado": clp(imp.get("total_pagado", 0)),
-                    "Saldo pendiente": clp(imp.get("saldo_pendiente", 0)),
+                    "Importe": clp(imp.get("total_cotizado", 0)),
                 }
             )
         render_tabla_estilizada(filas, key="tabla_importes_por_estilo")
@@ -222,7 +218,7 @@ def _vista_dueno(db):
 # ------------------------------------------------------------ vista tatuador
 def _vista_tatuador(db):
     user = st.session_state.get("user") or {}
-    col_top1, col_top2 = st.columns([3, 1], vertical_alignment="center")
+    col_top1, col_top2 = st.columns([5, 1.1], vertical_alignment="center")
     with col_top1:
         _titulo("Bienvenido al estudio Juampa Tattoo. Este es el pulso de tu agenda y cotizaciones.")
         _subtitulo("Solo ves los registros asignados a tu cuenta.")
