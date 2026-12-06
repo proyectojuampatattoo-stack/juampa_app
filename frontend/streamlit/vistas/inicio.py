@@ -32,7 +32,7 @@ def _boton_nueva_cotizacion():
         st.rerun()
 
 
-def _tabla_sesiones(sesiones, key_prefix="sesiones"):
+def _tabla_sesiones(sesiones, key_prefix="sesiones", mostrar_responsable=True):
     sesiones = sesiones or []
     pagina_key = f"pagina_{key_prefix}"
     tamano_key = f"tamano_{key_prefix}"
@@ -49,15 +49,15 @@ def _tabla_sesiones(sesiones, key_prefix="sesiones"):
     filas = []
     for s in sesiones:
         cliente = f'{s.get("cliente_nombre") or ""} {s.get("cliente_apellido") or ""}'.strip()
-        filas.append(
-            {
-                "Fecha": fecha_larga(s["fecha_cita"]),
-                "Hora": hora_corta(s["hora_bloque"]),
-                "Cliente": cliente,
-                "Responsable": s.get("responsable_nombre") or "—",
-                "Estado": s["estado_cita"],
-            }
-        )
+        fila = {
+            "Fecha": fecha_larga(s["fecha_cita"]),
+            "Hora": hora_corta(s["hora_bloque"]),
+            "Cliente": cliente,
+        }
+        if mostrar_responsable:
+            fila["Responsable"] = s.get("responsable_nombre") or "—"
+        fila["Estado"] = s["estado_cita"]
+        filas.append(fila)
 
     total_paginas = (len(filas) + 9) // 10
     pagina = st.session_state.get(pagina_key, 0)
@@ -275,7 +275,7 @@ def _vista_tatuador(db):
     st.markdown("<br>", unsafe_allow_html=True)
 
     panel_title("Mis próximas sesiones")
-    _tabla_sesiones(sesiones, key_prefix="sesiones_tatuador_proximas")
+    _tabla_sesiones(sesiones, key_prefix="sesiones_tatuador_proximas", mostrar_responsable=False)
 
 
 # -------------------------------------------------------------------- render

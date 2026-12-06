@@ -16,6 +16,8 @@ def render():
         alert("No se pudo determinar tu rol. Cierra sesión e ingresa de nuevo.", "warning")
         return
 
+    rol = user.get("rol")
+
     pagina_header(
         "Seguimientos Pendientes",
         "Gestión manual de cotizaciones sin abono, recordatorios y encuestas por WhatsApp.",
@@ -247,26 +249,48 @@ def render():
     panel_title("Recordatorios de Cita")
 
     if recs:
-        # Encabezados de columna
-        h_cli, h_cot, h_fec, h_blo, h_res, h_wa, h_env, h_cerr = st.columns(
-            [1.8, 1, 1.2, 0.9, 1, 0.7, 0.8, 0.9]
-        )
-        with h_cli:
-            st.markdown('<div style="color:#a1a1aa;font-size:0.7rem;text-transform:uppercase;font-weight:600;">Cliente</div>', unsafe_allow_html=True)
-        with h_cot:
-            st.markdown('<div style="color:#a1a1aa;font-size:0.7rem;text-transform:uppercase;font-weight:600;">Cotización</div>', unsafe_allow_html=True)
-        with h_fec:
-            st.markdown('<div style="color:#a1a1aa;font-size:0.7rem;text-transform:uppercase;font-weight:600;">Fecha</div>', unsafe_allow_html=True)
-        with h_blo:
-            st.markdown('<div style="color:#a1a1aa;font-size:0.7rem;text-transform:uppercase;font-weight:600;">Bloque</div>', unsafe_allow_html=True)
-        with h_res:
-            st.markdown('<div style="color:#a1a1aa;font-size:0.7rem;text-transform:uppercase;font-weight:600;">Responsable</div>', unsafe_allow_html=True)
-        with h_wa:
-            st.markdown('<div style="color:#a1a1aa;font-size:0.7rem;text-transform:uppercase;font-weight:600;">WhatsApp</div>', unsafe_allow_html=True)
-        with h_env:
-            st.markdown('<div style="color:#a1a1aa;font-size:0.7rem;text-transform:uppercase;font-weight:600;">Enviado</div>', unsafe_allow_html=True)
-        with h_cerr:
-            st.markdown('<div style="color:#a1a1aa;font-size:0.7rem;text-transform:uppercase;font-weight:600;">Cerrar</div>', unsafe_allow_html=True)
+        # Encabezados de columna (Responsable solo visible para dueño)
+        mostrar_resp = rol != "tatuador"
+        if mostrar_resp:
+            cols_spec = [1.8, 1, 1.2, 0.9, 1, 0.7, 0.8, 0.9]
+            header_labels = [
+                ("Cliente", None),
+                ("Cotización", None),
+                ("Fecha", None),
+                ("Bloque", None),
+                ("Responsable", None),
+                ("WhatsApp", None),
+                ("Enviado", None),
+                ("Cerrar", None),
+            ]
+        else:
+            cols_spec = [1.8, 1, 1.2, 0.9, 0.7, 0.8, 0.9]
+            header_labels = [
+                ("Cliente", None),
+                ("Cotización", None),
+                ("Fecha", None),
+                ("Bloque", None),
+                ("WhatsApp", None),
+                ("Enviado", None),
+                ("Cerrar", None),
+            ]
+        header_cols = st.columns(cols_spec)
+        header_texts = {
+            "Cliente": "Cliente",
+            "Cotización": "Cotización",
+            "Fecha": "Fecha",
+            "Bloque": "Bloque",
+            "Responsable": "Responsable",
+            "WhatsApp": "WhatsApp",
+            "Enviado": "Enviado",
+            "Cerrar": "Cerrar",
+        }
+        for col, (label, _) in zip(header_cols, header_labels):
+            with col:
+                st.markdown(
+                    f'<div style="color:#a1a1aa;font-size:0.7rem;text-transform:uppercase;font-weight:600;">{header_texts[label]}</div>',
+                    unsafe_allow_html=True,
+                )
 
         for r in recs:
             nombre = r.get("cliente_nombre", "")
@@ -282,9 +306,12 @@ def render():
             texto = f"Hola {nombre} {apellido}, te recordamos desde Juampa Tattoo que mañana ({fecha_cita} a las {hora_cita}) tienes tu cita de tatuaje por ${monto:,.0f}. ¿Nos confirmas si asistirás? ¡Te esperamos!"
             link = whatsapp_link(telefono, texto)
 
-            col_cli, col_cot, col_fec, col_blo, col_res, col_wa, col_env, col_cerr = st.columns(
-                [1.8, 1, 1.2, 0.9, 1, 0.7, 0.8, 0.9]
-            )
+            if mostrar_resp:
+                row_cols = st.columns(cols_spec)
+                col_cli, col_cot, col_fec, col_blo, col_res, col_wa, col_env, col_cerr = row_cols
+            else:
+                row_cols = st.columns(cols_spec)
+                col_cli, col_cot, col_fec, col_blo, col_wa, col_env, col_cerr = row_cols
 
             with col_cli:
                 st.markdown(f'<div style="color:#ffffff;font-size:0.85rem;">{nombre} {apellido}</div>', unsafe_allow_html=True)
@@ -294,8 +321,9 @@ def render():
                 st.markdown(f'<div style="color:#ffffff;font-size:0.85rem;">{fecha_cita}</div>', unsafe_allow_html=True)
             with col_blo:
                 st.markdown(f'<div style="color:#a1a1aa;font-size:0.8rem;">{hora_cita}</div>', unsafe_allow_html=True)
-            with col_res:
-                st.markdown('<div style="color:#a1a1aa;font-size:0.8rem;">—</div>', unsafe_allow_html=True)
+            if mostrar_resp:
+                with col_res:
+                    st.markdown('<div style="color:#a1a1aa;font-size:0.8rem;">—</div>', unsafe_allow_html=True)
             with col_wa:
                 st.markdown(link, unsafe_allow_html=True)
             with col_env:
