@@ -24,6 +24,8 @@ from utils.formato import (
 from utils.agenda import ESTADOS_CITA_ACTIVA
 from datetime import date
 
+CATEGORIAS = ["", "Ilustración Japonesa", "Old School", "Minimalista"]
+
 
 def _e(valor):
     """Escapa texto de BD o usuario para usarlo dentro de HTML."""
@@ -488,11 +490,14 @@ def render():
                         )
                         st.markdown(f'<div style="color:#8b949e;font-size:0.7rem;">→ {clp(monto)}</div>', unsafe_allow_html=True)
 
-                    categoria_opt = st.text_input(
-                        "Categoría (opcional)", key="wizard_opt_categoria"
+                    categoria_opt = st.selectbox(
+                        "Categoría (opcional)", CATEGORIAS, key="wizard_opt_categoria"
                     )
                     observaciones = st.text_area(
-                        "Observaciones (opcional)", max_chars=500, key="wizard_opt_obs"
+                        "Observaciones (opcional)",
+                        max_chars=500,
+                        key="wizard_opt_obs",
+                        help="Si el estilo o la categoría no están en la lista, anótalo aquí. También puedes agregar cualquier otro detalle.",
                     )
 
                     responsable_nombre = user.get("nombre")
@@ -653,11 +658,7 @@ def render():
                             )
                             datos_tatuaje = SimpleNamespace(
                                 estilo=tatuaje_guardado["estilo"],
-                                categoria=(
-                                    tatuaje_guardado.get("categoria")
-                                    or st.session_state.get("wizard_opt_categoria")
-                                    or None
-                                ),
+                                categoria=st.session_state.get("wizard_opt_categoria") or None,
                                 zona_cuerpo=tatuaje_guardado["zona_cuerpo"],
                                 tamano=tatuaje_guardado["tamano"],
                             )

@@ -134,7 +134,7 @@ def render():
         st.caption(
             "Editar el contacto no cambia la historia. "
             "Los pagos, cotizaciones y citas anteriores conservan sus registros. "
-            "Esta ficha no tiene Activo/Inactivo; ese atributo corresponde a usuarios."
+            "Los cambios se aplican a futuras cotizaciones y citas."
         )
 
 

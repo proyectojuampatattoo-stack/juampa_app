@@ -624,7 +624,7 @@ def _analizar_fila(cur, fila, numero_fila, actor, vistos):
             """
             SELECT id_usuario, nombre, rol
             FROM public.usuarios
-            WHERE nombre = %s AND rol IN ('dueno', 'tatuador') AND activo IS TRUE
+            WHERE lower(nombre) = lower(%s) AND rol IN ('dueno', 'tatuador') AND activo IS TRUE
             """,
             (datos["tatuador"],),
         )

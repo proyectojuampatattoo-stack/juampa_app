@@ -1,10 +1,11 @@
 import streamlit as st
 from datetime import date, timedelta, datetime as _dt
 from collections import defaultdict
+from io import BytesIO
 from utils.db import get_db
 from utils.agenda import filtrar_citas_activas
 from utils.formato import hoy_chile, MESES
-from components.kpi_cards import alert
+from components.kpi_cards import alert, pagina_header
 from theme import load_theme
 from app.services import citas as citas_svc
 
@@ -52,6 +53,153 @@ def _mapas_ocupacion(citas):
         citas_por_bloque[(fecha.isoformat(), bloque)].append(cita)
 
     return citas_por_tatuador, citas_por_bloque
+
+
+def _generar_imagen_agenda_redes(
+    inicio_semana,
+    fin_semana,
+    tatuador_nombre,
+    citas_por_tatuador,
+    citas_por_bloque,
+    id_tat_filtro,
+):
+    from PIL import Image, ImageDraw, ImageFont
+
+    imagen = Image.new("RGB", (1080, 1350), "#0f172a")
+    dibujo = ImageDraw.Draw(imagen)
+
+    def cargar_fuente(tamano, negrita=False):
+        fuentes = (
+            ("arialbd.ttf", "DejaVuSans-Bold.ttf")
+            if negrita
+            else ("arial.ttf", "DejaVuSans.ttf")
+        )
+        for fuente in fuentes:
+            try:
+                return ImageFont.truetype(fuente, tamano)
+            except OSError:
+                continue
+        return ImageFont.load_default()
+
+    fuente_titulo = cargar_fuente(34, negrita=True)
+    fuente_nombre = cargar_fuente(28, negrita=True)
+    fuente_fecha = cargar_fuente(22)
+    fuente_dia = cargar_fuente(19, negrita=True)
+    fuente_fecha_dia = cargar_fuente(17)
+    fuente_bloque = cargar_fuente(20, negrita=True)
+    fuente_estado = cargar_fuente(14, negrita=True)
+    fuente_pie = cargar_fuente(22, negrita=True)
+
+    dibujo.rounded_rectangle((44, 44, 1036, 250), radius=24, fill="#111827")
+    dibujo.rounded_rectangle((44, 44, 56, 250), radius=6, fill="#f43f5e")
+    dibujo.text(
+        (82, 78),
+        "JUAMPA TATTOO · AGENDA DISPONIBLE",
+        fill="#f8fafc",
+        font=fuente_titulo,
+    )
+    dibujo.text(
+        (82, 138),
+        str(tatuador_nombre or "Agenda general"),
+        fill="#10b981",
+        font=fuente_nombre,
+    )
+    rango = (
+        f"{inicio_semana.strftime('%d/%m/%Y')} - "
+        f"{fin_semana.strftime('%d/%m/%Y')}"
+    )
+    dibujo.text((82, 194), rango, fill="#cbd5e1", font=fuente_fecha)
+
+    margen = 44
+    separacion = 8
+    ancho_columna = (1080 - (2 * margen) - (6 * separacion)) // 7
+    alto_dia = 82
+    alto_bloque = 148
+    separacion_filas = 10
+    y_dia = 286
+    y_bloques = 382
+
+    for indice, dia_nombre in enumerate(DIAS_SEMANA):
+        x = margen + indice * (ancho_columna + separacion)
+        fecha_dia = inicio_semana + timedelta(days=indice)
+        dibujo.rounded_rectangle(
+            (x, y_dia, x + ancho_columna, y_dia + alto_dia),
+            radius=14,
+            fill="#111827",
+        )
+        dibujo.text(
+            (x + ancho_columna // 2, y_dia + 26),
+            dia_nombre[:3].upper(),
+            fill="#f8fafc",
+            font=fuente_dia,
+            anchor="mm",
+        )
+        dibujo.text(
+            (x + ancho_columna // 2, y_dia + 58),
+            fecha_dia.strftime("%d/%m"),
+            fill="#94a3b8",
+            font=fuente_fecha_dia,
+            anchor="mm",
+        )
+
+        fecha_clave = fecha_dia.isoformat()
+        for indice_bloque, bloque in enumerate(BLOQUES):
+            y = y_bloques + indice_bloque * (alto_bloque + separacion_filas)
+            if id_tat_filtro is None:
+                reservado = bool(citas_por_bloque.get((fecha_clave, bloque), []))
+            else:
+                reservado = (
+                    fecha_clave, bloque, id_tat_filtro
+                ) in citas_por_tatuador
+
+            color_estado = "#f43f5e" if reservado else "#10b981"
+            dibujo.rounded_rectangle(
+                (x, y, x + ancho_columna, y + alto_bloque),
+                radius=14,
+                fill="#111827",
+                outline="#263244",
+                width=2,
+            )
+            dibujo.text(
+                (x + ancho_columna // 2, y + 42),
+                bloque,
+                fill="#f8fafc",
+                font=fuente_bloque,
+                anchor="mm",
+            )
+            dibujo.rounded_rectangle(
+                (x + 8, y + 78, x + ancho_columna - 8, y + 118),
+                radius=10,
+                fill=color_estado,
+            )
+            dibujo.text(
+                (x + ancho_columna // 2, y + 98),
+                "RESERVADO" if reservado else "LIBRE",
+                fill="#ffffff",
+                font=fuente_estado,
+                anchor="mm",
+            )
+
+    dibujo.line((44, 1108, 1036, 1108), fill="#263244", width=2)
+    dibujo.text(
+        (540, 1160),
+        "Agenda tu próximo tatuaje por DM o WhatsApp",
+        fill="#f8fafc",
+        font=fuente_pie,
+        anchor="mm",
+    )
+    dibujo.text(
+        (540, 1206),
+        "JUAMPA TATTOO",
+        fill="#10b981",
+        font=fuente_fecha_dia,
+        anchor="mm",
+    )
+
+    salida = BytesIO()
+    imagen.save(salida, format="PNG")
+    salida.seek(0)
+    return salida.getvalue()
 
 
 def _tarjeta_cita(cita, bloque, user):
@@ -118,14 +266,20 @@ def render():
         alert("No se pudo determinar tu rol. Cierra sesión e ingresa de nuevo.", "warning")
         return
 
+    rol = user.get("rol")
+    subtitulo = (
+        "Tu agenda semanal asignada, con disponibilidad por bloque horario."
+        if rol == "tatuador"
+        else "Disponibilidad semanal por bloque horario y tatuador, con exportación limpia de cupos para redes sociales."
+    )
+    pagina_header("Agenda", subtitulo)
+
     id_cotizacion_para_agenda = st.session_state.get("id_cotizacion_para_agenda", None)
     if id_cotizacion_para_agenda:
         del st.session_state.id_cotizacion_para_agenda
 
     with get_db() as db:
         citas = citas_svc.obtener_citas(db, user) or []
-
-    rol = user.get("rol")
 
     # --- Estado de navegación del calendario ---
     if "cal_offset" not in st.session_state:
@@ -191,6 +345,26 @@ def render():
     # --- Grid del calendario (1 semana) ---
     inicio_semana = lunes
     fin_semana = lunes + timedelta(days=6)
+
+    try:
+        imagen_agenda = _generar_imagen_agenda_redes(
+            inicio_semana,
+            fin_semana,
+            user.get("nombre") if rol == "tatuador" else tatuador_sel_nombre,
+            citas_por_tatuador,
+            citas_por_bloque,
+            id_tat_filtro,
+        )
+    except ImportError:
+        st.info("La descarga en PNG requiere Pillow, que no está disponible en este entorno.")
+    else:
+        st.download_button(
+            label="Descargar agenda para redes (PNG)",
+            data=imagen_agenda,
+            file_name=f"agenda_juampa_tattoo_{inicio_semana.isoformat()}.png",
+            mime="image/png",
+            key="agenda_descargar_redes_png",
+        )
 
     st.markdown(
         '<div style="font-weight:700; font-size:0.875rem; color:#c9d1d9; white-space:nowrap; min-width:130px; margin:0.25rem 0 0.5rem 0;">'
