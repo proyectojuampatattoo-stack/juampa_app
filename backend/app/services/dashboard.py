@@ -108,6 +108,7 @@ def obtener_seguimientos(db, current_user):
               AND ci.estado_cita = 'Atendida'
             WHERE r.tipo_mensaje = 'Encuesta Satisfaccion'
               AND r.fecha_confirmado_envio IS NULL
+              AND c.estado_caja = 'Finalizado'
               """ + filtro + """
             ORDER BY r.fecha_generacion
             """,

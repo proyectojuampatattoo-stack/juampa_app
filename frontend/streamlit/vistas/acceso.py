@@ -560,6 +560,22 @@ def render():
                             st.session_state["recovery_access_token"] = token
                         except ValueError as e:
                             alert(str(e), "error")
+                            for parametro in (
+                                "type",
+                                "token_hash",
+                                "code",
+                                "access_token",
+                                "email",
+                            ):
+                                if parametro in st.query_params:
+                                    del st.query_params[parametro]
+                            for clave_estado in (
+                                "modo_recuperacion",
+                                "recovery_token_hash",
+                                "recovery_access_token",
+                                "recovery_code",
+                            ):
+                                st.session_state.pop(clave_estado, None)
                     if token:
                         success, message = actualizar_clave_recuperacion(token, nueva_password)
                         if success:
@@ -635,3 +651,19 @@ def render():
             if st.button("Cancelar", key="login_cancel", width="stretch", type="secondary"):
                 st.session_state.access_token = None
                 st.session_state.user = None
+                for parametro in (
+                    "type",
+                    "token_hash",
+                    "code",
+                    "access_token",
+                    "email",
+                ):
+                    if parametro in st.query_params:
+                        del st.query_params[parametro]
+                for clave_estado in (
+                    "modo_recuperacion",
+                    "recovery_token_hash",
+                    "recovery_access_token",
+                    "recovery_code",
+                ):
+                    st.session_state.pop(clave_estado, None)

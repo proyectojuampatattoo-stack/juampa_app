@@ -130,7 +130,7 @@ def render():
                 )
             with col_conf:
                 if st.button(
-                    "Confirmar cierre", key="btn_confirar_cierre", type="primary", width='stretch'
+                    "Confirmar cierre", key="btn_confirmar_cierre", type="primary", width='stretch'
                 ):
                     motivo_desc = st.session_state.get("cerrar_motivo_select", "")
                     id_motivo = dict(opciones_motivo).get(motivo_desc) if opciones_motivo else None

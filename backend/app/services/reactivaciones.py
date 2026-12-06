@@ -163,12 +163,8 @@ def cerrar_con_motivo(db, id_reactivacion, id_motivo_cierre, id_usuario_confirma
         if not row:
             return None
         id_cotizacion = row["id_cotizacion"]
-        if row["fecha_confirmado_envio"] is None:
-            raise ValueError(
-                "No se puede cerrar una reactivacion que no ha sido confirmada como enviada."
-            )
         if row["id_motivo_cierre"] is not None:
-            raise ValueError("La reactivacion ya esta cerrada.")
+            return None
 
         # Obtener motivo por defecto para cancelar citas ('Cliente no asistió')
         cur.execute(
@@ -204,11 +200,13 @@ def cerrar_con_motivo(db, id_reactivacion, id_motivo_cierre, id_usuario_confirma
             (id_cotizacion,),
         )
 
-        # Cerrar la reactivacion con el motivo de cierre y responsable
+        # Cerrar la reactivacion con el motivo de cierre y responsable.
+        # Si la tarea nunca se marco como enviada, se fija la fecha de confirmacion ahora.
         cur.execute(
             """
             UPDATE public.reactivaciones
-            SET id_motivo_cierre = %s,
+            SET fecha_confirmado_envio = COALESCE(fecha_confirmado_envio, NOW()),
+                id_motivo_cierre = %s,
                 id_usuario_confirma = COALESCE(%s, id_usuario_confirma)
             WHERE id_reactivacion = %s
             RETURNING id_reactivacion

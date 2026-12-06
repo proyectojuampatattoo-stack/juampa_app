@@ -58,6 +58,8 @@ def _configuracion_supabase_auth() -> tuple[str, str]:
 
 
 def _detalle_error_auth(resp) -> str:
+    """Extrae un mensaje de error legible en español de Supabase Auth.
+    Nunca devuelve un código numérico crudo si no hay texto descriptivo."""
     try:
         body = resp.json()
     except ValueError:
@@ -71,7 +73,10 @@ def _detalle_error_auth(resp) -> str:
                 if detalle:
                     return detalle
 
-    return (resp.text or "").strip()[:300] or "Respuesta sin detalle"
+    texto = (resp.text or "").strip()[:300]
+    if texto:
+        return texto
+    return "Respuesta sin detalle de Supabase Auth"
 
 
 def enviar_recuperacion_clave(correo: str) -> tuple[bool, str]:
