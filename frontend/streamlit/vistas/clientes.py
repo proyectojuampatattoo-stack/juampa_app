@@ -383,9 +383,24 @@ def render():
 
                 pass
 
+        # Resolver nombres de usuarios que registraron los pagos (evitar mostrar UUID crudo)
+        ids_registra = sorted({p.get("id_usuario_registra") for p in pagos_cliente if p.get("id_usuario_registra")})
+        nombres_usuarios = {}
 
+        if ids_registra:
+            try:
+                with get_db() as db_res:
+                    placeholders = ",".join(["%s"] * len(ids_registra))
+                    with db_res.cursor() as cur_res:
+                        cur_res.execute(
+                            f"SELECT id_usuario, nombre FROM public.usuarios WHERE id_usuario IN ({placeholders})",
+                            tuple(ids_registra),
+                        )
+                        for fila in cur_res.fetchall():
+                            nombres_usuarios[fila["id_usuario"]] = fila["nombre"] or "—"
+            except Exception:
+                nombres_usuarios = {}
 
-        # ============================================================
 
         # 2. RESUMEN COMERCIAL
 
@@ -651,7 +666,7 @@ def render():
 
                 monto = p.get("monto", 0) or 0
 
-                usuario_registra = p.get("nombre_usuario") or p.get("id_usuario_registra") or "—"
+                usuario_registra = nombres_usuarios.get(p.get("id_usuario_registra")) or p.get("nombre_usuario") or str(p.get("id_usuario_registra") or "—")
 
 
 
