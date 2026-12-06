@@ -19,14 +19,19 @@ def obtener_clientes(db, user):
         else:
             cur.execute(
                 """
-                SELECT id_cliente, nombre, apellido, telefono, correo,
-                       instagram, sexo, edad, ciudad, medio_contacto,
-                       id_usuario_creador, created_at
-                FROM public.clientes
-                WHERE id_usuario_creador = %s
-                ORDER BY created_at DESC
+                SELECT DISTINCT c.id_cliente, c.nombre, c.apellido, c.telefono, c.correo,
+                       c.instagram, c.sexo, c.edad, c.ciudad, c.medio_contacto,
+                       c.id_usuario_creador, c.created_at
+                FROM public.clientes c
+                WHERE c.id_usuario_creador = %s
+                   OR EXISTS (
+                       SELECT 1 FROM public.cotizaciones cot
+                       WHERE cot.id_cliente = c.id_cliente
+                         AND cot.id_tatuador = %s
+                   )
+                ORDER BY c.created_at DESC
                 """,
-                (id_usuario,),
+                (id_usuario, id_usuario),
             )
         return cur.fetchall()
 
