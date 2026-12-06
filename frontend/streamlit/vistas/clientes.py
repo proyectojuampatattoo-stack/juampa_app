@@ -555,9 +555,15 @@ def render():
 
         if citas_cliente:
 
-            cols_header = st.columns([1.5, 1, 1.2, 1.5, 1.5])
+            # Ocultar columna Responsable para el tatuador (solo ve sus propios registros)
+            mostrar_responsable = user.get("rol") != "tatuador"
 
-            headers = ["Cotización", "Fecha", "Bloque", "Estado de cita", "Responsable"]
+            if mostrar_responsable:
+                cols_header = st.columns([1.5, 1, 1.2, 1.5, 1.5])
+                headers = ["Cotización", "Fecha", "Bloque", "Estado de cita", "Responsable"]
+            else:
+                cols_header = st.columns([1.5, 1, 1.2, 1.5])
+                headers = ["Cotización", "Fecha", "Bloque", "Estado de cita"]
 
             for i, h in enumerate(headers):
 
@@ -581,17 +587,19 @@ def render():
 
 
 
-                cols = st.columns([1.5, 1, 1.2, 1.5, 1.5])
-
-                cols[0].markdown(f"C-{cot_codigo}")
-
-                cols[1].markdown(fecha)
-
-                cols[2].markdown(bloque)
-
-                cols[3].markdown(estado_badge(estado_ci), unsafe_allow_html=True)
-
-                cols[4].markdown(responsable)
+                if mostrar_responsable:
+                    cols = st.columns([1.5, 1, 1.2, 1.5, 1.5])
+                    cols[0].markdown(f"C-{cot_codigo}")
+                    cols[1].markdown(fecha)
+                    cols[2].markdown(bloque)
+                    cols[3].markdown(estado_badge(estado_ci), unsafe_allow_html=True)
+                    cols[4].markdown(responsable)
+                else:
+                    cols = st.columns([1.5, 1, 1.2, 1.5])
+                    cols[0].markdown(f"C-{cot_codigo}")
+                    cols[1].markdown(fecha)
+                    cols[2].markdown(bloque)
+                    cols[3].markdown(estado_badge(estado_ci), unsafe_allow_html=True)
 
         else:
 
