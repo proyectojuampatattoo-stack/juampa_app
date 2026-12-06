@@ -205,7 +205,7 @@ def render():
         <div class="planilla-card">
             <p class="planilla-sub">
                 El proceso valida clientes, tatuajes, cotizaciones, pagos y citas.
-                Primero prepara el archivo, revisa la vista previa y confirma la importación.
+                Genera una vista previa y confirma la importación.
                 No se guardará ninguna fila hasta que pulses el botón de importación.
             </p>
         </div>
@@ -225,43 +225,19 @@ def render():
         st.info(f"Archivo seleccionado: {archivo.name} ({archivo.size} bytes)")
 
         if st.button(
-            "Preparar archivo y generar vista previa",
+            "Generar vista previa",
             type="primary",
             width="stretch",
             key="planilla_preparar",
         ):
             st.session_state.pop("importacion_planilla_preview", None)
             try:
-                preparado = importacion_svc.preparar_planilla(contenido)
-                if preparado["ids_invalidos"]:
-                    alert(
-                        f"Se encontraron {preparado['ids_invalidos']} ID(s) de fila inválido(s). "
-                        "Corrige esas celdas y vuelve a subir el archivo.",
-                        "error",
-                    )
-                elif preparado["requiere_reupload"]:
-                    st.download_button(
-                        "Descargar planilla preparada",
-                        data=preparado["contenido_preparado"],
-                        file_name=f"{archivo.name.rsplit('.', 1)[0]}_preparada.xlsx",
-                        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                        width="stretch",
-                        key="planilla_descargar_preparada",
-                    )
-                    st.warning(
-                        f"Se agregaron {preparado['ids_agregados']} ID(s) estables. "
-                        "Descarga el archivo, ábrelo y guárdalo en Excel o Google Sheets "
-                        "para recalcular la columna revision; luego vuelve a subirlo."
-                    )
-                else:
-                    resultado = importacion_svc.previsualizar_planilla(
-                        preparado["contenido_preparado"], id_usuario
-                    )
-                    st.session_state["importacion_planilla_preview"] = {
-                        "huella": huella_archivo,
-                        "id_usuario": str(id_usuario),
-                        "resultado": resultado,
-                    }
+                resultado = importacion_svc.previsualizar_planilla(contenido, id_usuario)
+                st.session_state["importacion_planilla_preview"] = {
+                    "huella": huella_archivo,
+                    "id_usuario": str(id_usuario),
+                    "resultado": resultado,
+                }
             except Exception as exc:
                 alert(str(exc), "error")
 

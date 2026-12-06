@@ -43,7 +43,7 @@ COLUMNAS_ENTRADA = (
     "resultado_encuesta",
 )
 
-COLUMNAS_REQUERIDAS = set(COLUMNAS_ENTRADA) | {"revision", "id_fila"}
+COLUMNAS_REQUERIDAS = set(COLUMNAS_ENTRADA)
 ESTADOS_COTIZACION = {
     "Solo cotizando",
     "Abono pendiente",
@@ -547,25 +547,26 @@ def _analizar_fila(cur, fila, numero_fila, actor, vistos):
         for columna in COLUMNAS_ENTRADA
     }
 
+    huella = _huella_fila(fila)
     id_fila_raw = _normalizar_valor_opcional(fila.get("id_fila"))
     try:
-        id_fila = uuid.UUID(str(id_fila_raw))
-    except (ValueError, AttributeError, TypeError):
-        return _resultado_fila(
-            numero_fila,
-            id_fila_raw,
-            "error",
-            "Falta un id_fila válido. Descarga y vuelve a subir la planilla preparada.",
-            crudo=_crudo,
+        id_fila = (
+            uuid.UUID(str(id_fila_raw))
+            if id_fila_raw is not None
+            else uuid.uuid5(uuid.NAMESPACE_URL, huella)
         )
+    except (ValueError, AttributeError, TypeError):
+        id_fila = uuid.uuid5(uuid.NAMESPACE_URL, huella)
 
     if id_fila in vistos["ids"]:
         return _resultado_fila(
-            numero_fila, id_fila, "error", "El id_fila aparece repetido en esta planilla.",
+            numero_fila,
+            id_fila,
+            "ya_importada",
+            "Fila repetida dentro de la misma planilla; se omite.",
             crudo=_crudo,
         )
     vistos["ids"].add(id_fila)
-    huella = _huella_fila(fila)
 
     cur.execute(
         """
@@ -589,15 +590,6 @@ def _analizar_fila(cur, fila, numero_fila, actor, vistos):
             "El id_fila ya se importó con otros datos. No cambies una fila importada; crea una fila nueva.",
             crudo=_crudo,
         )
-
-    revision = _normalizar_valor_opcional(fila.get("revision"))
-    if revision != "OK":
-        detalle = (
-            str(revision)
-            if revision
-            else "No se calculó la columna revision. Abre y guarda el Excel en Excel o Google Sheets y vuelve a subirlo."
-        )
-        return _resultado_fila(numero_fila, id_fila, "error", detalle, crudo=_crudo)
 
     try:
         datos = _parsear_fila(fila, numero_fila)
