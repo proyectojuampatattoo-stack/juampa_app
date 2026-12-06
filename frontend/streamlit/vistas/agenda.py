@@ -318,25 +318,25 @@ def render():
         if id_tat:
             tatuadores_map[_norm_tatuador(id_tat)] = nom_tat
 
-    # Opciones del selectbox: nombres legibles, no UUIDs
-    opciones_tatuadores = ["Todos"] + sorted(set(tatuadores_map.values()))
-
-    tatuador_sel_nombre = st.selectbox(
-        "Seleccionar Tatuador",
-        opciones_tatuadores,
-        key="agenda_tatuador_sel",
-    )
-
-    # Determinar id_tatuador para filtro
     id_tat_filtro = None
-    if tatuador_sel_nombre != "Todos":
-        for id_tat, nom in tatuadores_map.items():
-            if nom == tatuador_sel_nombre:
-                id_tat_filtro = id_tat
-                break
+    if rol != "tatuador":
+        # Opciones del selectbox: nombres legibles, no UUIDs
+        opciones_tatuadores = ["Todos"] + sorted(set(tatuadores_map.values()))
 
-    # Si rol es tatuador, forzar filtro a su propio id
-    if rol == "tatuador":
+        tatuador_sel_nombre = st.selectbox(
+            "Seleccionar Tatuador",
+            opciones_tatuadores,
+            key="agenda_tatuador_sel",
+        )
+
+        # Determinar id_tatuador para filtro
+        if tatuador_sel_nombre != "Todos":
+            for id_tat, nom in tatuadores_map.items():
+                if nom == tatuador_sel_nombre:
+                    id_tat_filtro = id_tat
+                    break
+    else:
+        # Tatuador ve solo su propia agenda
         id_tat_filtro = _norm_tatuador(user.get("id_usuario"))
 
     # --- Indexar citas ---
