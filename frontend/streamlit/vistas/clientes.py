@@ -1100,11 +1100,19 @@ def render():
 
     else:
 
-        st.markdown(
-
-            '<div class="estado-vacio"><p>No hay clientes que coincidan con los filtros.</p></div>',
-
-            unsafe_allow_html=True,
-
+        sin_filtros = (
+            not busca_cliente
+            and filtro_ciudad == "Todas"
+            and filtro_medio == "Todos"
         )
+        if sin_filtros:
+            st.markdown(
+                '<div class="estado-vacio"><p>No hay clientes registrados.</p></div>',
+                unsafe_allow_html=True,
+            )
+        else:
+            st.markdown(
+                '<div class="estado-vacio"><p>No hay clientes que coincidan con los filtros.</p></div>',
+                unsafe_allow_html=True,
+            )
 

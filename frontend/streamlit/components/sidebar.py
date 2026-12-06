@@ -63,8 +63,9 @@ def render_sidebar():
                 ("clientes", "Clientes"),
                 ("seguimiento", "Seguimiento"),
             ]
-            if rol == "dueno":
+            if rol == "dueno" or rol == "tatuador":
                 items.append(("planilla", "Importación"))
+            if rol == "dueno":
                 items.append(("reportes", "Reportes"))
                 items.append(("usuarios", "Usuarios"))
             items.append(("mi_cuenta", "Mi cuenta"))
