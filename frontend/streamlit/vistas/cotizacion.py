@@ -171,7 +171,7 @@ def render():
         with col_derecha:
             with st.container(border=True):
                 st.markdown(
-                    '<div style="font-size:0.78rem;color:#93c5fd;text-transform:uppercase;font-weight:700;letter-spacing:0.05em;margin-bottom:0.65rem;">Sin apuro por la fecha</div>',
+                    '<div style="font-size:0.78rem;color:var(--accent-color);text-transform:uppercase;font-weight:700;letter-spacing:0.05em;margin-bottom:0.65rem;">Sin apuro por la fecha</div>',
                     unsafe_allow_html=True,
                 )
                 st.markdown(
@@ -941,7 +941,7 @@ def render():
                     f'</div>'
                     f'<div style="display:flex;justify-content:space-between;margin-bottom:0;">'
                     f'<span style="color:#a1a1aa;">Saldo pendiente:</span>'
-                    f'<span style="color:#e50914;font-weight:600;">{clp(saldo_pendiente)}</span>'
+                    f'<span style="color:var(--accent-color);font-weight:600;">{clp(saldo_pendiente)}</span>'
                     f'</div>',
                     unsafe_allow_html=True,
                 )
@@ -1316,7 +1316,7 @@ def render():
             with st.expander("Cancelar Cotización", expanded=True):
                 st.markdown(
                     f'<div style="font-weight:700;color:#ffffff;margin-bottom:0.5rem;">Confirmar Cancelación de Cotización</div>'
-                    f'<div style="color:#e50914;font-size:0.875rem;">'
+                    f'<div style="color:var(--accent-color);font-size:0.875rem;">'
                     f'<b>Advertencia:</b> Al cancelar, el estado cambiará a <b>Cancelado</b> y no se podrán registrar nuevos pagos ni citas.'
                     f'</div>',
                     unsafe_allow_html=True,

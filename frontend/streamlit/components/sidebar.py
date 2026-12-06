@@ -19,7 +19,7 @@ def render_sidebar():
     logo_html = (
         f'<img src="{logo_src}" alt="Logo" style="width:48px;height:48px;aspect-ratio: 1 / 1;object-fit: contain;padding: 4px;background: #ffffff;border-radius: 10px;display:block;">'
         if logo_src
-        else '<div style="width:30px;height:30px;border-radius:6px;background:#ff2d55;display:flex;align-items:center;justify-content:center;font-size:1.25rem;color:#000;font-weight:700;">JT</div>'
+        else '<div style="width:30px;height:30px;border-radius:6px;background:var(--accent-color);display:flex;align-items:center;justify-content:center;font-size:1.25rem;color:var(--accent-text);font-weight:700;">JT</div>'
     )
 
     with st.sidebar:
@@ -89,7 +89,7 @@ def render_navbar():
     logo_html = (
         f'<img src="{logo_src}" class="premium-navbar-img" alt="Logo" style="width:30px;height:30px;object-fit:contain;border-radius:6px;">'
         if logo_src
-        else '<div class="premium-navbar-img" style="width:30px;height:30px;border-radius:6px;background:#ff2d55;display:flex;align-items:center;justify-content:center;font-size:1rem;color:#000;font-weight:700;">JT</div>'
+        else '<div class="premium-navbar-img" style="width:30px;height:30px;border-radius:6px;background:var(--accent-color);display:flex;align-items:center;justify-content:center;font-size:1rem;color:var(--accent-text);font-weight:700;">JT</div>'
     )
 
     rol_raw = st.session_state.user.get("rol", "dueno")

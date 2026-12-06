@@ -10,10 +10,6 @@ from components.tables import render_tabla_estilizada
 from app.services import dashboard as dash
 
 
-COLOR_TEXTO = "#ffffff"
-COLOR_PISTA = "rgba(255,255,255,0.08)"
-
-
 def _titulo(texto):
     st.markdown(
         f'<h1 class="page-title">{texto}</h1>',
@@ -36,10 +32,20 @@ def _boton_nueva_cotizacion():
         st.rerun()
 
 
-def _tabla_sesiones(sesiones):
+def _tabla_sesiones(sesiones, key_prefix="sesiones"):
+    sesiones = sesiones or []
+    pagina_key = f"pagina_{key_prefix}"
+    tamano_key = f"tamano_{key_prefix}"
+    tamano_actual = len(sesiones)
+
+    if st.session_state.get(tamano_key) != tamano_actual:
+        st.session_state[pagina_key] = 0
+        st.session_state[tamano_key] = tamano_actual
+
     if not sesiones:
         st.caption("No hay sesiones agendadas.")
         return
+
     filas = []
     for s in sesiones:
         cliente = f'{s.get("cliente_nombre") or ""} {s.get("cliente_apellido") or ""}'.strip()
@@ -52,19 +58,48 @@ def _tabla_sesiones(sesiones):
                 "Estado": s["estado_cita"],
             }
         )
+
+    total_paginas = (len(filas) + 9) // 10
+    pagina = st.session_state.get(pagina_key, 0)
+    if not isinstance(pagina, int) or isinstance(pagina, bool):
+        pagina = 0
+    pagina = max(0, min(pagina, total_paginas - 1))
+    st.session_state[pagina_key] = pagina
+    inicio = pagina * 10
+
     render_tabla_estilizada(
-        filas,
+        filas[inicio:inicio + 10],
         key="tabla_proximas_sesiones",
         class_name="tabla-sesiones-dashboard",
     )
 
+    if total_paginas > 1:
+        anterior, indicador, siguiente = st.columns([1, 2, 1], vertical_alignment="center")
+        with anterior:
+            if st.button(
+                "Anterior",
+                key=f"anterior_{key_prefix}",
+                disabled=pagina == 0,
+            ):
+                st.session_state[pagina_key] = pagina - 1
+                st.rerun()
+        with indicador:
+            st.caption(f"Página {pagina + 1} de {total_paginas} · {len(filas)} sesiones")
+        with siguiente:
+            if st.button(
+                "Siguiente",
+                key=f"siguiente_{key_prefix}",
+                disabled=pagina == total_paginas - 1,
+            ):
+                st.session_state[pagina_key] = pagina + 1
+                st.rerun()
+
 
 def _fila_resumen(etiqueta, cantidad):
     return (
-        f'<div style="display:flex;justify-content:space-between;padding:10px 0;'
-        f'border-bottom:1px solid {COLOR_PISTA};color:{COLOR_TEXTO};">'
+        '<div class="dashboard-summary-row">'
         f'<span>{html.escape(etiqueta)}</span>'
-        f'<span style="font-weight:700;">{cantidad}</span></div>'
+        f'<span>{cantidad}</span></div>'
     )
 
 
@@ -124,8 +159,8 @@ def _vista_dueno(db):
     with c1:
         with st.container(border=True, key="dashboard_embudo"):
             st.markdown(
-                '<div style="color:#F8FAFC;font-size:1rem;font-weight:700;margin-bottom:0.25rem;">De la consulta a la reserva</div>'
-                '<div style="color:#CBD5E1;font-size:0.75rem;margin:0;">Estado de cotización, no de cita</div>',
+                '<div class="dashboard-panel-title">De la consulta a la reserva</div>'
+                '<div class="dashboard-panel-subtitle">Estado de cotización, no de cita</div>',
                 unsafe_allow_html=True,
             )
             try:
@@ -148,8 +183,8 @@ def _vista_dueno(db):
     with c2:
         with st.container(border=True, key="dashboard_seguimientos"):
             st.markdown(
-                '<div style="color:#F8FAFC;font-size:1rem;font-weight:700;margin-bottom:0.25rem;">Seguimientos pendientes</div>'
-                '<div style="color:#CBD5E1;font-size:0.75rem;margin:0;">Gestión manual por WhatsApp</div>',
+                '<div class="dashboard-panel-title">Seguimientos pendientes</div>'
+                '<div class="dashboard-panel-subtitle">Gestión manual por WhatsApp</div>',
                 unsafe_allow_html=True,
             )
             try:
@@ -168,30 +203,14 @@ def _vista_dueno(db):
                 st.info("No hay seguimientos pendientes.")
 
     with st.container(border=True, key="dashboard_proximas_sesiones"):
-        st.markdown(
-            """
-            <div style="
-                background: #111827;
-                border: 1px solid #CBD5E1;
-                border-radius: 16px;
-                padding: 24px;
-                margin-bottom: 1.5rem;
-                display: flex;
-                flex-direction: column;
-                justify-content: center;
-            ">
-                <div style="color: #F8FAFC; font-size: 1rem; font-weight: 700; margin-bottom: 0.25rem;">Próximas sesiones</div>
-                <div style="color: #CBD5E1; font-size: 0.75rem; margin: 0;">Agenda de citas próximas</div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+        panel_title("Próximas sesiones")
+        st.caption("Agenda de citas próximas")
         try:
             sesiones = dash.obtener_proximas_sesiones(db, user) or []
         except Exception as e:
             alert(f"No se pudieron cargar las sesiones: {str(e)}", "error")
             sesiones = []
-        _tabla_sesiones(sesiones)
+        _tabla_sesiones(sesiones, key_prefix="sesiones_dueno_proximas")
 
     # --- Importes por estilo (solo dueño)
     st.markdown("<br>", unsafe_allow_html=True)
@@ -256,10 +275,10 @@ def _vista_tatuador(db):
 
     panel_title("Hoy en el estudio")
     st.caption("Disponibilidad compartida · una sesión por bloque y tatuador")
-    _tabla_sesiones(sesiones_hoy)
+    _tabla_sesiones(sesiones_hoy, key_prefix="sesiones_tatuador_hoy")
 
     panel_title("Mis próximas sesiones")
-    _tabla_sesiones(sesiones)
+    _tabla_sesiones(sesiones, key_prefix="sesiones_tatuador_proximas")
 
 
 # -------------------------------------------------------------------- render

@@ -11,14 +11,15 @@ from utils.session import is_dueno, is_tatuador
 _ESTILO_PLANILLA = """
 <style>
 .planilla-card {
-    background: #111827;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
     padding: 1.15rem 1.3rem;
     margin-bottom: 0.75rem;
 }
 .planilla-sub {
-    color: #9ca3af;
+    color: var(--text-muted);
     font-size: 0.875rem;
     line-height: 1.5;
     margin: 0.25rem 0 0 0;
@@ -30,40 +31,41 @@ _ESTILO_PLANILLA = """
     margin-top: 0.5rem;
 }
 .planilla-item-label {
-    color: #a1a1aa;
+    color: var(--text-muted);
     font-size: 0.72rem;
     text-transform: uppercase;
     letter-spacing: 0.04em;
 }
 .planilla-item-val {
-    color: #f3f4f6;
+    color: var(--text-primary);
     font-size: 0.85rem;
     margin-top: 0.15rem;
 }
 [data-testid="stFileUploader"] section {
-    background-color: #0f172a !important;
-    border: 1px dashed rgba(255, 255, 255, 0.18) !important;
-    border-radius: 10px !important;
+    background-color: var(--surface-raised) !important;
+    border: 1px dashed var(--border-color) !important;
+    border-radius: 12px !important;
     padding: 0.9rem 1rem !important;
 }
 [data-testid="stFileUploader"] section button {
-    background-color: #1f2937 !important;
-    color: #f9fafb !important;
-    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    background-color: var(--surface) !important;
+    color: var(--text-primary) !important;
+    border: 1px solid var(--border-color) !important;
     border-radius: 8px !important;
 }
 [data-testid="stFileUploader"] section button:hover {
-    background-color: #374151 !important;
-    border-color: rgba(255, 255, 255, 0.28) !important;
+    background-color: var(--surface-raised) !important;
+    border-color: var(--accent-color) !important;
 }
 [data-testid="stFileUploader"] section small,
 [data-testid="stFileUploader"] section span[data-testid="stFileUploaderDropzoneInstructions"] small {
     display: none !important;
 }
 .planilla-metricas {
-    background: #111827;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
     padding: 1rem 1.25rem;
     margin-bottom: 1rem;
     display: grid;
@@ -90,15 +92,16 @@ _ESTILO_PLANILLA = """
     line-height: 1.2;
 }
 [data-testid="stDataFrame"] {
-    background: #0f172a !important;
-    border: 1px solid rgba(255, 255, 255, 0.08) !important;
-    border-radius: 10px !important;
+    background: var(--surface) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: 12px !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;
     overflow: hidden !important;
 }
 [data-testid="stDataFrame"] div[role="columnheader"] {
-    color: #cbd5e1 !important;
-    background: #111827 !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+    color: var(--text-muted) !important;
+    background: var(--surface-raised) !important;
+    border-bottom: 1px solid var(--border-color) !important;
     font-size: 0.75rem !important;
     text-transform: uppercase !important;
     letter-spacing: 0.04em !important;
@@ -106,11 +109,25 @@ _ESTILO_PLANILLA = """
     padding: 0.5rem 0.75rem !important;
 }
 [data-testid="stDataFrame"] div[role="gridcell"] {
-    color: #f8fafc !important;
-    background: #0f172a !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.04) !important;
+    color: var(--text-primary) !important;
+    background: var(--surface) !important;
+    border-bottom: 1px solid var(--border-color) !important;
     font-size: 0.85rem !important;
     padding: 0.5rem 0.75rem !important;
+}
+@media (max-width: 900px) {
+    .planilla-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .planilla-metricas {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+@media (max-width: 640px) {
+    .planilla-grid,
+    .planilla-metricas {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 </style>
 """

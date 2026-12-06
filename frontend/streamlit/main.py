@@ -87,9 +87,9 @@ select {
             }
             [data-testid="stSidebarCollapsedControl"] button,
             [data-testid="stSidebarCollapseButton"] button {
-                color: #F8FAFC !important;
-                background: #111827 !important;
-                border: 1px solid rgba(255, 255, 255, 0.18) !important;
+                color: var(--text-primary) !important;
+                background: var(--surface-raised) !important;
+                border: 1px solid var(--border-color) !important;
                 border-radius: 8px !important;
             }
             section[data-testid="stSidebar"] {
@@ -113,6 +113,15 @@ select {
                 max-width: 100% !important;
                 margin-left: 0 !important;
                 box-sizing: border-box !important;
+            }
+        }
+        @media (max-width: 640px) {
+            .main > div, .block-container {
+                padding-left: 0.75rem !important;
+                padding-right: 0.75rem !important;
+            }
+            section[data-testid="stSidebar"] {
+                max-height: 42vh !important;
             }
         }
         </style>

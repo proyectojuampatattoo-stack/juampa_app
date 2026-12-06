@@ -27,12 +27,9 @@ def panel_title(title):
 
 
 def alert(message, tipo="error"):
-    color_map = {"info": "#58a6ff"}
-    bg_map = {"info": "rgba(88, 166, 255, 0.1)"}
     if tipo == "info":
         st.markdown(
-            f'<div class="alert alert-info" style="color:{color_map[tipo]};background:{bg_map[tipo]};">'
-            f'{message}</div>',
+            f'<div class="alert alert-info">{message}</div>',
             unsafe_allow_html=True,
         )
         return

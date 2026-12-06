@@ -69,7 +69,7 @@ def render():
         if not tel_digits:
             return ""
         texto_cod = urllib.parse.quote(texto)
-        return f'<a href="https://wa.me/{tel_digits}?text={texto_cod}" target="_blank" style="color:#e50914; text-decoration:none; font-weight:600;">📱</a>'
+        return f'<a href="https://wa.me/{tel_digits}?text={texto_cod}" target="_blank" style="color:var(--accent-color); text-decoration:none; font-weight:600;">📱</a>'
 
     def confirmar_envio(id_reactivacion, widget_key=None):
         try:

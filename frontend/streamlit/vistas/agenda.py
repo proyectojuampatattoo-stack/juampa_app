@@ -91,7 +91,7 @@ def _generar_imagen_agenda_redes(
     fuente_pie = cargar_fuente(22, negrita=True)
 
     dibujo.rounded_rectangle((44, 44, 1036, 250), radius=24, fill="#111827")
-    dibujo.rounded_rectangle((44, 44, 56, 250), radius=6, fill="#f43f5e")
+    dibujo.rounded_rectangle((44, 44, 56, 250), radius=6, fill="#FF2E54")
     dibujo.text(
         (82, 78),
         "JUAMPA TATTOO · AGENDA DISPONIBLE",
@@ -152,7 +152,7 @@ def _generar_imagen_agenda_redes(
                     fecha_clave, bloque, id_tat_filtro
                 ) in citas_por_tatuador
 
-            color_estado = "#f43f5e" if reservado else "#10b981"
+            color_estado = "#FF2E54" if reservado else "#10b981"
             dibujo.rounded_rectangle(
                 (x, y, x + ancho_columna, y + alto_bloque),
                 radius=14,

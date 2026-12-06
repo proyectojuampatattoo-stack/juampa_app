@@ -116,7 +116,7 @@ def render():
     logo_img = (
         f'<img src="{logo_src}" alt="Logo Juampa Tattoo" style="box-sizing:border-box;width:64px;height:64px;min-width:64px;min-height:64px;aspect-ratio:1 / 1;object-fit:contain;padding:6px;background:#ffffff;border-radius:12px;border:1px solid rgba(255,255,255,0.22);box-shadow:0 8px 22px rgba(0,0,0,0.32);display:block;">'
         if logo_src
-        else '<div style="box-sizing:border-box;width:64px;height:64px;min-width:64px;min-height:64px;aspect-ratio:1 / 1;object-fit:contain;padding:6px;background:#ff2d55;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.15rem;color:#ffffff;font-weight:700;box-shadow:0 8px 22px rgba(0,0,0,0.32);">JT</div>'
+        else '<div style="box-sizing:border-box;width:64px;height:64px;min-width:64px;min-height:64px;aspect-ratio:1 / 1;object-fit:contain;padding:6px;background:var(--accent-color);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.15rem;color:var(--accent-text);font-weight:700;box-shadow:0 8px 22px rgba(0,0,0,0.32);">JT</div>'
     )
 
     # CSS premium pantalla de acceso
@@ -126,7 +126,7 @@ def render():
         .login-wrap {
             display: flex;
             min-height: 100vh;
-            background: #171e27;
+            background: var(--app-bg);
             font-family: 'Inter', sans-serif;
         }
 
@@ -141,7 +141,7 @@ def render():
             min-height: 100vh;
             padding: 3rem 3rem 4rem 3rem;
             overflow: hidden;
-            background: #171e27;
+            background: var(--app-bg);
         }
 
         /* Patrón de logos repetido - solo columna izquierda */
@@ -149,12 +149,12 @@ def render():
             content: "";
             position: absolute;
             inset: 0;
-            background-color: rgba(255, 45, 85, 0.02);
+            background-color: rgba(255, 46, 84, 0.02);
             background-image:
-                radial-gradient(circle at 15% 20%, rgba(255, 45, 85, 0.04) 0%, transparent 25%),
-                radial-gradient(circle at 80% 40%, rgba(255, 45, 85, 0.03) 0%, transparent 25%),
-                radial-gradient(circle at 30% 70%, rgba(255, 45, 85, 0.03) 0%, transparent 25%),
-                radial-gradient(circle at 70% 85%, rgba(255, 45, 85, 0.02) 0%, transparent 25%);
+                radial-gradient(circle at 15% 20%, rgba(255, 46, 84, 0.04) 0%, transparent 25%),
+                radial-gradient(circle at 80% 40%, rgba(255, 46, 84, 0.03) 0%, transparent 25%),
+                radial-gradient(circle at 30% 70%, rgba(255, 46, 84, 0.03) 0%, transparent 25%),
+                radial-gradient(circle at 70% 85%, rgba(255, 46, 84, 0.02) 0%, transparent 25%);
             pointer-events: none;
             z-index: 1;
         }
@@ -169,8 +169,8 @@ def render():
             height: 160%;
             background: radial-gradient(
                 circle at 40% 35%,
-                rgba(255, 45, 85, 0.12) 0%,
-                rgba(255, 45, 85, 0.04) 35%,
+                rgba(255, 46, 84, 0.12) 0%,
+                rgba(255, 46, 84, 0.04) 35%,
                 transparent 60%
             );
             pointer-events: none;
@@ -219,7 +219,7 @@ def render():
 
         .login-brand-text {
             font-size: 0.875rem;
-            color: #a1a1aa;
+            color: var(--text-muted);
             line-height: 1.6;
             margin-bottom: 0.5rem;
         }
@@ -231,15 +231,15 @@ def render():
             justify-content: center;
             align-items: center;
             padding: 2rem;
-            background: #1c252f;
+            background: var(--surface);
         }
 
         .login-card {
-            background: #232d38;
-            border: 1px solid #3a4654;
-            border-radius: 20px;
+            background: var(--surface-raised);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
             padding: 32px;
-            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.28);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
             width: 100%;
             max-width: 420px;
             position: relative;
@@ -293,25 +293,25 @@ def render():
         .stTextInput > div > div > input:hover,
         .stTextInput > div > div > input:focus,
         .stTextInput > div > div > input:active {
-            background-color: #111827 !important;
-            border: 1px solid #465361 !important;
+            background-color: var(--input-bg) !important;
+            border: 1px solid var(--border-color) !important;
             border-radius: 8px !important;
             color: #F8FAFC !important;
             -webkit-text-fill-color: #F8FAFC !important;
-            caret-color: #FF2E54 !important;
+            caret-color: var(--accent-color) !important;
             padding: 0.75rem 1rem !important;
             font-size: 0.875rem !important;
         }
 
         .stTextInput > div > div > input:focus {
-            border-color: #ff2d55 !important;
-            box-shadow: 0 0 0 2px rgba(255, 45, 85, 0.2) !important;
+            border-color: var(--accent-color) !important;
+            box-shadow: 0 0 0 2px var(--focus-ring) !important;
         }
 
         .stButton > button[kind="primary"] {
-            background-color: #ff2d55 !important;
-            color: #000000 !important;
-            border: none !important;
+            background-color: var(--accent-color) !important;
+            color: var(--accent-text) !important;
+            border: 1px solid var(--accent-color) !important;
             border-radius: 8px !important;
             padding: 0.75rem 1rem !important;
             font-size: 0.875rem !important;
@@ -321,13 +321,13 @@ def render():
         }
 
         .stButton > button[kind="primary"]:hover {
-            background-color: #ff4d6a !important;
+            filter: brightness(1.08) !important;
         }
 
         .stButton > button[kind="secondary"] {
-            background-color: transparent !important;
-            color: #ff2d55 !important;
-            border: 1px solid #ff2d55 !important;
+            background-color: var(--surface-raised) !important;
+            color: var(--text-primary) !important;
+            border: 1px solid var(--border-color) !important;
             border-radius: 8px !important;
             padding: 0.625rem 1rem !important;
             font-size: 0.875rem !important;
@@ -337,7 +337,8 @@ def render():
         }
 
         .stButton > button[kind="secondary"]:hover {
-            background-color: rgba(255, 45, 85, 0.1) !important;
+            background-color: var(--surface) !important;
+            border-color: var(--accent-color) !important;
         }
 
         .login-forgot {
@@ -345,7 +346,7 @@ def render():
         }
 
         .login-forgot a {
-            color: #ff2d55;
+            color: var(--accent-color);
             text-decoration: none;
             font-size: 0.875rem;
         }
@@ -402,7 +403,7 @@ def render():
             font-size: 3.25rem;
             font-weight: 800;
             line-height: 1.05;
-            color: #f5efe6;
+            color: var(--text-primary);
             margin-bottom: 1rem;
         }
 
@@ -413,14 +414,14 @@ def render():
         .login-brand-subtitulo {
             font-size: 1rem;
             font-weight: 400;
-            color: #c9c3ba;
+            color: var(--text-muted);
             margin-bottom: 1rem;
         }
 
         .login-brand-deco {
             width: 56px;
             height: 3px;
-            background-color: #c0392b;
+            background-color: var(--accent-color);
             margin-top: 1rem;
         }
 
