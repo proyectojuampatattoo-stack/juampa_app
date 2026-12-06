@@ -202,6 +202,28 @@ def _vista_dueno(db):
             else:
                 st.info("No hay seguimientos pendientes.")
 
+        with st.container(border=True, key="dashboard_importes_por_estilo"):
+            st.markdown(
+                '<div class="dashboard-panel-title">Importes por estilo</div>'
+                '<div class="dashboard-panel-subtitle">Totales cotizados por estilo de tatuaje</div>',
+                unsafe_allow_html=True,
+            )
+            try:
+                importes = dash.obtener_importes_por_estilo(db, user) or []
+            except Exception as e:
+                alert(f"No se pudieron cargar los importes por estilo: {str(e)}", "error")
+                importes = []
+            if importes:
+                st.markdown(
+                    "".join(
+                        _fila_resumen(imp.get("estilo") or "—", clp(imp.get("total_cotizado", 0)))
+                        for imp in importes
+                    ),
+                    unsafe_allow_html=True,
+                )
+            else:
+                st.info("Sin importes por estilo registrados.")
+
     with st.container(border=True, key="dashboard_proximas_sesiones"):
         panel_title("Próximas sesiones")
         st.caption("Agenda de citas próximas")
@@ -211,27 +233,6 @@ def _vista_dueno(db):
             alert(f"No se pudieron cargar las sesiones: {str(e)}", "error")
             sesiones = []
         _tabla_sesiones(sesiones, key_prefix="sesiones_dueno_proximas")
-
-    # --- Importes por estilo (solo dueño)
-    st.markdown("<br>", unsafe_allow_html=True)
-    panel_title("Importes por estilo")
-    try:
-        importes = dash.obtener_importes_por_estilo(db, user) or []
-    except Exception as e:
-        alert(f"No se pudieron cargar los importes por estilo: {str(e)}", "error")
-        importes = []
-    if importes:
-        filas = []
-        for imp in importes:
-            filas.append(
-                {
-                    "Estilo": imp.get("estilo") or "—",
-                    "Importe": clp(imp.get("total_cotizado", 0)),
-                }
-            )
-        render_tabla_estilizada(filas, key="tabla_importes_por_estilo")
-    else:
-        st.info("Sin importes por estilo registrados.")
 
 
 # ------------------------------------------------------------ vista tatuador
