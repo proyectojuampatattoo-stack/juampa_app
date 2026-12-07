@@ -2266,6 +2266,34 @@ label, [data-testid="stWidgetLabel"] p,
 
 /* Calendario popover: fondo y contraste unificados más arriba (sin reglas oscuras posteriores). */
 
+@media (min-width: 901px) {
+    section[data-testid="stSidebar"] {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        bottom: 0 !important;
+        width: 280px !important;
+        min-width: 280px !important;
+        max-width: 280px !important;
+        transform: none !important;
+        visibility: visible !important;
+        display: block !important;
+        z-index: 1000 !important;
+        overflow-y: auto !important;
+    }
+    [data-testid="stSidebarCollapsedControl"] {
+        display: none !important;
+    }
+    .main > div,
+    .block-container {
+        width: calc(100% - 280px) !important;
+        max-width: calc(100% - 280px) !important;
+        margin-left: 280px !important;
+        padding-top: 1rem !important;
+        box-sizing: border-box !important;
+    }
+}
+
 @media (max-width: 900px) {
     .main > div,
     .block-container {
@@ -2274,49 +2302,88 @@ label, [data-testid="stWidgetLabel"] p,
         margin-left: 0 !important;
         padding-left: 1rem !important;
         padding-right: 1rem !important;
+        padding-top: 3.75rem !important;
         box-sizing: border-box !important;
     }
 
-    [data-testid="stHorizontalBlock"] {
-        flex-wrap: wrap !important;
-        flex-direction: row !important;
-        gap: 0.75rem !important;
+    .form-grid,
+    .planilla-grid,
+    .cot-form-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .planilla-metricas {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .cot-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .premium-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .premium-navbar {
+        position: relative !important;
+        flex-wrap: wrap;
+        padding: 0.875rem 1rem;
+        margin-bottom: 1.25rem;
+    }
+
+    [data-testid="stSidebarCollapsedControl"],
+    [data-testid="stSidebarCollapseButton"] {
+        display: flex !important;
+        visibility: visible !important;
+        z-index: 1002 !important;
+    }
+
+    section[data-testid="stSidebar"] {
+        position: relative !important;
         width: 100% !important;
         min-width: 0 !important;
-    }
-
-    [data-testid="stHorizontalBlock"] > [data-testid="column"] {
-        width: calc(50% - 0.375rem) !important;
         max-width: 100% !important;
-        min-width: 0 !important;
-        flex: 1 1 calc(50% - 0.375rem) !important;
-        box-sizing: border-box !important;
+        height: auto !important;
     }
 
-    .kpi-grid {
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-    }
-
+    .tabla-scroll,
     .stDataFrame,
     [data-testid="stDataFrame"],
     .stTable,
     [data-testid="stTable"],
-    .tabla-scroll {
-        display: block;
-        width: 100%;
-        max-width: 100%;
+    table {
         overflow-x: auto !important;
         -webkit-overflow-scrolling: touch;
-    }
-
-    .stApp,
-    [data-testid="stAppViewContainer"] {
-        min-width: 0 !important;
         max-width: 100% !important;
+        display: block !important;
     }
-}
 
-@media (max-width: 640px) {
+    .tabla-estilizada th,
+    .tabla-estilizada td,
+    .stDataFrame th,
+    .stDataFrame td,
+    table th,
+    table td {
+        min-width: 0 !important;
+        line-height: 1.4 !important;
+        overflow-wrap: break-word !important;
+        word-wrap: break-word !important;
+    }
+
+    .stButton > button,
+    [data-testid="stButton"] button,
+    [data-testid="stFormSubmitButton"] button,
+    [data-testid="stDownloadButton"] button {
+        width: 100% !important;
+        min-height: 2.75rem !important;
+        padding: 0.625rem 1rem !important;
+        font-size: 0.875rem !important;
+        box-sizing: border-box !important;
+        white-space: normal !important;
+        text-overflow: clip !important;
+        overflow-wrap: anywhere !important;
+    }
+}@media (max-width: 640px) {
     .main > div,
     .block-container {
         padding-left: 0.75rem !important;
@@ -2967,6 +3034,34 @@ label,
     background: var(--accent-color) !important;
 }
 
+@media (min-width: 901px) {
+    section[data-testid="stSidebar"] {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        bottom: 0 !important;
+        width: 280px !important;
+        min-width: 280px !important;
+        max-width: 280px !important;
+        transform: none !important;
+        visibility: visible !important;
+        display: block !important;
+        z-index: 1000 !important;
+        overflow-y: auto !important;
+    }
+    [data-testid="stSidebarCollapsedControl"] {
+        display: none !important;
+    }
+    .main > div,
+    .block-container {
+        width: calc(100% - 280px) !important;
+        max-width: calc(100% - 280px) !important;
+        margin-left: 280px !important;
+        padding-top: 1rem !important;
+        box-sizing: border-box !important;
+    }
+}
+
 @media (max-width: 900px) {
     .main > div,
     .block-container {
@@ -2975,6 +3070,7 @@ label,
         margin-left: 0 !important;
         padding-left: 1rem !important;
         padding-right: 1rem !important;
+        padding-top: 3.75rem !important;
         box-sizing: border-box !important;
     }
 
@@ -2997,16 +3093,51 @@ label,
     }
 
     .premium-navbar {
+        position: relative !important;
         flex-wrap: wrap;
         padding: 0.875rem 1rem;
         margin-bottom: 1.25rem;
     }
 
+    [data-testid="stSidebarCollapsedControl"],
+    [data-testid="stSidebarCollapseButton"] {
+        display: flex !important;
+        visibility: visible !important;
+        z-index: 1002 !important;
+    }
+
     section[data-testid="stSidebar"] {
+        position: relative !important;
         width: 100% !important;
         min-width: 0 !important;
         max-width: 100% !important;
-        max-height: 45vh !important;
+        height: auto !important;
+    }
+
+    .tabla-scroll,
+    .stDataFrame,
+    [data-testid="stDataFrame"],
+    .stTable,
+    [data-testid="stTable"],
+    table {
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+        max-width: 100% !important;
+        display: block !important;
+    }
+
+    .stButton > button,
+    [data-testid="stButton"] button,
+    [data-testid="stFormSubmitButton"] button,
+    [data-testid="stDownloadButton"] button {
+        width: 100% !important;
+        min-height: 2.75rem !important;
+        padding: 0.625rem 1rem !important;
+        font-size: 0.875rem !important;
+        box-sizing: border-box !important;
+        white-space: normal !important;
+        text-overflow: clip !important;
+        overflow-wrap: anywhere !important;
     }
 }
 
@@ -3015,6 +3146,7 @@ label,
     .block-container {
         padding-left: 0.75rem !important;
         padding-right: 0.75rem !important;
+        padding-top: 4.25rem !important;
     }
 
     [data-testid="stHorizontalBlock"] > [data-testid="column"] {
@@ -3038,7 +3170,7 @@ label,
     }
 
     .page-title {
-        font-size: 1.5rem !important;
+        font-size: clamp(1.35rem, 5.5vw, 1.85rem) !important;
     }
 
     .premium-navbar-text {
@@ -3046,8 +3178,21 @@ label,
     }
 
     [data-testid="stSidebar"] {
-        max-height: 45vh !important;
+        height: auto !important;
         overflow-y: auto !important;
+    }
+
+    .stButton > button,
+    [data-testid="stButton"] button,
+    [data-testid="stFormSubmitButton"] button,
+    [data-testid="stDownloadButton"] button {
+        min-height: 2.5rem !important;
+        font-size: 0.8rem !important;
+        padding: 0.5rem 0.875rem !important;
+        box-sizing: border-box !important;
+        white-space: normal !important;
+        text-overflow: clip !important;
+        overflow-wrap: anywhere !important;
     }
 }
 [data-testid="stExpander"] summary,
