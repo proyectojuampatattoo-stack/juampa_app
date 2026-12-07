@@ -26,6 +26,14 @@ from datetime import date
 
 CATEGORIAS = ["", "Ilustración Japonesa", "Old School", "Minimalista"]
 
+SUBTITULO_SALDO = {
+    "Solo cotizando": "Referencial · aún sin abono, no es deuda confirmada",
+    "Abono pendiente": "Abono registrado · falta confirmar con la cita",
+    "Abonado/confirmado": "Por cobrar al realizar la sesión",
+    "Finalizado": "Si es mayor a $0, requiere conciliación",
+    "Cancelado": "No aplica · cotización cancelada",
+}
+
 
 def _e(valor):
     """Escapa texto de BD o usuario para usarlo dentro de HTML."""
@@ -854,10 +862,13 @@ def render():
         k1, k2, k3 = st.columns(3)
         with k1:
             kpi_card("Monto cotizado", clp(monto_cotizado))
+            st.caption("Valor total de la cotización en CLP.")
         with k2:
             kpi_card("Pagos recibidos", clp(total_pagado))
+            st.caption("Sumatoria de abonos registrados.")
         with k3:
             kpi_card("Saldo pendiente", clp(saldo_pendiente))
+            st.caption(SUBTITULO_SALDO.get(estado_real, SUBTITULO_SALDO["Solo cotizando"]))
  
         # ---------- MENSAJE DE ESTADO ----------
         if total_pagado >= ABONO_MINIMO and not citas_activas:
