@@ -6,6 +6,14 @@ import sys
 from pathlib import Path
 from unittest.mock import MagicMock
 
+"""Carga backend/.env para que las pruebas de integración encuentren SUPABASE_DB_URL."""
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+RAIZ = Path(__file__).resolve().parents[2]
+load_dotenv(RAIZ / "backend" / ".env")
+
 import pytest
 
 # Asegurar que se importe el paquete backend.app

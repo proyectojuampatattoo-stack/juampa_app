@@ -4,28 +4,24 @@ Estas pruebas se ejecutan solo si SUPABASE_DB_URL está configurada y accesible.
 De lo contrario, se skippean automáticamente.
 """
 import os
-from unittest.mock import patch
 
 import pytest
 
 pytest.importorskip("psycopg")
 
-SUPABASE_URL = os.getenv("SUPABASE_DB_URL")
-
-
 @pytest.fixture
 def db_conn():
-    if not SUPABASE_URL:
+    url = os.getenv("SUPABASE_DB_URL")
+    if not url:
         pytest.skip("SUPABASE_DB_URL no configurada")
     import psycopg
 
-    conn = psycopg.connect(SUPABASE_URL)
+    conn = psycopg.connect(url)
     try:
         conn.execute("SET TRANSACTION READ ONLY")
         yield conn
     finally:
         conn.close()
-
 
 @pytest.mark.integration
 def test_tablas_existen(db_conn):
@@ -36,7 +32,7 @@ def test_tablas_existen(db_conn):
     tablas = {r[0] for r in cur.fetchall()}
     esperadas = {
         "usuarios", "clientes", "tatuajes", "motivos", "cotizaciones",
-        "citas", "pagos", "reactivaciones",
+        "citas", "pagos", "reactivaciones", "importacion_filas",
     }
     faltantes = esperadas - tablas
     assert not faltantes, f"Faltan tablas: {faltantes}"
