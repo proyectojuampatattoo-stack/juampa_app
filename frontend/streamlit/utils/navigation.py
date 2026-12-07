@@ -6,16 +6,8 @@ _MODULE_TEMPORARY_KEYS = {
     "cotizacion": (
         "filtro_cot_texto",
         "filtro_cot_estado",
-        "wizard_busca_cliente",
-        "wizard_cli_nombre",
-        "wizard_cli_apellido",
-        "wizard_cli_telefono",
-        "wizard_cli_correo",
-        "wizard_cli_medio",
-        "wizard_cli_instagram",
-        "wizard_cli_sexo",
-        "wizard_cli_edad",
-        "wizard_cli_ciudad",
+        "wizard_cli_reset",
+        "wizard_cliente_existente",
         "wizard_datos_cliente",
         "wizard_datos_tatuaje",
         "wizard_tat_estilo",
@@ -95,6 +87,7 @@ _MODULE_ROOT_STATE = {
         "id_cliente": None,
         "id_cotizacion": None,
         "wizard_cot_monto_valor": None,
+        "wizard_cli_reset": 0,
     },
     "agenda": {"cal_offset": 0},
     "clientes": {"cliente_ficha_id": None, "clientes_page": 1},
@@ -123,6 +116,12 @@ def reset_module_view(target_module):
         for key in _MODULE_TEMPORARY_KEYS[module]:
             if key in st.session_state:
                 del st.session_state[key]
+
+        # Limpieza por prefijo para claves dinámicas con sufijo (wizard_cli_*, wizard_busca_cliente*)
+        if module == "cotizacion":
+            for k in list(st.session_state.keys()):
+                if k.startswith("wizard_cli_") or k.startswith("wizard_busca_cliente"):
+                    del st.session_state[k]
 
         if module == "planilla":
             st.session_state["planilla_file_reset"] = (

@@ -13,6 +13,8 @@ import utils.navigation as navigation
                 "id_cotizacion_abierta": "cot-1",
                 "id_cliente": "cli-1",
                 "filtro_cot_texto": "anterior",
+                "wizard_cli_reset": 5,
+                "wizard_cliente_existente": {"nombre": "Test Cliente"},
                 "wizard_cli_nombre": "Sin guardar",
                 "wizard_datos_tatuaje": {"estilo": "Tradicional"},
                 "agendar_fecha_seleccionada": "agendar_pendiente",
@@ -39,6 +41,7 @@ import utils.navigation as navigation
                 "cotizacion_paso": 1,
                 "id_cliente": None,
                 "mostrar_abono": False,
+                "wizard_cli_reset": 0,
             },
         ),
         (

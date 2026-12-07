@@ -59,6 +59,7 @@ def _limpiar_wizard_cliente():
         "id_cliente",
         "cliente_nombre",
         "wizard_datos_cliente",
+        "wizard_cliente_existente",
         "wizard_busca_cliente",
         "wizard_cli_nombre",
         "wizard_cli_apellido",
@@ -70,6 +71,12 @@ def _limpiar_wizard_cliente():
         "wizard_cli_edad",
         "wizard_cli_ciudad",
     ):
+        st.session_state.pop(k, None)
+
+
+def _limpiar_cliente():
+    st.session_state["wizard_cli_reset"] = st.session_state.get("wizard_cli_reset", 0) + 1
+    for k in ("wizard_cliente_existente", "id_cliente", "cliente_nombre"):
         st.session_state.pop(k, None)
 
 
@@ -119,7 +126,7 @@ def render():
                         "Listado y administración de cotizaciones del estudio.")
         with col_top2:
             if st.button("+ Nueva Cotización", type="primary", width="stretch"):
-                _limpiar_wizard_cliente()
+                _limpiar_cliente()
                 st.session_state.cotizacion_estado = "crear"
                 st.session_state.cotizacion_paso = 1
                 st.rerun()
@@ -284,13 +291,15 @@ def render():
             if paso == 1:
                 st.markdown('<div class="cot-card-title">01 Cliente</div>', unsafe_allow_html=True)
                 st.markdown('<div class="cot-card-subtitle">Nombre, apellido, teléfono y correo son obligatorios.</div>', unsafe_allow_html=True)
- 
+
+                n = st.session_state.get("wizard_cli_reset", 0)
+
                 busca_cliente = st.text_input(
                     "Buscar cliente existente (nombre, apellido o teléfono)",
-                    key="wizard_busca_cliente",
+                    key=f"wizard_busca_cliente_{n}",
                     placeholder="Ej: Antonia Lagos o +56912345678",
                 )
- 
+
                 sugerencias = []
                 if busca_cliente and len(busca_cliente) >= 2:
                     try:
@@ -316,9 +325,9 @@ def render():
                                 unsafe_allow_html=True,
                             )
                         with col_btn:
-                            if st.button("Seleccionar", key=f"sel_cliente_{sug.get('id_cliente')}", width="stretch", type="secondary"):
+                            if st.button("Seleccionar", key=f"sel_cliente_{sug.get('id_cliente')}_{n}", width="stretch", type="secondary"):
+                                st.session_state.wizard_cliente_existente = dict(sug)
                                 st.session_state.id_cliente = sug["id_cliente"]
-                                st.session_state.wizard_datos_cliente = dict(sug)
                                 st.session_state.cliente_nombre = nombre_sug
                                 for k in (
                                     "wizard_cli_nombre",
@@ -330,13 +339,14 @@ def render():
                                     "wizard_cli_sexo",
                                     "wizard_cli_edad",
                                     "wizard_cli_ciudad",
+                                    "wizard_busca_cliente",
                                 ):
                                     st.session_state.pop(k, None)
                                 st.session_state.cotizacion_paso = 2
                                 st.rerun()
- 
+
+                wizard_cliente_existente = st.session_state.get("wizard_cliente_existente") or {}
                 cliente_existente = st.session_state.get("id_cliente") is not None
-                datos_cli = st.session_state.get("wizard_datos_cliente") or {}
 
                 if cliente_existente:
                     alert(
@@ -351,16 +361,16 @@ def render():
                         nombre = st.text_input(
                             "Nombre *",
                             max_chars=50,
-                            key="wizard_cli_nombre",
-                            value=datos_cli.get("nombre", ""),
+                            key=f"wizard_cli_nombre_{n}",
+                            value=wizard_cliente_existente.get("nombre", ""),
                             disabled=cliente_existente,
                         )
                     with col_ape:
                         apellido = st.text_input(
                             "Apellido *",
                             max_chars=50,
-                            key="wizard_cli_apellido",
-                            value=datos_cli.get("apellido", ""),
+                            key=f"wizard_cli_apellido_{n}",
+                            value=wizard_cliente_existente.get("apellido", ""),
                             disabled=cliente_existente,
                         )
 
@@ -369,8 +379,8 @@ def render():
                         telefono = st.text_input(
                             "Teléfono/WhatsApp *",
                             placeholder="+56912345678",
-                            key="wizard_cli_telefono",
-                            value=datos_cli.get("telefono", ""),
+                            key=f"wizard_cli_telefono_{n}",
+                            value=wizard_cliente_existente.get("telefono", ""),
                             disabled=cliente_existente,
                         )
                         if telefono and not cliente_existente:
@@ -382,8 +392,8 @@ def render():
                         correo = st.text_input(
                             "Correo electrónico *",
                             placeholder="usuario@dominio.cl",
-                            key="wizard_cli_correo",
-                            value=datos_cli.get("correo", ""),
+                            key=f"wizard_cli_correo_{n}",
+                            value=wizard_cliente_existente.get("correo", ""),
                             disabled=cliente_existente,
                         )
                         if correo and not cliente_existente:
@@ -397,7 +407,7 @@ def render():
                         ["Instagram", "WhatsApp", "Recomendación"],
                         index=None,
                         placeholder="Elige una opción",
-                        key="wizard_cli_medio",
+                        key=f"wizard_cli_medio_{n}",
                         disabled=cliente_existente,
                     )
 
@@ -406,21 +416,21 @@ def render():
                         instagram = st.text_input(
                             "Instagram (opcional)",
                             placeholder="@usuario",
-                            key="wizard_cli_instagram",
-                            value=datos_cli.get("instagram", "") or "",
+                            key=f"wizard_cli_instagram_{n}",
+                            value=wizard_cliente_existente.get("instagram", "") or "",
                             disabled=cliente_existente,
                         )
                     with col_sexo:
                         sexo_opciones = list(SEXOS)
                         sexo_index = None
-                        if datos_cli.get("sexo") and datos_cli.get("sexo") in sexo_opciones:
-                            sexo_index = sexo_opciones.index(datos_cli.get("sexo"))
+                        if wizard_cliente_existente.get("sexo") and wizard_cliente_existente.get("sexo") in sexo_opciones:
+                            sexo_index = sexo_opciones.index(wizard_cliente_existente.get("sexo"))
                         sexo = st.selectbox(
                             "Sexo (opcional)",
                             sexo_opciones,
                             index=sexo_index,
                             placeholder="Elige una opción",
-                            key="wizard_cli_sexo",
+                            key=f"wizard_cli_sexo_{n}",
                             disabled=cliente_existente,
                         )
                     with col_edad:
@@ -429,25 +439,25 @@ def render():
                             min_value=14,
                             max_value=100,
                             value=None,
-                            key="wizard_cli_edad",
+                            key=f"wizard_cli_edad_{n}",
                             disabled=cliente_existente,
                         )
                     with col_ciudad:
                         ciudad_opciones = list(CIUDADES)
                         ciudad_index = None
-                        if datos_cli.get("ciudad") and datos_cli.get("ciudad") in ciudad_opciones:
-                            ciudad_index = ciudad_opciones.index(datos_cli.get("ciudad"))
+                        if wizard_cliente_existente.get("ciudad") and wizard_cliente_existente.get("ciudad") in ciudad_opciones:
+                            ciudad_index = ciudad_opciones.index(wizard_cliente_existente.get("ciudad"))
                         ciudad = st.selectbox(
                             "Ciudad (opcional)",
                             ciudad_opciones,
                             index=ciudad_index,
                             placeholder="Elige una opción",
-                            key="wizard_cli_ciudad",
+                            key=f"wizard_cli_ciudad_{n}",
                             disabled=cliente_existente,
                         )
 
                     col_btn1, col_btn2, col_btn3 = st.columns(3)
-                    hay_cliente_cargado = st.session_state.get("id_cliente") is not None or st.session_state.get("wizard_datos_cliente") is not None
+                    hay_cliente_cargado = st.session_state.get("id_cliente") is not None or st.session_state.get("wizard_cliente_existente") is not None
                     with col_btn1:
                         if cliente_existente:
                             continuar = st.form_submit_button(
@@ -460,7 +470,7 @@ def render():
                     with col_btn2:
                         if hay_cliente_cargado:
                             limpiar = st.form_submit_button(
-                                "Limpiar y buscar otro", type="secondary", width="stretch"
+                                "Limpiar y buscar otro", type="secondary", width="stretch", on_click=_limpiar_cliente
                             )
                         else:
                             cancelar = st.form_submit_button(
@@ -472,10 +482,6 @@ def render():
                     if cliente_existente:
                         if continuar:
                             st.session_state.cotizacion_paso = 2
-                            st.rerun()
-                    if hay_cliente_cargado:
-                        if limpiar:
-                            _limpiar_wizard_cliente()
                             st.rerun()
                     else:
                         if submitted:
@@ -501,14 +507,14 @@ def render():
                                         break
 
                                 if cliente_encontrado:
+                                    st.session_state.wizard_cliente_existente = dict(cliente_encontrado)
                                     st.session_state.id_cliente = cliente_encontrado["id_cliente"]
-                                    st.session_state.wizard_datos_cliente = dict(cliente_encontrado)
                                     st.session_state.cliente_nombre = f"{cliente_encontrado.get('nombre', '')} {cliente_encontrado.get('apellido', '')}"
-                                    st.info(f"Cliente ya existente: {st.session_state.cliente_nombre}. Los campos de contacto quedan bloqueados.")
+                                    alert(f"Cliente ya existente: {st.session_state.cliente_nombre}. Los campos de contacto quedan bloqueados.", "warning")
                                     st.rerun()
                                 else:
                                     st.session_state.id_cliente = None
-                                    st.session_state.wizard_datos_cliente = {
+                                    st.session_state.wizard_cliente_existente = {
                                         "nombre": nombre,
                                         "apellido": apellido,
                                         "telefono": telefono,
@@ -646,7 +652,7 @@ def render():
             elif paso == 3:
                 st.markdown('<div class="cot-card-title">03 Información opcional</div>', unsafe_allow_html=True)
  
-                cliente_guardado = st.session_state.get("wizard_datos_cliente") or {}
+                cliente_guardado = st.session_state.get("wizard_cliente_existente") or {}
                 tatuaje_guardado = st.session_state.get("wizard_datos_tatuaje") or {}
                 nombre_cli = st.session_state.get("cliente_nombre", "")
                 if not nombre_cli:
@@ -906,8 +912,15 @@ def render():
             st.caption(SUBTITULO_SALDO.get(estado_real, SUBTITULO_SALDO["Solo cotizando"]))
  
         # ---------- MENSAJE DE ESTADO ----------
-        if total_pagado >= ABONO_MINIMO and not citas_activas:
+        puede_agendar = (
+            total_pagado >= ABONO_MINIMO
+            and estado_real not in ("Cancelado", "Finalizado")
+            and not citas_activas
+        )
+        if puede_agendar:
             st.success(f"✅ Ya puedes {texto_agendar.lower()}.")
+        elif total_pagado < ABONO_MINIMO:
+            st.info("El abono mínimo para confirmar la cita es $20.000.")
   
         # ---------- BOTONES ----------
         if estado_real == "Cancelado":
@@ -962,7 +975,11 @@ def render():
                 st.rerun()
         with acc2:
             # Puede reservar si no hay cita activa y ya se pagó el abono mínimo
-            puede_reservar = not citas_activas and total_pagado >= ABONO_MINIMO
+            puede_reservar = (
+                total_pagado >= ABONO_MINIMO
+                and estado_real not in ("Cancelado", "Finalizado")
+                and not citas_activas
+            )
             if st.button(
                 texto_agendar,
                 key="btn_agendar_cita",
@@ -1080,7 +1097,11 @@ def render():
  
         # ---------- EXPANDER: AGENDAR CITA ----------
         if st.session_state.get("mostrar_agendar"):
-            puede_reservar_bloque = total_pagado >= ABONO_MINIMO
+            puede_reservar_bloque = (
+                total_pagado >= ABONO_MINIMO
+                and estado_real not in ("Cancelado", "Finalizado")
+                and not citas_activas
+            )
 
             with st.expander(texto_agendar, expanded=True):
                 st.markdown(
