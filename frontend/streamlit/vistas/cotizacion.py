@@ -580,7 +580,7 @@ def render():
                         st.markdown(f'<div style="color:#8b949e;font-size:0.7rem;">→ {clp(monto)}</div>', unsafe_allow_html=True)
 
                     categoria_opt = st.selectbox(
-                        "Categoría (opcional)", CATEGORIAS,
+                        "Categoría (opcional)", [c for c in CATEGORIAS if c and str(c).strip()],
                         index=None,
                         placeholder="Elige una opción",
                         key="wizard_opt_categoria",
