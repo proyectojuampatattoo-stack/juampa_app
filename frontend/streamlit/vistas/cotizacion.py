@@ -858,7 +858,7 @@ def render():
             st.caption("Valor total de la cotización en CLP.")
         with k2:
             kpi_card("Pagos recibidos", clp(total_pagado))
-            st.caption("Sumatoria de abonos registrados.")
+            st.caption("Sumatoria de pagos registrados.")
         with k3:
             kpi_card("Saldo pendiente", clp(saldo_pendiente))
             st.caption(SUBTITULO_SALDO.get(estado_real, SUBTITULO_SALDO["Solo cotizando"]))
@@ -1291,10 +1291,12 @@ def render():
                 if st.button("Reagendar Cita", key="btn_reagendar_cita", type="secondary", width="stretch"):
                     st.session_state.mostrar_reagendar = True
                     st.rerun()
+                st.caption("Mueve fecha u hora · consume 1 cupo de reagendamiento por abono")
             with col_pc2:
                 if st.button("Cancelar Cita", key="btn_cancelar_cita", type="secondary", width="stretch", disabled=not citas_activas):
                     st.session_state.mostrar_cancelar_cita = True
                     st.rerun()
+                st.caption("Libera el bloque horario · no cancela la cotización ni consume cupo")
         else:
             st.markdown(
                 '<div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1.15rem 1.3rem;margin-bottom:0.5rem;color:#a1a1aa;font-size:0.875rem;">No hay cita activa para esta cotización.</div>',
