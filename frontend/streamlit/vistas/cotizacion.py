@@ -55,19 +55,22 @@ def _reset_formularios_ficha():
 
 
 def _limpiar_wizard_cliente():
-    st.session_state.pop("id_cliente", None)
-    st.session_state.pop("cliente_nombre", None)
-    st.session_state.pop("wizard_datos_cliente", None)
-    st.session_state["wizard_busca_cliente"] = ""
-    st.session_state["wizard_cli_nombre"] = ""
-    st.session_state["wizard_cli_apellido"] = ""
-    st.session_state["wizard_cli_telefono"] = ""
-    st.session_state["wizard_cli_correo"] = ""
-    st.session_state["wizard_cli_medio"] = None
-    st.session_state["wizard_cli_instagram"] = ""
-    st.session_state["wizard_cli_sexo"] = None
-    st.session_state["wizard_cli_edad"] = None
-    st.session_state["wizard_cli_ciudad"] = None
+    for k in (
+        "id_cliente",
+        "cliente_nombre",
+        "wizard_datos_cliente",
+        "wizard_busca_cliente",
+        "wizard_cli_nombre",
+        "wizard_cli_apellido",
+        "wizard_cli_telefono",
+        "wizard_cli_correo",
+        "wizard_cli_medio",
+        "wizard_cli_instagram",
+        "wizard_cli_sexo",
+        "wizard_cli_edad",
+        "wizard_cli_ciudad",
+    ):
+        st.session_state.pop(k, None)
 
 
 def render():
@@ -324,9 +327,10 @@ def render():
                 datos_cli = st.session_state.get("wizard_datos_cliente") or {}
 
                 if cliente_existente:
-                    st.info(
+                    alert(
                         f"Se usará el cliente existente: {st.session_state.get('cliente_nombre', '')}. "
-                        "Los campos de contacto están bloqueados; no se pueden editar en este paso."
+                        "Los campos de contacto están bloqueados; no se pueden editar en este paso.",
+                        "warning",
                     )
 
                 with st.form("form_cliente_wizard"):
