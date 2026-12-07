@@ -900,7 +900,7 @@ def render():
                     )
 
         st.markdown('<hr class="divider">', unsafe_allow_html=True)
-        acc1, acc2, acc3, acc4 = st.columns(4)
+        acc1, acc2, acc3 = st.columns(3)
         with acc1:
             puede_abonar = estado_real not in ("Cancelado", "Finalizado")
             if st.button(
@@ -927,17 +927,6 @@ def render():
                 st.session_state.mostrar_agendar = True
                 st.rerun()
         with acc3:
-            puede_reagendar = bool(citas_activas)
-            if st.button(
-                "Reagendar Cita",
-                key="btn_reagendar_cita",
-                type="secondary",
-                width="stretch",
-                disabled=not puede_reagendar,
-            ):
-                st.session_state.mostrar_reagendar = True
-                st.rerun()
-        with acc4:
             if st.button("Volver al listado", key="btn_volver_listado", type="secondary", width="stretch"):
                 st.session_state.cotizacion_estado = "listado"
                 st.session_state.id_cotizacion_abierta = None
@@ -945,7 +934,7 @@ def render():
                 st.rerun()
 
         # Segunda fila de acciones
-        b1, b2, b3 = st.columns(3)
+        b1, b2 = st.columns(2)
         with b1:
             if estado_real == "Abonado/confirmado" and not citas_activas:
                 if st.button("Finalizar Cotización", key="btn_finalizar_cotizacion", type="secondary", width="stretch"):
@@ -954,13 +943,6 @@ def render():
             else:
                 st.button("Finalizar Cotización", key="btn_finalizar_cotizacion_disabled", type="secondary", width="stretch", disabled=True)
         with b2:
-            if not citas_activas:
-                st.button("Cancelar Cita", key="btn_cancelar_cita", type="secondary", width="stretch", disabled=True)
-            else:
-                if st.button("Cancelar Cita", key="btn_cancelar_cita", type="secondary", width="stretch"):
-                    st.session_state.mostrar_cancelar_cita = True
-                    st.rerun()
-        with b3:
             if estado_real in ("Cancelado", "Finalizado"):
                 st.button("Cancelar Cotización", key="btn_cancelar_cot_disabled", type="secondary", width="stretch", disabled=True)
             else:
@@ -1144,6 +1126,177 @@ def render():
                                 st.rerun()
                             except Exception as e:
                                 alert(mensaje_error(e), "error")
+        # ---------- EXPANDER: CANCELAR CITA ----------
+
+        # ---------- EXPANDER: CANCELAR COTIZACIÓN ----------
+
+        # ---------- EXPANDER: CANCELAR COTIZACIÓN ----------
+        if st.session_state.get("mostrar_cancelar_cot"):
+            with st.expander("Cancelar Cotización", expanded=True):
+                st.markdown(
+                    f'<div style="font-weight:700;color:#ffffff;margin-bottom:0.5rem;">Confirmar Cancelación de Cotización</div>'
+                    f'<div style="color:var(--accent-color);font-size:0.875rem;">'
+                    f'<b>Advertencia:</b> Al cancelar, el estado cambiará a <b>Cancelado</b> y no se podrán registrar nuevos pagos ni citas.'
+                    f'</div>',
+                    unsafe_allow_html=True,
+                )
+
+                confirma = st.checkbox("Confirmo la cancelación", key="chk_confirma_cancelar_cot")
+
+                if st.button("Cancelar Cotización", key="btn_confirma_cancelar_cot", type="primary", width="stretch", disabled=not confirma):
+                    try:
+                        with get_db() as db:
+                            cotizaciones_svc.cancelar_cotizacion(db, id_cotizacion, user)
+                        st.session_state.mostrar_cancelar_cot = False
+                        st.rerun()
+                    except Exception as e:
+                        alert(mensaje_error(e), "error")
+
+        # ---------- EXPANDER: FINALIZAR COTIZACIÓN ----------
+        if st.session_state.get("mostrar_finalizar"):
+            with st.expander("Finalizar Cotización", expanded=True):
+                st.markdown(
+                    f'<div style="font-weight:700;color:#ffffff;margin-bottom:0.5rem;">Finalizar Cotización - {codigo}</div>',
+                    unsafe_allow_html=True,
+                )
+
+                with st.form("form_finalizar_ficha"):
+                    encuesta_val = st.number_input(
+                        "Resultado Encuesta 1-5 (opcional)", min_value=1, max_value=5, value=None,
+                        key="finalizar_encuesta_ficha",
+                    )
+
+                    if st.form_submit_button("Finalizar", type="primary", width="stretch"):
+                        try:
+                            with get_db() as db:
+                                cotizaciones_svc.finalizar_cotizacion(
+                                    db, id_cotizacion, resultado_encuesta=encuesta_val, user=user
+                                )
+                            st.session_state.mostrar_finalizar = False
+                            st.rerun()
+                        except Exception as e:
+                            alert(mensaje_error(e), "error")
+
+        # ---------- CLIENTE ----------
+        st.markdown('<hr class="divider">', unsafe_allow_html=True)
+        panel_title("Cliente")
+        with st.container(border=True):
+            col_cli1, col_cli2 = st.columns(2)
+            with col_cli1:
+                st.markdown(
+                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Nombre</div>'
+                    f'<div style="color:#ffffff;font-weight:600;margin-top:0.15rem;">{_e(cli.get("nombre"))}</div>',
+                    unsafe_allow_html=True,
+                )
+                st.markdown(
+                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Teléfono</div>'
+                    f'<div style="color:#ffffff;margin-top:0.15rem;">{_e(cli.get("telefono"))}</div>',
+                    unsafe_allow_html=True,
+                )
+                st.markdown(
+                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Instagram</div>'
+                    f'<div style="color:#ffffff;margin-top:0.15rem;">{_e(cli.get("instagram"))}</div>',
+                    unsafe_allow_html=True,
+                )
+            with col_cli2:
+                st.markdown(
+                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Apellido</div>'
+                    f'<div style="color:#ffffff;font-weight:600;margin-top:0.15rem;">{_e(cli.get("apellido"))}</div>',
+                    unsafe_allow_html=True,
+                )
+                st.markdown(
+                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Correo</div>'
+                    f'<div style="color:#ffffff;margin-top:0.15rem;">{_e(cli.get("correo"))}</div>',
+                    unsafe_allow_html=True,
+                )
+                st.markdown(
+                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Ciudad</div>'
+                    f'<div style="color:#ffffff;margin-top:0.15rem;">{_e(cli.get("ciudad"))}</div>',
+                    unsafe_allow_html=True,
+                )
+                st.markdown(
+                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Medio contacto</div>'
+                    f'<div style="color:#ffffff;margin-top:0.15rem;">{_e(cli.get("medio_contacto"))}</div>',
+                    unsafe_allow_html=True,
+                )
+
+        # ---------- DISEÑO ----------
+        st.markdown('<hr class="divider">', unsafe_allow_html=True)
+        panel_title("Diseño")
+        with st.container(border=True):
+            col_dis1, col_dis2 = st.columns(2)
+            with col_dis1:
+                st.markdown(
+                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Estilo</div>'
+                    f'<div style="color:#ffffff;font-weight:600;margin-top:0.15rem;">{_e(tat.get("estilo"))}</div>',
+                    unsafe_allow_html=True,
+                )
+                st.markdown(
+                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Zona cuerpo</div>'
+                    f'<div style="color:#ffffff;margin-top:0.15rem;">{_e(tat.get("zona_cuerpo"))}</div>',
+                    unsafe_allow_html=True,
+                )
+            with col_dis2:
+                st.markdown(
+                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Categoría</div>'
+                    f'<div style="color:#ffffff;font-weight:600;margin-top:0.15rem;">{_e(tat.get("categoria"))}</div>',
+                    unsafe_allow_html=True,
+                )
+                st.markdown(
+                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Tamaño</div>'
+                    f'<div style="color:#ffffff;margin-top:0.15rem;">{_e(tat.get("tamano"))}</div>',
+                    unsafe_allow_html=True,
+                )
+            st.markdown(
+                f'<div style="margin-top:0.9rem;padding-top:0.75rem;border-top:1px solid rgba(255,255,255,0.06);">'
+                f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Observaciones</div>'
+                f'<div style="color:#ffffff;margin-top:0.15rem;">{_e(cot.get("observaciones"))}</div>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
+
+        # ---------- PRÓXIMA CITA ----------
+        st.markdown('<hr class="divider">', unsafe_allow_html=True)
+        panel_title("Próxima Cita")
+        if cita_agendada:
+            fecha_cita_str = str(cita_agendada.get("fecha_cita", ""))[:10]
+            hora_cita = cita_agendada.get("hora_bloque", "—")
+            estado_cita_str = cita_agendada.get("estado_cita", "Agendada")
+            with st.container(border=True):
+                col_f1, col_f2, col_f3 = st.columns(3)
+                with col_f1:
+                    st.markdown(
+                        '<div style="font-size:0.75rem;color:#8b949e;text-transform:uppercase;">Fecha</div>'
+                        f'<div style="color:#ffffff;font-weight:600;margin-top:0.15rem;">{_e(fecha_cita_str)}</div>',
+                        unsafe_allow_html=True,
+                    )
+                with col_f2:
+                    st.markdown(
+                        '<div style="font-size:0.75rem;color:#8b949e;text-transform:uppercase;">Hora</div>'
+                        f'<div style="color:#ffffff;font-weight:600;margin-top:0.15rem;">{_e(hora_cita)}</div>',
+                        unsafe_allow_html=True,
+                    )
+                with col_f3:
+                    st.markdown(
+                        '<div style="font-size:0.75rem;color:#8b949e;text-transform:uppercase;">Estado</div>'
+                        f'<div style="margin-top:0.2rem;">{estado_badge(estado_cita_str)}</div>',
+                        unsafe_allow_html=True,
+                    )
+            col_pc1, col_pc2 = st.columns(2)
+            with col_pc1:
+                if st.button("Reagendar Cita", key="btn_reagendar_cita", type="secondary", width="stretch"):
+                    st.session_state.mostrar_reagendar = True
+                    st.rerun()
+            with col_pc2:
+                if st.button("Cancelar Cita", key="btn_cancelar_cita", type="secondary", width="stretch", disabled=not citas_activas):
+                    st.session_state.mostrar_cancelar_cita = True
+                    st.rerun()
+        else:
+            st.markdown(
+                '<div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1.15rem 1.3rem;margin-bottom:0.5rem;color:#a1a1aa;font-size:0.875rem;">No hay cita activa para esta cotización.</div>',
+                unsafe_allow_html=True,
+            )
+
         # ---------- EXPANDER: REAGENDAR CITA ----------
         if st.session_state.get("mostrar_reagendar"):
             cita_para_reagendar = None
@@ -1356,164 +1509,6 @@ def render():
                                     st.rerun()
                                 except Exception as e:
                                     alert(mensaje_error(e), "error")
-
-        # ---------- EXPANDER: CANCELAR COTIZACIÓN ----------
-        if st.session_state.get("mostrar_cancelar_cot"):
-            with st.expander("Cancelar Cotización", expanded=True):
-                st.markdown(
-                    f'<div style="font-weight:700;color:#ffffff;margin-bottom:0.5rem;">Confirmar Cancelación de Cotización</div>'
-                    f'<div style="color:var(--accent-color);font-size:0.875rem;">'
-                    f'<b>Advertencia:</b> Al cancelar, el estado cambiará a <b>Cancelado</b> y no se podrán registrar nuevos pagos ni citas.'
-                    f'</div>',
-                    unsafe_allow_html=True,
-                )
-
-                confirma = st.checkbox("Confirmo la cancelación", key="chk_confirma_cancelar_cot")
-
-                if st.button("Cancelar Cotización", key="btn_confirma_cancelar_cot", type="primary", width="stretch", disabled=not confirma):
-                    try:
-                        with get_db() as db:
-                            cotizaciones_svc.cancelar_cotizacion(db, id_cotizacion, user)
-                        st.session_state.mostrar_cancelar_cot = False
-                        st.rerun()
-                    except Exception as e:
-                        alert(mensaje_error(e), "error")
-
-        # ---------- EXPANDER: FINALIZAR COTIZACIÓN ----------
-        if st.session_state.get("mostrar_finalizar"):
-            with st.expander("Finalizar Cotización", expanded=True):
-                st.markdown(
-                    f'<div style="font-weight:700;color:#ffffff;margin-bottom:0.5rem;">Finalizar Cotización - {codigo}</div>',
-                    unsafe_allow_html=True,
-                )
-
-                with st.form("form_finalizar_ficha"):
-                    encuesta_val = st.number_input(
-                        "Resultado Encuesta 1-5 (opcional)", min_value=1, max_value=5, value=None,
-                        key="finalizar_encuesta_ficha",
-                    )
-
-                    if st.form_submit_button("Finalizar", type="primary", width="stretch"):
-                        try:
-                            with get_db() as db:
-                                cotizaciones_svc.finalizar_cotizacion(
-                                    db, id_cotizacion, resultado_encuesta=encuesta_val, user=user
-                                )
-                            st.session_state.mostrar_finalizar = False
-                            st.rerun()
-                        except Exception as e:
-                            alert(mensaje_error(e), "error")
-
-        # ---------- CLIENTE ----------
-        st.markdown('<hr class="divider">', unsafe_allow_html=True)
-        panel_title("Cliente")
-        with st.container(border=True):
-            col_cli1, col_cli2 = st.columns(2)
-            with col_cli1:
-                st.markdown(
-                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Nombre</div>'
-                    f'<div style="color:#ffffff;font-weight:600;margin-top:0.15rem;">{_e(cli.get("nombre"))}</div>',
-                    unsafe_allow_html=True,
-                )
-                st.markdown(
-                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Teléfono</div>'
-                    f'<div style="color:#ffffff;margin-top:0.15rem;">{_e(cli.get("telefono"))}</div>',
-                    unsafe_allow_html=True,
-                )
-                st.markdown(
-                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Instagram</div>'
-                    f'<div style="color:#ffffff;margin-top:0.15rem;">{_e(cli.get("instagram"))}</div>',
-                    unsafe_allow_html=True,
-                )
-            with col_cli2:
-                st.markdown(
-                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Apellido</div>'
-                    f'<div style="color:#ffffff;font-weight:600;margin-top:0.15rem;">{_e(cli.get("apellido"))}</div>',
-                    unsafe_allow_html=True,
-                )
-                st.markdown(
-                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Correo</div>'
-                    f'<div style="color:#ffffff;margin-top:0.15rem;">{_e(cli.get("correo"))}</div>',
-                    unsafe_allow_html=True,
-                )
-                st.markdown(
-                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Ciudad</div>'
-                    f'<div style="color:#ffffff;margin-top:0.15rem;">{_e(cli.get("ciudad"))}</div>',
-                    unsafe_allow_html=True,
-                )
-                st.markdown(
-                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Medio contacto</div>'
-                    f'<div style="color:#ffffff;margin-top:0.15rem;">{_e(cli.get("medio_contacto"))}</div>',
-                    unsafe_allow_html=True,
-                )
-
-        # ---------- DISEÑO ----------
-        st.markdown('<hr class="divider">', unsafe_allow_html=True)
-        panel_title("Diseño")
-        with st.container(border=True):
-            col_dis1, col_dis2 = st.columns(2)
-            with col_dis1:
-                st.markdown(
-                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Estilo</div>'
-                    f'<div style="color:#ffffff;font-weight:600;margin-top:0.15rem;">{_e(tat.get("estilo"))}</div>',
-                    unsafe_allow_html=True,
-                )
-                st.markdown(
-                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Zona cuerpo</div>'
-                    f'<div style="color:#ffffff;margin-top:0.15rem;">{_e(tat.get("zona_cuerpo"))}</div>',
-                    unsafe_allow_html=True,
-                )
-            with col_dis2:
-                st.markdown(
-                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Categoría</div>'
-                    f'<div style="color:#ffffff;font-weight:600;margin-top:0.15rem;">{_e(tat.get("categoria"))}</div>',
-                    unsafe_allow_html=True,
-                )
-                st.markdown(
-                    '<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Tamaño</div>'
-                    f'<div style="color:#ffffff;margin-top:0.15rem;">{_e(tat.get("tamano"))}</div>',
-                    unsafe_allow_html=True,
-                )
-            st.markdown(
-                f'<div style="margin-top:0.9rem;padding-top:0.75rem;border-top:1px solid rgba(255,255,255,0.06);">'
-                f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;">Observaciones</div>'
-                f'<div style="color:#ffffff;margin-top:0.15rem;">{_e(cot.get("observaciones"))}</div>'
-                f'</div>',
-                unsafe_allow_html=True,
-            )
-
-        # ---------- PRÓXIMA CITA ----------
-        st.markdown('<hr class="divider">', unsafe_allow_html=True)
-        panel_title("Próxima Cita")
-        if cita_agendada:
-            fecha_cita_str = str(cita_agendada.get("fecha_cita", ""))[:10]
-            hora_cita = cita_agendada.get("hora_bloque", "—")
-            estado_cita_str = cita_agendada.get("estado_cita", "Agendada")
-            with st.container(border=True):
-                col_f1, col_f2, col_f3 = st.columns(3)
-                with col_f1:
-                    st.markdown(
-                        '<div style="font-size:0.75rem;color:#8b949e;text-transform:uppercase;">Fecha</div>'
-                        f'<div style="color:#ffffff;font-weight:600;margin-top:0.15rem;">{_e(fecha_cita_str)}</div>',
-                        unsafe_allow_html=True,
-                    )
-                with col_f2:
-                    st.markdown(
-                        '<div style="font-size:0.75rem;color:#8b949e;text-transform:uppercase;">Hora</div>'
-                        f'<div style="color:#ffffff;font-weight:600;margin-top:0.15rem;">{_e(hora_cita)}</div>',
-                        unsafe_allow_html=True,
-                    )
-                with col_f3:
-                    st.markdown(
-                        '<div style="font-size:0.75rem;color:#8b949e;text-transform:uppercase;">Estado</div>'
-                        f'<div style="margin-top:0.2rem;">{estado_badge(estado_cita_str)}</div>',
-                        unsafe_allow_html=True,
-                    )
-        else:
-            st.markdown(
-                '<div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1.15rem 1.3rem;margin-bottom:0.5rem;color:#a1a1aa;font-size:0.875rem;">No hay cita activa para esta cotización.</div>',
-                unsafe_allow_html=True,
-            )
 
         # ---------- HISTORIAL ----------
         st.markdown('<hr class="divider">', unsafe_allow_html=True)
