@@ -320,6 +320,18 @@ def render():
                                 st.session_state.id_cliente = sug["id_cliente"]
                                 st.session_state.wizard_datos_cliente = dict(sug)
                                 st.session_state.cliente_nombre = nombre_sug
+                                for k in (
+                                    "wizard_cli_nombre",
+                                    "wizard_cli_apellido",
+                                    "wizard_cli_telefono",
+                                    "wizard_cli_correo",
+                                    "wizard_cli_medio",
+                                    "wizard_cli_instagram",
+                                    "wizard_cli_sexo",
+                                    "wizard_cli_edad",
+                                    "wizard_cli_ciudad",
+                                ):
+                                    st.session_state.pop(k, None)
                                 st.session_state.cotizacion_paso = 2
                                 st.rerun()
  
