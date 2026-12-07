@@ -833,6 +833,11 @@ def render():
                 f'<div style="font-size:1.25rem;font-weight:700;color:#ffffff;">{_e(nombre_cliente)}</div>',
                 unsafe_allow_html=True,
             )
+            st.markdown(
+                '<div style="font-size:0.75rem;color:#8b949e;text-transform:uppercase;">Estado comercial</div>'
+                f'{estado_badge(estado_real)}',
+                unsafe_allow_html=True,
+            )
         with col_cod:
             st.markdown(
                 '<div style="text-align:right;">'
@@ -840,21 +845,9 @@ def render():
                 f'<div style="font-size:1rem;font-weight:600;color:#ffffff;">C-{codigo}</div>'
                 '<div style="font-size:0.75rem;color:#8b949e;text-transform:uppercase;margin-top:0.25rem;">Registrada</div>'
                 f'<div style="font-size:0.875rem;color:#ffffff;">{fecha_str}</div>'
+                '<div style="font-size:0.75rem;color:#8b949e;text-transform:uppercase;margin-top:0.25rem;">Responsable</div>'
+                f'<div style="font-size:0.875rem;color:#ffffff;font-weight:600;">{_e(responsable)}</div>'
                 '</div>',
-                unsafe_allow_html=True,
-            )
-
-        col_est, col_res = st.columns([1, 1], vertical_alignment="center")
-        with col_est:
-            st.markdown(
-                '<div style="font-size:0.75rem;color:#8b949e;text-transform:uppercase;">Estado comercial</div>'
-                f'{estado_badge(estado_real)}',
-                unsafe_allow_html=True,
-            )
-        with col_res:
-            st.markdown(
-                '<div style="font-size:0.75rem;color:#8b949e;text-transform:uppercase;">Responsable</div>'
-                f'<div style="font-size:0.875rem;color:#ffffff;font-weight:600;">{_e(responsable)}</div>',
                 unsafe_allow_html=True,
             )
  
