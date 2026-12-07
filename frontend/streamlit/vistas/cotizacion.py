@@ -55,22 +55,19 @@ def _reset_formularios_ficha():
 
 
 def _limpiar_wizard_cliente():
-    for clave in (
-        "id_cliente",
-        "cliente_nombre",
-        "wizard_datos_cliente",
-        "wizard_busca_cliente",
-        "wizard_cli_nombre",
-        "wizard_cli_apellido",
-        "wizard_cli_telefono",
-        "wizard_cli_correo",
-        "wizard_cli_medio",
-        "wizard_cli_instagram",
-        "wizard_cli_sexo",
-        "wizard_cli_edad",
-        "wizard_cli_ciudad",
-    ):
-        st.session_state.pop(clave, None)
+    st.session_state.pop("id_cliente", None)
+    st.session_state.pop("cliente_nombre", None)
+    st.session_state.pop("wizard_datos_cliente", None)
+    st.session_state["wizard_busca_cliente"] = ""
+    st.session_state["wizard_cli_nombre"] = ""
+    st.session_state["wizard_cli_apellido"] = ""
+    st.session_state["wizard_cli_telefono"] = ""
+    st.session_state["wizard_cli_correo"] = ""
+    st.session_state["wizard_cli_medio"] = None
+    st.session_state["wizard_cli_instagram"] = ""
+    st.session_state["wizard_cli_sexo"] = None
+    st.session_state["wizard_cli_edad"] = None
+    st.session_state["wizard_cli_ciudad"] = None
 
 
 def render():
@@ -434,6 +431,7 @@ def render():
                         )
 
                     col_btn1, col_btn2, col_btn3 = st.columns(3)
+                    hay_cliente_cargado = st.session_state.get("id_cliente") is not None or st.session_state.get("wizard_datos_cliente") is not None
                     with col_btn1:
                         if cliente_existente:
                             continuar = st.form_submit_button(
@@ -444,7 +442,7 @@ def render():
                                 "Guardar Cliente y Siguiente", type="primary", width="stretch"
                             )
                     with col_btn2:
-                        if cliente_existente:
+                        if hay_cliente_cargado:
                             limpiar = st.form_submit_button(
                                 "Limpiar y buscar otro", type="secondary", width="stretch"
                             )
@@ -459,6 +457,7 @@ def render():
                         if continuar:
                             st.session_state.cotizacion_paso = 2
                             st.rerun()
+                    if hay_cliente_cargado:
                         if limpiar:
                             _limpiar_wizard_cliente()
                             st.rerun()
