@@ -40,6 +40,39 @@ def _e(valor):
     return html.escape(str(valor)) if valor not in (None, "") else "—"
 
 
+def _reset_formularios_ficha():
+    for clave in (
+        "mostrar_abono",
+        "mostrar_agendar",
+        "mostrar_reagendar",
+        "mostrar_cancelar_cita",
+        "mostrar_cancelar_cot",
+        "mostrar_finalizar",
+    ):
+        st.session_state[clave] = False
+    if "reagendar_fecha_seleccionada" in st.session_state:
+        st.session_state.pop("reagendar_fecha_seleccionada")
+
+
+def _limpiar_wizard_cliente():
+    for clave in (
+        "id_cliente",
+        "cliente_nombre",
+        "wizard_datos_cliente",
+        "wizard_busca_cliente",
+        "wizard_cli_nombre",
+        "wizard_cli_apellido",
+        "wizard_cli_telefono",
+        "wizard_cli_correo",
+        "wizard_cli_medio",
+        "wizard_cli_instagram",
+        "wizard_cli_sexo",
+        "wizard_cli_edad",
+        "wizard_cli_ciudad",
+    ):
+        st.session_state.pop(clave, None)
+
+
 def render():
     load_theme()
 
@@ -86,6 +119,7 @@ def render():
                         "Listado y administración de cotizaciones del estudio.")
         with col_top2:
             if st.button("+ Nueva Cotización", type="primary", width="stretch"):
+                _limpiar_wizard_cliente()
                 st.session_state.cotizacion_estado = "crear"
                 st.session_state.cotizacion_paso = 1
                 st.rerun()
@@ -181,6 +215,7 @@ def render():
                             st.session_state.id_cotizacion_abierta = id_cot_full
                             st.session_state.cotizacion_estado = "ficha"
                             st.session_state.pop(f"_vh_aplicado_{id_cot_full}", None)
+                            _reset_formularios_ficha()
                             st.rerun()
 
                 # Paginación inferior
@@ -285,7 +320,7 @@ def render():
                                 st.session_state.id_cliente = sug["id_cliente"]
                                 st.session_state.wizard_datos_cliente = dict(sug)
                                 st.session_state.cliente_nombre = nombre_sug
-                                st.info(f"Cliente seleccionado: {nombre_sug}. Los campos de contacto quedan bloqueados.")
+                                st.session_state.cotizacion_paso = 2
                                 st.rerun()
  
                 cliente_existente = st.session_state.get("id_cliente") is not None
@@ -425,22 +460,7 @@ def render():
                             st.session_state.cotizacion_paso = 2
                             st.rerun()
                         if limpiar:
-                            for key in (
-                                "id_cliente",
-                                "cliente_nombre",
-                                "wizard_datos_cliente",
-                                "wizard_busca_cliente",
-                                "wizard_cli_nombre",
-                                "wizard_cli_apellido",
-                                "wizard_cli_telefono",
-                                "wizard_cli_correo",
-                                "wizard_cli_medio",
-                                "wizard_cli_instagram",
-                                "wizard_cli_sexo",
-                                "wizard_cli_edad",
-                                "wizard_cli_ciudad",
-                            ):
-                                st.session_state.pop(key, None)
+                            _limpiar_wizard_cliente()
                             st.rerun()
                     else:
                         if submitted:
@@ -746,6 +766,10 @@ def render():
     elif st.session_state.cotizacion_estado == "ficha" and st.session_state.id_cotizacion_abierta:
         id_cotizacion = st.session_state.id_cotizacion_abierta
         user = st.session_state.get("user")
+
+        if st.session_state.get("_ficha_cotizacion_anterior") != str(id_cotizacion):
+            st.session_state._ficha_cotizacion_anterior = str(id_cotizacion)
+            _reset_formularios_ficha()
  
         try:
             with get_db() as db:
@@ -935,6 +959,7 @@ def render():
                 st.session_state.cotizacion_estado = "listado"
                 st.session_state.id_cotizacion_abierta = None
                 st.session_state.cotizacion_paso = 1
+                _reset_formularios_ficha()
                 st.rerun()
 
         # Segunda fila de acciones
