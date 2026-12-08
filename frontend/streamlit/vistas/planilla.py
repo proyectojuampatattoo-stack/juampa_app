@@ -212,7 +212,7 @@ def render():
         if aviso_importacion["tipo"] == "error":
             alert(aviso_importacion["mensaje"], "warning")
         else:
-            st.success(aviso_importacion["mensaje"])
+            alert(aviso_importacion["mensaje"], "success")
 
     pagina_header("Importación de Planilla")
 
@@ -239,7 +239,7 @@ def render():
     if archivo:
         contenido = archivo.getvalue()
         huella_archivo = hashlib.sha256(contenido).hexdigest()
-        st.info(f"Archivo seleccionado: {archivo.name} ({archivo.size} bytes)")
+        alert(f"Archivo seleccionado: {archivo.name} ({archivo.size} bytes)", "warning")
 
         if st.button(
             "Generar vista previa",
@@ -264,8 +264,9 @@ def render():
                 vista_previa["huella"] != huella_archivo
                 or vista_previa["id_usuario"] != str(id_usuario)
             ):
-                st.warning(
-                    "El archivo o usuario cambió. Genera una nueva vista previa antes de importar."
+                alert(
+                    "El archivo o usuario cambió. Genera una nueva vista previa antes de importar.",
+                    "warning",
                 )
             else:
                 resultado = vista_previa["resultado"]

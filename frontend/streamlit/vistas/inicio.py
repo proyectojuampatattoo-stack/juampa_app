@@ -200,7 +200,7 @@ def _vista_dueno(db):
                     unsafe_allow_html=True,
                 )
             else:
-                st.info("No hay seguimientos pendientes.")
+                alert("No hay seguimientos pendientes.", "warning")
 
         with st.container(border=True, key="dashboard_importes_por_estilo"):
             st.markdown(
@@ -222,7 +222,7 @@ def _vista_dueno(db):
                     unsafe_allow_html=True,
                 )
             else:
-                st.info("Sin importes por estilo registrados.")
+                alert("Sin importes por estilo registrados.", "warning")
 
     with st.container(border=True, key="dashboard_proximas_sesiones"):
         panel_title("Próximas sesiones")

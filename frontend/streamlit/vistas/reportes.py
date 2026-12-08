@@ -41,7 +41,7 @@ def render():
         try:
             with get_db() as db:
                 data = reportes_svc.obtener_reporte_mensual(db, fecha_inicio, fecha_fin, user)
-            st.success(f"Reporte generado: {len(data.get('cotizaciones', []))} cotizaciones")
+            alert(f"Reporte generado: {len(data.get('cotizaciones', []))} cotizaciones", "success")
 
             col_k1, col_k2, col_k3 = st.columns(3)
             with col_k1:
@@ -96,7 +96,7 @@ def render():
                     width='stretch',
                 )
             else:
-                st.info("No hay cotizaciones en el período seleccionado.")
+                alert("No hay cotizaciones en el período seleccionado.", "warning")
         except Exception as e:
             alert(str(e), "error")
 

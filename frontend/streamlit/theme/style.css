@@ -1915,6 +1915,30 @@ section[data-testid="stSidebar"]::after {
     color: #edf1f5 !important;
 }
 
+[data-testid="stAlert"],
+[data-testid="stAlertContainer"],
+[data-testid="stAlert"] *,
+[data-testid="stAlertContainer"] * {
+    background-color: #161F30 !important;
+    border: 1px solid rgba(148, 163, 184, 0.30) !important;
+    border-radius: 10px !important;
+    color: #F8FAFC !important;
+    -webkit-text-fill-color: #F8FAFC !important;
+}
+
+[data-testid="stAlert"] p,
+[data-testid="stAlert"] span,
+[data-testid="stAlert"] div,
+[data-testid="stAlert"] svg,
+[data-testid="stAlertContainer"] p,
+[data-testid="stAlertContainer"] span,
+[data-testid="stAlertContainer"] div,
+[data-testid="stAlertContainer"] svg {
+    color: #F8FAFC !important;
+    -webkit-text-fill-color: #F8FAFC !important;
+    background-color: transparent !important;
+}
+
 .alert-error {
     background-color: rgba(255, 91, 105, 0.14) !important;
     border-color: #ff6575 !important;

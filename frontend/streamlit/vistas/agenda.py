@@ -356,7 +356,7 @@ def render():
             id_tat_filtro,
         )
     except ImportError:
-        st.info("La descarga en PNG requiere Pillow, que no está disponible en este entorno.")
+        alert("La descarga en PNG requiere Pillow, que no está disponible en este entorno.", "warning")
     else:
         st.download_button(
             label="Descargar agenda para redes (PNG)",

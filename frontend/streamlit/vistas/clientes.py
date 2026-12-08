@@ -301,7 +301,7 @@ def render():
 
                         clientes_svc.actualizar_cliente(db, cliente_ficha_id, datos, id_usuario)
 
-                    st.success("Cliente actualizado correctamente")
+                    alert("Cliente actualizado correctamente", "success")
 
                     st.rerun()
 

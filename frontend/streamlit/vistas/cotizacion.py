@@ -176,7 +176,7 @@ def render():
                     cots_filtradas.append(c)
 
             if not cots_filtradas:
-                st.info("No hay cotizaciones que coincidan con el filtro.")
+                alert("No hay cotizaciones que coincidan con el filtro.", "warning")
             else:
                 # --- Paginación (patrón clientes) ---
                 PAGE_SIZE = 10
@@ -251,7 +251,7 @@ def render():
                             st.session_state.cot_page += 1
                             st.rerun()
         else:
-            st.info("No hay cotizaciones registradas.")
+            alert("No hay cotizaciones registradas.", "warning")
 
     # ============================================================
     # ESTADO 2: FORMULARIO DE CREACIÓN (3 pasos) - Layout 70/30
@@ -527,7 +527,7 @@ def render():
                                     }
                                     st.session_state.cliente_nombre = f"{nombre} {apellido}".strip()
                                     st.session_state.cotizacion_paso = 2
-                                    st.success("Cliente listado. Continuando con el tatuaje...")
+                                    alert("Cliente listado. Continuando con el tatuaje...", "success")
                                     st.rerun()
 
                         if cancelar:
@@ -773,7 +773,7 @@ def render():
                                     db, datos_cliente, datos_tatuaje, datos_cotizacion,
                                     id_cliente_existente=st.session_state.get("id_cliente"),
                                 )
-                            st.success(f"Cotización creada: {res['id_cotizacion']}")
+                            alert(f"Cotización creada: {res['id_cotizacion']}", "success")
 
                             st.session_state.id_cliente = res["id_cliente"]
                             st.session_state.id_tatuaje = res["id_tatuaje"]
@@ -918,9 +918,9 @@ def render():
             and not citas_activas
         )
         if puede_agendar:
-            st.success(f"✅ Ya puedes {texto_agendar.lower()}.")
+            alert(f"✅ Ya puedes {texto_agendar.lower()}.", "success")
         elif total_pagado < ABONO_MINIMO:
-            st.info("El abono mínimo para confirmar la cita es $20.000.")
+            alert("El abono mínimo para confirmar la cita es $20.000.", "warning")
   
         # ---------- BOTONES ----------
         if estado_real == "Cancelado":
@@ -1039,7 +1039,7 @@ def render():
                 )
  
                 if saldo_pendiente <= 0:
-                    st.info("La cotización no tiene saldo pendiente.")
+                    alert("La cotización no tiene saldo pendiente.", "warning")
                 else:
                     col_monto, col_tipo = st.columns(2)
                     with col_tipo:
@@ -1167,7 +1167,7 @@ def render():
                                 placeholder="Elige una opción",
                             )
                         if hora_bloque is None:
-                            st.info("Elige una opción.")
+                            alert("Elige una opción.", "warning")
 
                         st.markdown(
                             f'<div style="color:#a1a1aa;font-size:0.75rem;text-transform:uppercase;margin-top:0.5rem;">Responsable (Tatuador)</div>', unsafe_allow_html=True

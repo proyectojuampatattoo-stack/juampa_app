@@ -77,7 +77,7 @@ def render():
 
     with st.container(border=True):
         if not tatuadores:
-            st.info("No hay tatuadores registrados.")
+            alert("No hay tatuadores registrados.", "warning")
         else:
             # Encabezados
             h_nombre, h_estado, h_accion = st.columns([2, 1, 1])
@@ -141,7 +141,7 @@ def render():
 
     with st.container(border=True):
         if not todos:
-            st.info("Sin usuarios registrados.")
+            alert("Sin usuarios registrados.", "warning")
         else:
             filas = []
             for u in todos:
