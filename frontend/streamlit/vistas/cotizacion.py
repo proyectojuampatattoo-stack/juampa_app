@@ -1334,20 +1334,26 @@ def render():
                 col_f1, col_f2, col_f3 = st.columns(3)
                 with col_f1:
                     st.markdown(
+                        '<div style="text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;">'
                         '<div style="font-size:0.75rem;color:#8b949e;text-transform:uppercase;">Fecha</div>'
-                        f'<div style="color:#ffffff;font-weight:600;margin-top:0.15rem;">{_e(fecha_cita_str)}</div>',
+                        f'<div style="color:#ffffff;font-weight:600;margin-top:0.15rem;">{_e(fecha_cita_str)}</div>'
+                        '</div>',
                         unsafe_allow_html=True,
                     )
                 with col_f2:
                     st.markdown(
+                        '<div style="text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;">'
                         '<div style="font-size:0.75rem;color:#8b949e;text-transform:uppercase;">Hora</div>'
-                        f'<div style="color:#ffffff;font-weight:600;margin-top:0.15rem;">{_e(hora_cita)}</div>',
+                        f'<div style="color:#ffffff;font-weight:600;margin-top:0.15rem;">{_e(hora_cita)}</div>'
+                        '</div>',
                         unsafe_allow_html=True,
                     )
                 with col_f3:
                     st.markdown(
+                        '<div style="text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;">'
                         '<div style="font-size:0.75rem;color:#8b949e;text-transform:uppercase;">Estado</div>'
-                        f'<div style="margin-top:0.2rem;">{estado_badge(estado_cita_str)}</div>',
+                        f'<div style="margin-top:0.2rem;">{estado_badge(estado_cita_str)}</div>'
+                        '</div>',
                         unsafe_allow_html=True,
                     )
             col_pc1, col_pc2 = st.columns(2)
@@ -1355,12 +1361,18 @@ def render():
                 if st.button("Reagendar Cita", key="btn_reagendar_cita", type="secondary", width="stretch"):
                     st.session_state.mostrar_reagendar = True
                     st.rerun()
-                st.caption("Mueve fecha u hora · consume 1 cupo de reagendamiento por abono")
+                st.markdown(
+                    '<div style="text-align:center;">Mueve fecha u hora · consume 1 cupo de reagendamiento por abono</div>',
+                    unsafe_allow_html=True,
+                )
             with col_pc2:
                 if st.button("Cancelar Cita", key="btn_cancelar_cita", type="secondary", width="stretch", disabled=not citas_activas):
                     st.session_state.mostrar_cancelar_cita = True
                     st.rerun()
-                st.caption("Libera el bloque horario · no cancela la cotización ni consume cupo")
+                st.markdown(
+                    '<div style="text-align:center;">Libera el bloque horario · no cancela la cotización ni consume cupo</div>',
+                    unsafe_allow_html=True,
+                )
         else:
             st.markdown(
                 '<div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:1.15rem 1.3rem;margin-bottom:0.5rem;color:#a1a1aa;font-size:0.875rem;">No hay cita activa para esta cotización.</div>',
