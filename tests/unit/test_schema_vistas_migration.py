@@ -55,16 +55,20 @@ def test_vw_dashboard_kpis_contiene_columnas_requeridas():
 
 
 def test_vw_dashboard_kpis_excluye_cancelado_en_totales():
-    assert "WHERE estado_caja <> 'Cancelado'" in SCHEMA
+    assert "WHERE c.estado_caja <> 'Cancelado'" in SCHEMA
+    assert "vw_ds_cotizaciones" in SCHEMA
 
 
 def test_vw_dashboard_kpis_cuentas_por_cobrar_resta():
-    assert "(t.total_cotizado - rp.total_pagado)" in SCHEMA
+    assert "vw_ds_cotizaciones" in SCHEMA
+    assert "(COALESCE(SUM(d.monto_cotizado), 0) - COALESCE(SUM(d.total_pagado), 0))" in SCHEMA
+    assert "COUNT(*) FILTER (WHERE d.estado_caja IN ('Abonado/confirmado', 'Finalizado'))::numeric / COUNT(*)" in SCHEMA
 
 
 def test_vw_dashboard_kpis_tasa_reactivacion_division():
     assert "tasa_reactivacion" in SCHEMA
-    assert "rc.reactivadas::numeric / t.sin_abono_3_dias" in SCHEMA
+    assert "reactivadas_enviadas" in SCHEMA
+    assert "rc.reactivadas::numeric / re.reactivadas_enviadas" in SCHEMA
 
 
 def test_vw_importes_por_estilo_sin_duplicacion():

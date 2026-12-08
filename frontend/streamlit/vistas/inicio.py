@@ -141,12 +141,12 @@ def _vista_dueno(db):
         with fila2[0]:
             kpi_card("Reactivación con abono", pct(kpis["tasa_reactivacion"]))
             st.caption(
-                f'{kpis.get("reactivadas", 0)} reactivada(s) / '
-                f'{kpis.get("sin_abono_3_dias", 0)} sin abono tras 3 días'
+                f'{kpis.get("reactivadas", 0)} rescatada(s) / '
+                f'{kpis.get("reactivadas_enviadas", 0)} con mensaje enviado'
             )
         with fila2[1]:
             kpi_card("Cuentas por cobrar", clp(kpis.get("cuentas_por_cobrar", 0)))
-            st.caption("Cotizado menos pagos recibidos")
+            st.caption("Saldo de cotizaciones confirmadas")
         with fila2[2]:
             kpi_card("Reagendamientos", str(kpis.get("reagendamientos", 0)))
             st.caption("Historial total")

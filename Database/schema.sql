@@ -503,52 +503,54 @@ LEFT JOIN public.usuarios u ON c.id_tatuador = u.id_usuario
 LEFT JOIN pagos_agregados pa ON c.id_cotizacion = pa.id_cotizacion
 LEFT JOIN citas_agregadas ca ON c.id_cotizacion = ca.id_cotizacion;
 
--- Vista: métricas del dashboard (KPIs)
+-- Vista: origen de datos para KPIs del dashboard (excluye Cancelado, pagos agregados por cotización)
+CREATE VIEW public.vw_ds_cotizaciones AS
+SELECT
+  c.id_cotizacion,
+  c.id_cliente,
+  c.id_tatuaje,
+  c.id_tatuador,
+  c.monto_cotizado,
+  c.estado_caja,
+  c.observaciones,
+  c.resultado_encuesta,
+  c.created_at,
+  COALESCE(SUM(p.monto), 0) AS total_pagado
+FROM public.cotizaciones c
+LEFT JOIN public.pagos p ON p.id_cotizacion = c.id_cotizacion
+WHERE c.estado_caja <> 'Cancelado'
+GROUP BY c.id_cotizacion, c.id_cliente, c.id_tatuaje, c.id_tatuador,
+         c.monto_cotizado, c.estado_caja, c.observaciones, c.resultado_encuesta, c.created_at;
+
+-- Vista: métricas del dashboard (KPIs) construida sobre vw_ds_cotizaciones
 CREATE VIEW public.vw_dashboard_kpis AS
-WITH totales AS (
-  SELECT
-    COALESCE(SUM(monto_cotizado), 0) AS total_cotizado,
-    COUNT(*) AS cotizaciones_total,
-    COUNT(*) FILTER (WHERE estado_caja IN ('Abonado/confirmado', 'Finalizado')) AS cotizaciones_reservadas,
-    COUNT(*) FILTER (
-      WHERE estado_caja IN ('Solo cotizando', 'Abono pendiente')
-        AND (CURRENT_DATE - created_at::date) > 3
-    ) AS sin_abono_3_dias
-  FROM public.cotizaciones
-  WHERE estado_caja <> 'Cancelado'
-),
-pagos_validos AS (
-  SELECT c.id_cotizacion, COALESCE(SUM(p.monto), 0) AS total_pagado
-  FROM public.cotizaciones c
-  LEFT JOIN public.pagos p ON p.id_cotizacion = c.id_cotizacion
-  WHERE c.estado_caja <> 'Cancelado'
-  GROUP BY c.id_cotizacion
-),
-resumen_pagos AS (
-  SELECT COALESCE(SUM(total_pagado), 0) AS total_pagado FROM pagos_validos
-),
-reactivadas AS (
+WITH reactivadas AS (
   SELECT COUNT(DISTINCT r.id_cotizacion) AS reactivadas
   FROM public.reactivaciones r
   WHERE r.tipo_mensaje = 'Reactivacion Cotizacion'
-    AND EXISTS (
-      SELECT 1 FROM public.pagos p
-      WHERE p.id_cotizacion = r.id_cotizacion
-    )
+),
+reactivadas_enviadas_cte AS (
+  SELECT COUNT(*) AS reactivadas_enviadas
+  FROM public.reactivaciones
+  WHERE tipo_mensaje = 'Reactivacion Cotizacion'
+    AND fecha_confirmado_envio IS NOT NULL
 )
 SELECT
-  t.total_cotizado,
-  rp.total_pagado,
-  (t.total_cotizado - rp.total_pagado) AS cuentas_por_cobrar,
-  CASE WHEN t.cotizaciones_total > 0 THEN t.cotizaciones_reservadas::numeric / t.cotizaciones_total ELSE 0 END AS tasa_reserva,
-  t.cotizaciones_total,
-  t.cotizaciones_reservadas,
-  t.sin_abono_3_dias,
+  COALESCE(SUM(d.monto_cotizado), 0) AS total_cotizado,
+  COALESCE(SUM(d.total_pagado), 0) AS total_pagado,
+  (COALESCE(SUM(d.monto_cotizado), 0) - COALESCE(SUM(d.total_pagado), 0)) AS cuentas_por_cobrar,
+  CASE WHEN COUNT(*) > 0 THEN COUNT(*) FILTER (WHERE d.estado_caja IN ('Abonado/confirmado', 'Finalizado'))::numeric / COUNT(*) ELSE 0 END AS tasa_reserva,
+  COUNT(*) AS cotizaciones_total,
+  COUNT(*) FILTER (WHERE d.estado_caja IN ('Abonado/confirmado', 'Finalizado')) AS cotizaciones_reservadas,
+  COUNT(*) FILTER (
+    WHERE d.estado_caja IN ('Solo cotizando', 'Abono pendiente')
+      AND (CURRENT_DATE - d.created_at::date) > 3
+  ) AS sin_abono_3_dias,
   rc.reactivadas,
-  CASE WHEN t.sin_abono_3_dias > 0 THEN rc.reactivadas::numeric / t.sin_abono_3_dias ELSE 0 END AS tasa_reactivacion
-FROM totales t
-CROSS JOIN resumen_pagos rp
-CROSS JOIN reactivadas rc;
+  CASE WHEN re.reactivadas_enviadas > 0 THEN rc.reactivadas::numeric / re.reactivadas_enviadas ELSE 0 END AS tasa_reactivacion
+FROM public.vw_ds_cotizaciones d
+CROSS JOIN reactivadas rc
+CROSS JOIN reactivadas_enviadas_cte re;
 
 -- Vista: importes por estilo (sin duplicación de filas por pagos)
 CREATE VIEW public.vw_importes_por_estilo AS
@@ -627,6 +629,7 @@ JOIN public.cotizaciones c ON p.id_cotizacion = c.id_cotizacion
 JOIN public.usuarios u ON p.id_usuario_registra = u.id_usuario;
 
 ALTER VIEW public.vw_dashboard_kpis SET (security_invoker = true);
+ALTER VIEW public.vw_ds_cotizaciones SET (security_invoker = true);
 ALTER VIEW public.vw_historial_pagos SET (security_invoker = true);
 ALTER VIEW public.vw_importes_por_estilo SET (security_invoker = true);
 ALTER VIEW IF EXISTS public.vw_looker_reactivaciones SET (security_invoker = true);

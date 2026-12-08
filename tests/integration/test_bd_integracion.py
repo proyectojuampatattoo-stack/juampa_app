@@ -46,8 +46,9 @@ def test_vistas_existen(db_conn):
     )
     vistas = {r[0] for r in cur.fetchall()}
     esperadas = {
-        "vw_reporte_cotizaciones", "vw_dashboard_kpis", "vw_importes_por_estilo",
-        "vw_agenda_tatuador", "vw_cotizaciones_seguimiento", "vw_historial_pagos",
+        "vw_reporte_cotizaciones", "vw_dashboard_kpis", "vw_ds_cotizaciones",
+        "vw_importes_por_estilo", "vw_agenda_tatuador", "vw_cotizaciones_seguimiento",
+        "vw_historial_pagos",
     }
     faltantes = esperadas - vistas
     assert not faltantes, f"Faltan vistas: {faltantes}"
