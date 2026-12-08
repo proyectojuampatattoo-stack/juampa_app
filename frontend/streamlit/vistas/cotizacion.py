@@ -869,8 +869,8 @@ def render():
         estado_real = cot.get("estado_caja") or "Solo cotizando"
  
         pagina_header(
-            f"Cotización {codigo}",
-            f"Cliente: {_e(nombre_cliente)}  ·  Registrada: {fecha_str}",
+            f"Cotización C-{codigo}",
+            "",
         )
 
         # ---------- CABECERA ----------
