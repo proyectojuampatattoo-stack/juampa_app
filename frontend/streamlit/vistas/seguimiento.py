@@ -1,6 +1,7 @@
 import streamlit as st
 import urllib.parse
 import re
+import html
 from utils.db import get_db
 from components.kpi_cards import panel_title, alert, pagina_header, kpi_card, estado_badge
 from theme import load_theme
@@ -323,7 +324,7 @@ def render():
                 st.markdown(f'<div style="color:#a1a1aa;font-size:0.8rem;">{hora_cita}</div>', unsafe_allow_html=True)
             if mostrar_resp:
                 with col_res:
-                    st.markdown('<div style="color:#a1a1aa;font-size:0.8rem;">—</div>', unsafe_allow_html=True)
+                    st.markdown(f'<div style="color:#a1a1aa;font-size:0.8rem;">{html.escape(r.get("responsable_nombre") or "—")}</div>', unsafe_allow_html=True)
             with col_wa:
                 st.markdown(link, unsafe_allow_html=True)
             with col_env:

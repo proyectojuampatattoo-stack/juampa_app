@@ -77,12 +77,14 @@ def obtener_seguimientos(db, current_user):
                    r.fecha_generacion, r.fecha_confirmado_envio,
                    c.monto_cotizado, c.estado_caja,
                    cli.nombre AS cliente_nombre, cli.apellido AS cliente_apellido,
-                   cli.telefono, ci.fecha_cita, ci.hora_bloque
+                    cli.telefono, ci.fecha_cita, ci.hora_bloque,
+                    u.nombre AS responsable_nombre
             FROM public.reactivaciones r
             JOIN public.cotizaciones c ON r.id_cotizacion = c.id_cotizacion
             JOIN public.clientes cli ON c.id_cliente = cli.id_cliente
             JOIN public.citas ci ON ci.id_cotizacion = c.id_cotizacion
               AND ci.estado_cita = 'Agendada'
+            LEFT JOIN public.usuarios u ON u.id_usuario = ci.id_tatuador
             WHERE r.tipo_mensaje = 'Recordatorio Dia Previo'
               AND r.fecha_confirmado_envio IS NULL
               AND ci.fecha_cita = CURRENT_DATE + 1

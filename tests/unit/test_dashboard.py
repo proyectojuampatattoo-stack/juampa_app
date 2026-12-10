@@ -86,3 +86,14 @@ def test_obtener_seguimientos_filtra_recordatorios_por_fecha_de_cita(
     assert "JOIN public.citas ci" in sql_recordatorios
     assert "LEFT JOIN public.citas ci" not in sql_recordatorios
     assert "fecha_generacion::date = CURRENT_DATE + 1" not in sql_recordatorios
+
+
+def test_recordatorios_manana_incluye_responsable_nombre(mock_db, usuario_dueno):
+    conn, cur = mock_db
+    cur.fetchall.side_effect = [[], [], []]
+
+    obtener_seguimientos(conn, usuario_dueno)
+
+    sql_recordatorios = cur.execute.call_args_list[1][0][0]
+    assert "responsable_nombre" in sql_recordatorios
+    assert "LEFT JOIN public.usuarios u ON u.id_usuario = ci.id_tatuador" in sql_recordatorios
