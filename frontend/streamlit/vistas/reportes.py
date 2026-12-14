@@ -6,6 +6,7 @@ from utils.session import is_dueno
 from components.kpi_cards import panel_title, alert, pagina_header
 from theme import load_theme
 from datetime import date
+from utils.formato import clp
 from app.services import reportes as reportes_svc
 
 
@@ -45,11 +46,11 @@ def render():
 
             col_k1, col_k2, col_k3 = st.columns(3)
             with col_k1:
-                st.metric("Total Cotizado", f"${data.get('total_cotizado', 0):,.0f}")
+                st.metric("Total Cotizado", clp(data.get('total_cotizado', 0)))
             with col_k2:
-                st.metric("Total Pagado", f"${data.get('total_pagado', 0):,.0f}")
+                st.metric("Total Pagado", clp(data.get('total_pagado', 0)))
             with col_k3:
-                st.metric("Cuentas por Cobrar", f"${data.get('total_cotizado', 0) - data.get('total_pagado', 0):,.0f}")
+                st.metric("Cuentas por Cobrar", clp(data.get('total_cotizado', 0) - data.get('total_pagado', 0)))
 
             panel_title("Detalle de Cotizaciones")
             cots = data.get("cotizaciones", [])
@@ -75,10 +76,10 @@ def render():
                         "Zona": zona,
                         "Tamaño": tamano,
                         "Tatuador": tatuador,
-                        "Monto": f"${monto:,.0f}",
+                        "Monto": clp(monto),
                         "Estado": estado,
-                        "Pagado": f"${total_pagado:,.0f}",
-                        "Saldo": f"${saldo:,.0f}",
+                        "Pagado": clp(total_pagado),
+                        "Saldo": clp(saldo),
                     })
 
                 render_tabla_estilizada(tabla_cots, key="tabla_reporte_cotizaciones")

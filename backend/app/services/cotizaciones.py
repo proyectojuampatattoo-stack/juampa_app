@@ -1,4 +1,7 @@
+from datetime import date
+
 from app.core.database import get_db_connection
+from app.validators.edad import calcular_edad, validar_mayoria_edad
 from app.validators.estado_caja import validar_transicion_estado_caja
 
 
@@ -86,18 +89,27 @@ def crear_cotizacion_completa(db, cliente, tatuaje, cotizacion, id_cliente_exist
             if cliente_existente:
                 id_cliente = cliente_existente["id_cliente"]
             else:
+                fecha_nacimiento = getattr(cliente, "fecha_nacimiento", None)
+                autorizacion_tutor = getattr(cliente, "autorizacion_tutor", False)
+                if isinstance(fecha_nacimiento, date):
+                    validar_mayoria_edad(fecha_nacimiento, autorizacion_tutor)
+                    edad = calcular_edad(fecha_nacimiento)
+                else:
+                    edad = None
                 cur.execute(
                     """
                     INSERT INTO public.clientes
                         (nombre, apellido, telefono, correo, instagram,
-                         sexo, edad, ciudad, medio_contacto, id_usuario_creador)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                         sexo, edad, ciudad, medio_contacto, fecha_nacimiento,
+                         autorizacion_tutor, id_usuario_creador)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                     RETURNING id_cliente
                     """,
                     (
                         cliente.nombre, cliente.apellido, cliente.telefono, cliente.correo,
-                        cliente.instagram, cliente.sexo, cliente.edad, cliente.ciudad,
-                        cliente.medio_contacto, cotizacion.id_tatuador,
+                        cliente.instagram, cliente.sexo, edad, cliente.ciudad,
+                        cliente.medio_contacto, fecha_nacimiento,
+                        autorizacion_tutor, cotizacion.id_tatuador,
                     ),
                 )
                 id_cliente = cur.fetchone()["id_cliente"]
@@ -544,3 +556,59 @@ def obtener_detalle_cotizacion(id_cotizacion, user=None):
         }
     finally:
         conn.close()
+
+
+DIAS_VENCIMIENTO = 30
+
+_FILTRO_VENCIDAS = """
+    c.estado_caja IN ('Solo cotizando', 'Abono pendiente')
+    AND NOT EXISTS (
+        SELECT 1 FROM public.pagos p WHERE p.id_cotizacion = c.id_cotizacion
+    )
+    AND GREATEST(c.created_at, COALESCE((
+        SELECT MAX(r.fecha_confirmado_envio) FROM public.reactivaciones r
+        WHERE r.id_cotizacion = c.id_cotizacion
+    ), c.created_at)) < CURRENT_DATE - %s
+"""
+
+
+def obtener_cotizaciones_vencidas(db, user, dias=DIAS_VENCIMIENTO):
+    """Devuelve cotizaciones vencidas (sin pago y sin movimiento reciente). Solo dueño."""
+    if user.get("rol") != "dueno":
+        raise ValueError("Solo el dueño puede consultar cotizaciones vencidas.")
+    with db.cursor() as cur:
+        cur.execute(
+            f"""
+            SELECT c.id_cotizacion, c.estado_caja, c.monto_cotizado, c.created_at,
+                   cli.nombre AS cliente_nombre, cli.apellido AS cliente_apellido
+            FROM public.cotizaciones c
+            JOIN public.clientes cli ON c.id_cliente = cli.id_cliente
+            WHERE {_FILTRO_VENCIDAS}
+            ORDER BY c.created_at
+            """,
+            (dias,),
+        )
+        return cur.fetchall()
+
+
+def vencer_cotizaciones(db, user, dias=DIAS_VENCIMIENTO):
+    """Cancela las cotizaciones vencidas. Solo dueño. Devuelve cantidad vencidas."""
+    if user.get("rol") != "dueno":
+        raise ValueError("Solo el dueño puede vencer cotizaciones.")
+    with db.cursor() as cur:
+        cur.execute(
+            f"""
+            UPDATE public.cotizaciones
+            SET estado_caja = 'Cancelado'
+            WHERE id_cotizacion IN (
+                SELECT c.id_cotizacion
+                FROM public.cotizaciones c
+                WHERE {_FILTRO_VENCIDAS}
+            )
+            RETURNING id_cotizacion
+            """,
+            (dias,),
+        )
+        rows = cur.fetchall()
+        db.commit()
+        return {"vencidas": len(rows)}

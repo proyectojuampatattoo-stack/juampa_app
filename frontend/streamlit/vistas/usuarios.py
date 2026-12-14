@@ -6,6 +6,9 @@ from theme import load_theme
 from app.services import usuarios as usuarios_svc
 
 
+ROL_ETIQUETA = {"dueno": "Dueño", "tatuador": "Tatuador"}
+
+
 def render():
     load_theme()
 
@@ -148,7 +151,7 @@ def render():
                 filas.append({
                     "Nombre": u.get("nombre", "—"),
                     "Correo": u.get("correo", "—"),
-                    "Rol": u.get("rol", "—"),
+                    "Rol": ROL_ETIQUETA.get(u.get("rol", "—"), u.get("rol", "—")),
                     "Estado": "Activo" if u.get("activo") else "Inactivo",
                 })
             from components.tables import render_tabla_estilizada

@@ -14,6 +14,10 @@ from app.validators.agenda import (
     validar_bloque_disponible,
     validar_reagendamiento_disponible,
 )
+from app.validators.edad import (
+    calcular_edad,
+    validar_mayoria_edad,
+)
 
 __all__ = [
     "TRANSICIONES_PERMITIDAS",
@@ -26,4 +30,6 @@ __all__ = [
     "bloque_disponible",
     "validar_bloque_disponible",
     "validar_reagendamiento_disponible",
+    "calcular_edad",
+    "validar_mayoria_edad",
 ]

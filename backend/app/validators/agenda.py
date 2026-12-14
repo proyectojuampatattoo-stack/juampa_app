@@ -1,5 +1,5 @@
 """Validador de agenda: bloque disponible y reagendamiento por abono."""
-
+from datetime import date, datetime, time
 from app.validators.pagos import ABONO_MINIMO
 
 ESTADOS_CITA_ACTIVOS = {"Agendada", "Reagendada"}
@@ -86,3 +86,24 @@ def validar_motivo_requerido(estado_cita, id_motivo):
             f"Se requiere id_motivo para citas con estado '{estado_cita}'."
         )
     return True
+
+# Feriados de Chile 2026. Confirmar con el calendario oficial antes de entregar.
+FERIADOS = frozenset({
+    date(2026, 1, 1), date(2026, 4, 3), date(2026, 4, 4), date(2026, 5, 1),
+    date(2026, 5, 21), date(2026, 6, 21), date(2026, 6, 29), date(2026, 7, 16),
+    date(2026, 8, 15), date(2026, 9, 18), date(2026, 9, 19), date(2026, 10, 12),
+    date(2026, 10, 31), date(2026, 11, 1), date(2026, 12, 8), date(2026, 12, 25),
+})
+
+
+def motivo_bloque_no_agendable(fecha, bloque, ahora):
+    """Devuelve 'Feriado', 'Pasado' o None si el bloque se puede ofrecer.
+
+    fecha: date. bloque: 'HH:MM' o 'HH:MM:SS'. ahora: datetime (hora de Chile).
+    """
+    if fecha in FERIADOS:
+        return "Feriado"
+    inicio = datetime.combine(fecha, time.fromisoformat(str(bloque)))
+    if inicio <= ahora.replace(tzinfo=None):
+        return "Pasado"
+    return None

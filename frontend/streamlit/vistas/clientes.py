@@ -1,3 +1,5 @@
+from datetime import date
+
 import streamlit as st
 
 from types import SimpleNamespace
@@ -14,11 +16,13 @@ from app.services import cotizaciones as cotizaciones_svc
 
 from app.services import citas as citas_svc
 
-from utils.formato import a_hora_chile, clp, telefono_valido, correo_valido
+from utils.formato import a_hora_chile, clp, hoy_chile, telefono_valido, correo_valido
 
 from app.core.catalogos import SEXOS, CIUDADES, CIUDADES, CIUDADES, MEDIOS_CONTACTO
 
 from utils.session import is_tatuador
+
+from app.validators.edad import calcular_edad, validar_mayoria_edad
 
 
 
@@ -169,7 +173,28 @@ def render():
 
                 f_instagram = st.text_input("Instagram", value=cliente_sel.get("instagram", "") or "", placeholder="@usuario")
 
-                f_edad = st.number_input("Edad", min_value=14, max_value=100, value=cliente_sel.get("edad") or None, key="ficha_edad")
+                f_nacimiento = st.date_input(
+                    "Fecha de nacimiento",
+                    value=cliente_sel.get("fecha_nacimiento") or None,
+                    min_value=date(1900, 1, 1),
+                    max_value=hoy_chile(),
+                    key="ficha_nacimiento",
+                )
+                f_autorizacion = st.checkbox(
+                    "El cliente es menor de 18 años y cuento con la autorización del tutor",
+                    value=bool(cliente_sel.get("autorizacion_tutor")),
+                    key="ficha_autorizacion",
+                )
+                if f_nacimiento:
+                    try:
+                        edad_actual = calcular_edad(f_nacimiento, hoy=hoy_chile())
+                        st.caption(f"Edad: {edad_actual} años")
+                    except ValueError:
+                        edad_actual = cliente_sel.get("edad")
+                else:
+                    edad_actual = cliente_sel.get("edad")
+                    if edad_actual is not None:
+                        st.caption(f"Edad: {edad_actual} años")
 
                 opciones_medio = ["Instagram", "WhatsApp", "Recomendación"]
 
@@ -266,48 +291,99 @@ def render():
                 cancelar_ficha = st.form_submit_button("Cancelar", type="secondary", width='stretch')
 
 
-
             if guardar_ficha:
 
                 if not f_telefono or not telefono_valido(f_telefono):
 
                     alert("Teléfono inválido. Usa solo números, con un + inicial opcional y 8 a 15 dígitos.", "error")
 
-                    st.stop()
-
-                if not f_correo or not correo_valido(f_correo):
+                elif not f_correo or not correo_valido(f_correo):
 
                     alert("Correo inválido. Ejemplo: usuario@dominio.cl", "error")
 
-                    st.stop()
+                else:
 
-                try:
+                    if f_nacimiento is not None:
 
-                    datos = SimpleNamespace(
+                        try:
 
-                        nombre=f_nombre or None, apellido=f_apellido or None,
+                            validar_mayoria_edad(f_nacimiento, f_autorizacion, hoy=hoy_chile())
 
-                        telefono=f_telefono or None, correo=f_correo or None,
+                        except ValueError as e:
 
-                        instagram=f_instagram or None, sexo=f_sexo or None,
+                            alert(str(e), "error")
 
-                        edad=f_edad, ciudad=f_ciudad or None,
+                        else:
 
-                        medio_contacto=f_medio or None,
+                            edad_valor = calcular_edad(f_nacimiento, hoy=hoy_chile())
 
-                    )
+                            try:
 
-                    with get_db() as db:
+                                datos = SimpleNamespace(
 
-                        clientes_svc.actualizar_cliente(db, cliente_ficha_id, datos, id_usuario)
+                                    nombre=f_nombre or None, apellido=f_apellido or None,
 
-                    alert("Cliente actualizado correctamente", "success")
+                                    telefono=f_telefono or None, correo=f_correo or None,
 
-                    st.rerun()
+                                    instagram=f_instagram or None, sexo=f_sexo or None,
 
-                except Exception as e:
+                                    edad=edad_valor, ciudad=f_ciudad or None,
 
-                    alert(str(e), "error")
+                                    medio_contacto=f_medio or None,
+
+                                    fecha_nacimiento=f_nacimiento,
+
+                                    autorizacion_tutor=f_autorizacion,
+
+                                )
+
+                                with get_db() as db:
+
+                                    clientes_svc.actualizar_cliente(db, cliente_ficha_id, datos, id_usuario)
+
+                                alert("Cliente actualizado correctamente", "success")
+
+                                st.rerun()
+
+                            except Exception as e:
+
+                                alert(str(e), "error")
+
+                    else:
+
+                        edad_valor = cliente_sel.get("edad")
+
+                        try:
+
+                            datos = SimpleNamespace(
+
+                                nombre=f_nombre or None, apellido=f_apellido or None,
+
+                                telefono=f_telefono or None, correo=f_correo or None,
+
+                                instagram=f_instagram or None, sexo=f_sexo or None,
+
+                                edad=edad_valor, ciudad=f_ciudad or None,
+
+                                medio_contacto=f_medio or None,
+
+                                fecha_nacimiento=f_nacimiento,
+
+                                autorizacion_tutor=f_autorizacion,
+
+                            )
+
+                            with get_db() as db:
+
+                                clientes_svc.actualizar_cliente(db, cliente_ficha_id, datos, id_usuario)
+
+                            alert("Cliente actualizado correctamente", "success")
+
+                            st.rerun()
+
+                        except Exception as e:
+
+                            alert(str(e), "error")
 
 
 
@@ -522,11 +598,11 @@ def render():
 
                 cols[1].markdown(estado_badge(estado), unsafe_allow_html=True)
 
-                cols[2].markdown(f'<span class="monto">${monto:,.0f}</span>', unsafe_allow_html=True)
+                cols[2].markdown(f'<span class="monto">{clp(monto)}</span>', unsafe_allow_html=True)
 
-                cols[3].markdown(f'<span class="monto">${cot_total_pagado:,.0f}</span>', unsafe_allow_html=True)
+                cols[3].markdown(f'<span class="monto">{clp(cot_total_pagado)}</span>', unsafe_allow_html=True)
 
-                cols[4].markdown(f'<span class="monto">${cot_saldo:,.0f}</span>', unsafe_allow_html=True)
+                cols[4].markdown(f'<span class="monto">{clp(cot_saldo)}</span>', unsafe_allow_html=True)
 
                 cols[5].markdown(fecha_cot)
 
@@ -678,7 +754,7 @@ def render():
 
                 cols[2].markdown(tipo)
 
-                cols[3].markdown(f'<span class="monto">${monto:,.0f}</span>', unsafe_allow_html=True)
+                cols[3].markdown(f'<span class="monto">{clp(monto)}</span>', unsafe_allow_html=True)
 
                 cols[4].markdown(str(usuario_registra))
 

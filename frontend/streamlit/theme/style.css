@@ -1610,6 +1610,12 @@ section[data-testid="stSidebar"] > div {
     border-color: #e50914;
 }
 
+.cal-cell-bloqueada {
+    opacity: 0.45;
+    border-style: solid;
+    background: #1a1d21;
+}
+
 .cal-cell-agendada {
     background: rgba(0, 128, 80, 0.25);
     border: 1px solid #00d084;

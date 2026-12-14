@@ -7,6 +7,9 @@ from components.kpi_cards import panel_title, alert, pagina_header, kpi_card, es
 from theme import load_theme
 from app.services import dashboard as dash_svc
 from app.services import reactivaciones as reactivaciones_svc
+from app.services import cotizaciones as cotizaciones_svc
+from utils.session import is_dueno
+from utils.formato import clp, hoy_chile
 
 
 def render():
@@ -61,6 +64,42 @@ def render():
         kpi_card("Recordatorios mañana", str(len(recs)))
     with k3:
         kpi_card("Encuestas pendientes", str(len(encs)))
+
+    # ============================================================
+    # PANEL DE COTIZACIONES VENCIDAS (solo dueño)
+    # ============================================================
+    if is_dueno():
+        try:
+            with get_db() as db:
+                vencidas = cotizaciones_svc.obtener_cotizaciones_vencidas(db, user)
+        except Exception as e:
+            alert(str(e), "error")
+            vencidas = []
+        panel_title("Cotizaciones vencidas")
+        if vencidas:
+            st.caption(
+                f"{len(vencidas)} cotización(es) sin pago y sin movimiento en los últimos "
+                f"{cotizaciones_svc.DIAS_VENCIMIENTO} días."
+            )
+            confirmar = st.checkbox("Confirmo cancelarlas", key="chk_confirmar_vencidas")
+            if st.button(
+                "Cancelar cotizaciones vencidas",
+                key="btn_cancelar_vencidas",
+                type="primary",
+                width='stretch',
+                disabled=not confirmar,
+            ):
+                try:
+                    with get_db() as db:
+                        res = cotizaciones_svc.vencer_cotizaciones(db, user)
+                    st.success(
+                        f"{res['vencidas']} cotización(es) vencida(s) cancelada(s)."
+                    )
+                    st.rerun()
+                except Exception as e:
+                    alert(str(e), "error")
+        else:
+            st.caption("No hay cotizaciones vencidas.")
 
     st.markdown('<hr class="divider">', unsafe_allow_html=True)
 
@@ -187,7 +226,7 @@ def render():
             dias = c.get("dias_sin_abono", 0)
             saldo = monto
 
-            texto = f"Hola {nombre} {apellido}, te escribimos desde Juampa Tattoo. Vimos que tu cotización de ${monto:,.0f} lleva {dias} días pendiente de abono. ¿Te gustaría reservar tu hora con el abono inicial de $20.000 o resolver alguna duda sobre tu diseño? ¡Quedamos atentos!"
+            texto = f"Hola {nombre} {apellido}, te escribimos desde Juampa Tattoo. Vimos que tu cotización de {clp(monto)} lleva {dias} días pendiente de abono. ¿Te gustaría reservar tu hora con el abono inicial de $20.000 o resolver alguna duda sobre tu diseño? ¡Quedamos atentos!"
             link = whatsapp_link(telefono, texto)
 
             # Fila de trabajo
@@ -202,9 +241,9 @@ def render():
             with col_est:
                 st.markdown(estado_badge(estado), unsafe_allow_html=True)
             with col_mon:
-                st.markdown(f'<div style="color:#ffffff;font-size:0.85rem;">${monto:,.0f}</div>', unsafe_allow_html=True)
+                st.markdown(f'<div style="color:#ffffff;font-size:0.85rem;">{clp(monto)}</div>', unsafe_allow_html=True)
             with col_sal:
-                st.markdown(f'<div style="color:#ffffff;font-size:0.85rem;">${saldo:,.0f}</div>', unsafe_allow_html=True)
+                st.markdown(f'<div style="color:#ffffff;font-size:0.85rem;">{clp(saldo)}</div>', unsafe_allow_html=True)
             with col_dias:
                 st.markdown(f'<div style="color:#a1a1aa;font-size:0.8rem;">{dias}</div>', unsafe_allow_html=True)
             with col_wa:
@@ -304,7 +343,7 @@ def render():
             fecha_cita = str(r.get("fecha_cita", ""))[:10] if r.get("fecha_cita") else "—"
             hora_cita = str(r.get("hora_bloque", ""))[:5] if r.get("hora_bloque") else "—"
 
-            texto = f"Hola {nombre} {apellido}, te recordamos desde Juampa Tattoo que mañana ({fecha_cita} a las {hora_cita}) tienes tu cita de tatuaje por ${monto:,.0f}. ¿Nos confirmas si asistirás? ¡Te esperamos!"
+            texto = f"Hola {nombre} {apellido}, te recordamos desde Juampa Tattoo que mañana ({fecha_cita} a las {hora_cita}) tienes tu cita de tatuaje por {clp(monto)}. ¿Nos confirmas si asistirás? ¡Te esperamos!"
             link = whatsapp_link(telefono, texto)
 
             if mostrar_resp:
@@ -356,8 +395,8 @@ def render():
 
     if encs:
         # Encabezados de columna
-        h_cli, h_cot, h_fec, h_res, h_wa, h_env, h_cerr = st.columns(
-            [1.8, 1, 1.2, 1, 0.7, 0.8, 0.9]
+        h_cli, h_cot, h_fec, h_res, h_resp, h_wa, h_env, h_cerr = st.columns(
+            [1.8, 1, 1.2, 1, 1, 0.7, 0.8, 0.9]
         )
         with h_cli:
             st.markdown('<div style="color:#a1a1aa;font-size:0.7rem;text-transform:uppercase;font-weight:600;">Cliente</div>', unsafe_allow_html=True)
@@ -367,6 +406,8 @@ def render():
             st.markdown('<div style="color:#a1a1aa;font-size:0.7rem;text-transform:uppercase;font-weight:600;">Fecha finalización</div>', unsafe_allow_html=True)
         with h_res:
             st.markdown('<div style="color:#a1a1aa;font-size:0.7rem;text-transform:uppercase;font-weight:600;">Resultado encuesta</div>', unsafe_allow_html=True)
+        with h_resp:
+            st.markdown('<div style="color:#a1a1aa;font-size:0.7rem;text-transform:uppercase;font-weight:600;">Responsable</div>', unsafe_allow_html=True)
         with h_wa:
             st.markdown('<div style="color:#a1a1aa;font-size:0.7rem;text-transform:uppercase;font-weight:600;">WhatsApp</div>', unsafe_allow_html=True)
         with h_env:
@@ -383,12 +424,13 @@ def render():
             monto = e.get("monto_cotizado", 0)
             fecha_gen = str(e.get("fecha_generacion", ""))[:10] if e.get("fecha_generacion") else "—"
             fecha_cita = str(e.get("fecha_cita", ""))[:10] if e.get("fecha_cita") else "—"
+            responsable = e.get("responsable_nombre") or "—"
 
             texto = f"Hola {nombre} {apellido}, ¿cómo vas con tu tatuaje? En Juampa Tattoo nos importa mucho tu experiencia y cómo quedó el trabajo. ¿Podrías calificarnos del 1 al 5 (donde 1 es muy insatisfecho y 5 es excelente)? ¡Muchas gracias por confiar en el estudio!"
             link = whatsapp_link(telefono, texto)
 
-            col_cli, col_cot, col_fec, col_res, col_wa, col_env, col_cerr = st.columns(
-                [1.8, 1, 1.2, 1, 0.7, 0.8, 0.9]
+            col_cli, col_cot, col_fec, col_res, col_resp, col_wa, col_env, col_cerr = st.columns(
+                [1.8, 1, 1.2, 1, 1, 0.7, 0.8, 0.9]
             )
 
             with col_cli:
@@ -430,6 +472,8 @@ def render():
                                 st.rerun()
                             except Exception as e:
                                 alert(str(e), "error")
+            with col_resp:
+                st.markdown(f'<div style="color:#a1a1aa;font-size:0.8rem;">{responsable}</div>', unsafe_allow_html=True)
             with col_wa:
                 st.markdown(link, unsafe_allow_html=True)
             with col_env:

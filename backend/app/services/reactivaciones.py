@@ -69,7 +69,7 @@ def generar_pendientes(db, user):
                 (id_cotizacion, tipo_mensaje, id_usuario_confirma)
             SELECT ci.id_cotizacion, 'Recordatorio Dia Previo', %s::uuid
             FROM public.citas ci
-            WHERE ci.estado_cita = 'Agendada'
+            WHERE ci.estado_cita IN ('Agendada', 'Reagendada')
               AND ci.fecha_cita = CURRENT_DATE + 1
               AND NOT EXISTS (
                   SELECT 1 FROM public.reactivaciones r

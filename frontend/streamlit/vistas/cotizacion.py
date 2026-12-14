@@ -10,18 +10,22 @@ from app.services import clientes as clientes_svc
 from app.services import cotizaciones as cotizaciones_svc
 from app.services import pagos as pagos_svc
 from app.validators.clientes import normalizar_telefono, validar_cliente
+from app.validators.edad import calcular_edad, validar_mayoria_edad
 from app.validators.pagos import ABONO_MINIMO
+from app.validators.agenda import FERIADOS
 from utils.errores import mensaje_error
 from utils.formato import (
     a_hora_chile,
+    ahora_chile,
     clp,
+    hoy_chile,
     telefono_valido,
     correo_valido,
     monto_cotizado_valido,
     MONTO_COTIZADO_MINIMO,
     INCREMENTO_MONTO_COTIZADO,
 )
-from utils.agenda import ESTADOS_CITA_ACTIVA
+from utils.agenda import ESTADOS_CITA_ACTIVA, filtrar_bloques_agendables
 from datetime import date
 
 CATEGORIAS = ["", "Ilustración Japonesa", "Old School", "Minimalista"]
@@ -69,6 +73,8 @@ def _limpiar_wizard_cliente():
         "wizard_cli_instagram",
         "wizard_cli_sexo",
         "wizard_cli_edad",
+        "wizard_cli_nacimiento",
+        "wizard_cli_autorizacion",
         "wizard_cli_ciudad",
     ):
         st.session_state.pop(k, None)
@@ -336,10 +342,12 @@ def render():
                                     "wizard_cli_correo",
                                     "wizard_cli_medio",
                                     "wizard_cli_instagram",
-                                    "wizard_cli_sexo",
-                                    "wizard_cli_edad",
-                                    "wizard_cli_ciudad",
-                                    "wizard_busca_cliente",
+                                "wizard_cli_sexo",
+                                "wizard_cli_edad",
+                                "wizard_cli_nacimiento",
+                                "wizard_cli_autorizacion",
+                                "wizard_cli_ciudad",
+                                "wizard_busca_cliente",
                                 ):
                                     st.session_state.pop(k, None)
                                 st.session_state.cotizacion_paso = 2
@@ -434,12 +442,18 @@ def render():
                             disabled=cliente_existente,
                         )
                     with col_edad:
-                        edad = st.number_input(
-                            "Edad (opcional)",
-                            min_value=14,
-                            max_value=100,
+                        fecha_nacimiento = st.date_input(
+                            "Fecha de nacimiento *",
                             value=None,
-                            key=f"wizard_cli_edad_{n}",
+                            min_value=date(1900, 1, 1),
+                            max_value=hoy_chile(),
+                            key=f"wizard_cli_nacimiento_{n}",
+                            disabled=cliente_existente,
+                        )
+                        autorizacion_tutor = st.checkbox(
+                            "El cliente es menor de 18 años y cuento con la autorización del tutor",
+                            value=False,
+                            key=f"wizard_cli_autorizacion_{n}",
                             disabled=cliente_existente,
                         )
                     with col_ciudad:
@@ -488,6 +502,13 @@ def render():
                             errores = validar_cliente(
                                 nombre, apellido, telefono, correo, instagram or None, edad
                             )
+                            if fecha_nacimiento is not None:
+                                try:
+                                    validar_mayoria_edad(
+                                        fecha_nacimiento, autorizacion_tutor, hoy=hoy_chile()
+                                    )
+                                except ValueError as e:
+                                    errores.append(str(e))
                             if errores:
                                 alert("<br>".join(errores), "error")
                             else:
@@ -522,6 +543,8 @@ def render():
                                         "instagram": instagram or None,
                                         "sexo": sexo or None,
                                         "edad": edad,
+                                        "fecha_nacimiento": fecha_nacimiento,
+                                        "autorizacion_tutor": autorizacion_tutor,
                                         "ciudad": ciudad or None,
                                         "medio_contacto": medio or None,
                                     }
@@ -751,6 +774,8 @@ def render():
                                 instagram=cliente_guardado.get("instagram"),
                                 sexo=cliente_guardado.get("sexo"),
                                 edad=cliente_guardado.get("edad"),
+                                fecha_nacimiento=cliente_guardado.get("fecha_nacimiento"),
+                                autorizacion_tutor=cliente_guardado.get("autorizacion_tutor", False),
                                 ciudad=cliente_guardado.get("ciudad"),
                                 medio_contacto=cliente_guardado.get("medio_contacto"),
                             )
@@ -802,7 +827,6 @@ def render():
                 )
         except Exception as e:
             alert(f"No se pudo actualizar el estado de las citas vencidas: {mensaje_error(e)}", "error")
-            st.stop()
 
         try:
             detalle = cotizaciones_svc.obtener_detalle_cotizacion(id_cotizacion, user)
@@ -1125,14 +1149,14 @@ def render():
                     id_tatuador = cot.get("id_tatuador")
                     fecha_base = st.session_state.get(
                         "agendar_fecha_ficha",
-                        st.session_state.get("agendar_fecha_seleccionada", date.today()),
+                        st.session_state.get("agendar_fecha_seleccionada", hoy_chile()),
                     )
                     if isinstance(fecha_base, str):
                         fecha_base = date.fromisoformat(fecha_base[:10])
                     elif not isinstance(fecha_base, date):
-                        fecha_base = date.today()
-                    if fecha_base < date.today():
-                        fecha_base = date.today()
+                        fecha_base = hoy_chile()
+                    if fecha_base < hoy_chile():
+                        fecha_base = hoy_chile()
                     st.session_state["agendar_fecha_seleccionada"] = fecha_base.isoformat()
                     bloques_libres = []
                     try:
@@ -1145,7 +1169,7 @@ def render():
                     with col_fecha:
                         fecha_cita = st.date_input(
                             "Fecha *",
-                            min_value=date.today(),
+                            min_value=hoy_chile(),
                             value=fecha_base,
                             key="agendar_fecha_ficha",
                         )
@@ -1156,6 +1180,12 @@ def render():
                             bloques_libres = citas_svc.obtener_bloques_libres(db, fecha_cita, id_tatuador)
                     except Exception:
                         bloques_libres = []
+
+                    if fecha_cita in FERIADOS:
+                        alert("Esa fecha es feriado. Elige otro día.", "warning")
+                    bloques_libres = filtrar_bloques_agendables(fecha_cita, bloques_libres, ahora_chile())
+                    if not bloques_libres:
+                        alert("No hay bloques disponibles ese día (hora pasada o agenda completa).", "warning")
 
                     with st.form("form_agendar_ficha"):
                         with col_bloque:
@@ -1177,23 +1207,23 @@ def render():
                         if st.form_submit_button("Agendar Cita", type="primary", width="stretch"):
                             if hora_bloque is None:
                                 alert("Elige una opción.", "error")
-                                st.stop()
-                            try:
-                                st.session_state.agendar_fecha_seleccionada = str(fecha_cita)
-                                datos = SimpleNamespace(
-                                    id_cotizacion=id_cotizacion,
-                                    fecha_cita=str(fecha_cita),
-                                    hora_bloque=hora_bloque,
-                                    id_tatuador=id_tatuador,
-                                    id_motivo=None,
-                                    estado_cita="Agendada",
-                                )
-                                with get_db() as db:
-                                    citas_svc.crear_cita(db, datos, user)
-                                st.session_state.mostrar_agendar = False
-                                st.rerun()
-                            except Exception as e:
-                                alert(mensaje_error(e), "error")
+                            else:
+                                try:
+                                    st.session_state.agendar_fecha_seleccionada = str(fecha_cita)
+                                    datos = SimpleNamespace(
+                                        id_cotizacion=id_cotizacion,
+                                        fecha_cita=str(fecha_cita),
+                                        hora_bloque=hora_bloque,
+                                        id_tatuador=id_tatuador,
+                                        id_motivo=None,
+                                        estado_cita="Agendada",
+                                    )
+                                    with get_db() as db:
+                                        citas_svc.crear_cita(db, datos, user)
+                                    st.session_state.mostrar_agendar = False
+                                    st.rerun()
+                                except Exception as e:
+                                    alert(mensaje_error(e), "error")
         # ---------- EXPANDER: CANCELAR CITA ----------
 
         # ---------- EXPANDER: CANCELAR COTIZACIÓN ----------
@@ -1453,27 +1483,38 @@ def render():
 
                     fecha_base_reag = st.session_state.get(
                         "reagendar_fecha_ficha",
-                        st.session_state.get("reagendar_fecha_seleccionada", date.today()),
+                        hoy_chile(),
                     )
                     if isinstance(fecha_base_reag, str):
                         fecha_base_reag = date.fromisoformat(fecha_base_reag[:10])
                     elif not isinstance(fecha_base_reag, date):
-                        fecha_base_reag = date.today()
-                    if fecha_base_reag < date.today():
-                        fecha_base_reag = date.today()
-                    fecha_sel = fecha_base_reag.isoformat()
-                    st.session_state["reagendar_fecha_seleccionada"] = fecha_sel
+                        fecha_base_reag = hoy_chile()
+                    if fecha_base_reag < hoy_chile():
+                        fecha_base_reag = hoy_chile()
+
+                    col_fecha_fuera, _ = st.columns(2)
+                    with col_fecha_fuera:
+                        nueva_fecha = st.date_input(
+                            "Nueva Fecha *",
+                            min_value=hoy_chile(),
+                            value=fecha_base_reag,
+                            key="reagendar_fecha_ficha",
+                        )
 
                     bloques_libres = []
                     try:
                         with get_db() as db:
-                            bloques_libres = citas_svc.obtener_bloques_libres(db, fecha_sel, cot.get("id_tatuador"))
+                            bloques_libres = citas_svc.obtener_bloques_libres(db, nueva_fecha, cot.get("id_tatuador"))
                     except Exception:
                         bloques_libres = []
 
+                    if nueva_fecha in FERIADOS:
+                        alert("Esa fecha es feriado. Elige otro día.", "warning")
+                    bloques_libres = filtrar_bloques_agendables(nueva_fecha, bloques_libres, ahora_chile())
                     if not bloques_libres:
-                        alert("No hay bloques libres para esa fecha.", "warning")
-                    elif not opciones_motivo:
+                        alert("No hay bloques disponibles ese día (hora pasada o agenda completa).", "warning")
+
+                    if not opciones_motivo:
                         alert("No hay motivos disponibles.", "error")
                     elif cupo_agotado:
                         alert(
@@ -1483,22 +1524,13 @@ def render():
                         )
                     else:
                         with st.form("form_reagendar_ficha"):
-                            col_fecha, col_bloque = st.columns(2)
-                            with col_fecha:
-                                nueva_fecha = st.date_input(
-                                    "Nueva Fecha *",
-                                    min_value=date.today(),
-                                    value=fecha_base_reag,
-                                    key="reagendar_fecha_ficha",
-                                )
-                            with col_bloque:
-                                nueva_hora = st.selectbox(
-                                    "Nuevo Bloque *",
-                                    bloques_libres,
-                                    key="reagendar_bloque_ficha",
-                                    index=None,
-                                    placeholder="Elige una opción",
-                                )
+                            nueva_hora = st.selectbox(
+                                "Nuevo Bloque *",
+                                bloques_libres,
+                                key="reagendar_bloque_ficha",
+                                index=None,
+                                placeholder="Elige una opción",
+                            )
 
                             motivo_desc = st.selectbox(
                                 "Motivo *",
@@ -1517,18 +1549,17 @@ def render():
                             if st.form_submit_button("Reagendar", type="primary", width="stretch"):
                                 if nueva_hora is None or motivo_desc is None:
                                     alert("Elige una opción en los campos obligatorios.", "error")
-                                    st.stop()
-                                try:
-                                    st.session_state.reagendar_fecha_seleccionada = str(nueva_fecha)
-                                    with get_db() as db:
-                                        citas_svc.reagendar_cita(
-                                            db, cita_para_reagendar["id_cita"],
-                                            str(nueva_fecha), nueva_hora, user, id_motivo=id_motivo_sel
-                                        )
-                                    st.session_state.mostrar_reagendar = False
-                                    st.rerun()
-                                except Exception as e:
-                                    alert(mensaje_error(e), "error")
+                                else:
+                                    try:
+                                        with get_db() as db:
+                                            citas_svc.reagendar_cita(
+                                                db, cita_para_reagendar["id_cita"],
+                                                str(nueva_fecha), nueva_hora, user, id_motivo=id_motivo_sel
+                                            )
+                                        st.session_state.mostrar_reagendar = False
+                                        st.rerun()
+                                    except Exception as e:
+                                        alert(mensaje_error(e), "error")
 
         # ---------- EXPANDER: CANCELAR CITA ----------
         if st.session_state.get("mostrar_cancelar_cita"):
@@ -1581,16 +1612,16 @@ def render():
                             if st.form_submit_button("Confirmar Cancelación", type="primary", width="stretch"):
                                 if motivo_desc is None:
                                     alert("Elige una opción para el motivo de cancelación.", "error")
-                                    st.stop()
-                                try:
-                                    with get_db() as db:
-                                        citas_svc.cancelar_cita(
-                                            db, cita_para_cancelar["id_cita"], id_motivo_sel, user
-                                        )
-                                    st.session_state.mostrar_cancelar_cita = False
-                                    st.rerun()
-                                except Exception as e:
-                                    alert(mensaje_error(e), "error")
+                                else:
+                                    try:
+                                        with get_db() as db:
+                                            citas_svc.cancelar_cita(
+                                                db, cita_para_cancelar["id_cita"], id_motivo_sel, user
+                                            )
+                                        st.session_state.mostrar_cancelar_cita = False
+                                        st.rerun()
+                                    except Exception as e:
+                                        alert(mensaje_error(e), "error")
 
         # ---------- HISTORIAL ----------
         st.markdown('<hr class="divider">', unsafe_allow_html=True)

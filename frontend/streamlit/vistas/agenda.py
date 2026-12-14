@@ -4,7 +4,8 @@ from collections import defaultdict
 from io import BytesIO
 from utils.db import get_db
 from utils.agenda import filtrar_citas_activas
-from utils.formato import hoy_chile, MESES
+from utils.formato import hoy_chile, MESES, ahora_chile
+from app.validators.agenda import motivo_bloque_no_agendable
 from components.kpi_cards import alert, pagina_header
 from theme import load_theme
 from app.services import citas as citas_svc
@@ -246,12 +247,20 @@ def _tarjeta_cita(cita, bloque, user):
         st.rerun()
 
 
-def _celda_vacia(bloque):
+def _celda_vacia(bloque, motivo=None):
+    etiquetas = {
+        None: "◯ Disponible",
+        "Feriado": "⛔ Feriado",
+        "Pasado": "— Pasado",
+    }
+    etiqueta = etiquetas.get(motivo, "◯ Disponible")
+    clase_extra = " cal-cell-bloqueada" if motivo in ("Feriado", "Pasado") else ""
+
     st.markdown(
         f"""
-        <div class="cal-cell cal-cell-empty" style="display:flex; flex-direction:column; aspect-ratio:auto; height:auto; margin-bottom:0.25rem; padding:0.4rem; font-size:0.65rem;">
+        <div class="cal-cell cal-cell-empty{clase_extra}" style="display:flex; flex-direction:column; aspect-ratio:auto; height:auto; margin-bottom:0.25rem; padding:0.4rem; font-size:0.65rem;">
             <div style="font-weight:700; font-size:0.6rem; text-transform:uppercase; margin-bottom:0.15rem; opacity:0.5;">{bloque}</div>
-            <div class="cal-cell-label">◯ Disponible</div>
+            <div class="cal-cell-label">{etiqueta}</div>
         </div>
         """,
         unsafe_allow_html=True,
@@ -401,5 +410,5 @@ def render():
                         for cita in citas_celda:
                             _tarjeta_cita(cita, bloque, user)
                     else:
-                        _celda_vacia(bloque)
+                        _celda_vacia(bloque, motivo_bloque_no_agendable(f_dia, bloque, ahora_chile()))
 

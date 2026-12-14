@@ -35,9 +35,9 @@ def obtener_proximas_sesiones(db, current_user):
             JOIN public.cotizaciones c ON ci.id_cotizacion = c.id_cotizacion
             JOIN public.clientes cli ON c.id_cliente = cli.id_cliente
             LEFT JOIN public.usuarios u ON ci.id_tatuador = u.id_usuario
-            WHERE ci.fecha_cita >= CURRENT_DATE
-              AND ci.estado_cita = 'Agendada'
-              """ + filtro + """
+              WHERE ci.fecha_cita >= CURRENT_DATE
+                AND ci.estado_cita IN ('Agendada', 'Reagendada')
+                """ + filtro + """
             ORDER BY ci.fecha_cita, ci.hora_bloque
             """,
             params,
@@ -83,7 +83,7 @@ def obtener_seguimientos(db, current_user):
             JOIN public.cotizaciones c ON r.id_cotizacion = c.id_cotizacion
             JOIN public.clientes cli ON c.id_cliente = cli.id_cliente
             JOIN public.citas ci ON ci.id_cotizacion = c.id_cotizacion
-              AND ci.estado_cita = 'Agendada'
+              AND ci.estado_cita IN ('Agendada', 'Reagendada')
             LEFT JOIN public.usuarios u ON u.id_usuario = ci.id_tatuador
             WHERE r.tipo_mensaje = 'Recordatorio Dia Previo'
               AND r.fecha_confirmado_envio IS NULL
@@ -102,12 +102,14 @@ def obtener_seguimientos(db, current_user):
                    c.monto_cotizado, c.estado_caja,
                    cli.nombre AS cliente_nombre, cli.apellido AS cliente_apellido,
                    cli.telefono,
-                   ci.fecha_cita
+                   ci.fecha_cita, ci.hora_bloque,
+                   u.nombre AS responsable_nombre
             FROM public.reactivaciones r
             JOIN public.cotizaciones c ON r.id_cotizacion = c.id_cotizacion
             JOIN public.clientes cli ON c.id_cliente = cli.id_cliente
             LEFT JOIN public.citas ci ON ci.id_cotizacion = c.id_cotizacion
               AND ci.estado_cita = 'Atendida'
+            LEFT JOIN public.usuarios u ON ci.id_tatuador = u.id_usuario
             WHERE r.tipo_mensaje = 'Encuesta Satisfaccion'
               AND r.fecha_confirmado_envio IS NULL
               AND c.estado_caja = 'Finalizado'

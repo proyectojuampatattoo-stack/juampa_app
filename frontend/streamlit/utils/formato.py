@@ -73,3 +73,11 @@ def a_hora_chile(valor):
         return fecha.astimezone(ZoneInfo("America/Santiago")).strftime("%Y-%m-%d %H:%M")
     except Exception:
         return str(valor)[:16]
+
+
+def ahora_chile():
+    try:
+        from zoneinfo import ZoneInfo
+        return datetime.now(ZoneInfo("America/Santiago"))
+    except Exception:
+        return datetime.now()        

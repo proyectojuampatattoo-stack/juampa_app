@@ -31,6 +31,8 @@ CREATE TABLE public.clientes (
   edad integer CHECK (edad IS NULL OR edad BETWEEN 14 AND 100),
   ciudad character varying CHECK (ciudad IN ('Coquimbo', 'La Serena', 'Santiago', 'Otra Ciudad')),
   medio_contacto character varying CHECK (medio_contacto IN ('Instagram', 'WhatsApp', 'Recomendación')),
+  fecha_nacimiento date,
+  autorizacion_tutor boolean NOT NULL DEFAULT false,
   id_usuario_creador uuid NOT NULL,
   created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT clientes_pkey PRIMARY KEY (id_cliente),
@@ -254,6 +256,21 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+-- Función: validar mayoría de edad en clientes
+CREATE OR REPLACE FUNCTION public.fn_validar_mayoria_edad()
+RETURNS TRIGGER AS $$
+BEGIN
+  IF TG_OP IN ('INSERT', 'UPDATE') THEN
+    IF NEW.fecha_nacimiento IS NOT NULL
+       AND NEW.fecha_nacimiento > (CURRENT_DATE - INTERVAL '18 years')::date
+       AND NOT NEW.autorizacion_tutor THEN
+      RAISE EXCEPTION 'El cliente es menor de 18 años. Registra la autorización del tutor para continuar.';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
 -- Función: calcular saldo pendiente de una cotización
 CREATE OR REPLACE FUNCTION public.fn_calcular_saldo_pendiente(p_id_cotizacion uuid)
 RETURNS numeric AS $$
@@ -311,6 +328,14 @@ CREATE TRIGGER trg_validar_reagendamiento_disponible
   BEFORE INSERT OR UPDATE ON public.citas
   FOR EACH ROW
   EXECUTE FUNCTION public.fn_validar_reagendamiento_disponible();
+
+-- Trigger: validar mayoría de edad en clientes
+DROP TRIGGER IF EXISTS trg_validar_mayoria_edad ON public.clientes;
+CREATE TRIGGER trg_validar_mayoria_edad
+  BEFORE INSERT OR UPDATE OF fecha_nacimiento, autorizacion_tutor
+  ON public.clientes
+  FOR EACH ROW
+  EXECUTE FUNCTION public.fn_validar_mayoria_edad();
 
 -- ============================================================================
 -- 5. ROW LEVEL SECURITY (RLS)

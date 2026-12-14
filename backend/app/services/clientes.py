@@ -1,4 +1,7 @@
+from datetime import date
+
 from app.core.database import get_db_connection
+from app.validators.edad import calcular_edad, validar_mayoria_edad
 
 
 def obtener_clientes(db, user):
@@ -11,6 +14,7 @@ def obtener_clientes(db, user):
                 """
                 SELECT id_cliente, nombre, apellido, telefono, correo,
                        instagram, sexo, edad, ciudad, medio_contacto,
+                       fecha_nacimiento, autorizacion_tutor,
                        id_usuario_creador, created_at
                 FROM public.clientes
                 ORDER BY created_at DESC
@@ -21,6 +25,7 @@ def obtener_clientes(db, user):
                 """
                 SELECT DISTINCT c.id_cliente, c.nombre, c.apellido, c.telefono, c.correo,
                        c.instagram, c.sexo, c.edad, c.ciudad, c.medio_contacto,
+                       c.fecha_nacimiento, c.autorizacion_tutor,
                        c.id_usuario_creador, c.created_at
                 FROM public.clientes c
                 WHERE c.id_usuario_creador = %s
@@ -58,6 +63,13 @@ def crear_cliente(db, datos, id_usuario):
 
 
 def actualizar_cliente(db, id_cliente, datos, id_usuario):
+    fecha_nacimiento = getattr(datos, "fecha_nacimiento", None)
+    autorizacion_tutor = getattr(datos, "autorizacion_tutor", False)
+    if isinstance(fecha_nacimiento, date):
+        validar_mayoria_edad(fecha_nacimiento, autorizacion_tutor)
+        edad = calcular_edad(fecha_nacimiento)
+    else:
+        edad = getattr(datos, "edad", None)
     with db.cursor() as cur:
         cur.execute(
             """
@@ -70,14 +82,17 @@ def actualizar_cliente(db, id_cliente, datos, id_usuario):
                 sexo = COALESCE(%s, sexo),
                 edad = COALESCE(%s, edad),
                 ciudad = COALESCE(%s, ciudad),
-                medio_contacto = COALESCE(%s, medio_contacto)
+                medio_contacto = COALESCE(%s, medio_contacto),
+                fecha_nacimiento = COALESCE(%s, fecha_nacimiento),
+                autorizacion_tutor = COALESCE(%s, autorizacion_tutor)
             WHERE id_cliente = %s
             RETURNING id_cliente
             """,
             (
                 datos.nombre, datos.apellido, datos.telefono, datos.correo,
-                datos.instagram, datos.sexo, datos.edad, datos.ciudad,
-                datos.medio_contacto, id_cliente,
+                datos.instagram, datos.sexo, edad, datos.ciudad,
+                datos.medio_contacto, fecha_nacimiento,
+                autorizacion_tutor, id_cliente,
             ),
         )
         row = cur.fetchone()
