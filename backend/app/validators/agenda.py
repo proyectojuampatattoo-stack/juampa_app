@@ -87,13 +87,34 @@ def validar_motivo_requerido(estado_cita, id_motivo):
         )
     return True
 
-# Feriados de Chile 2026. Confirmar con el calendario oficial antes de entregar.
+# Feriados fijos de Chile (mes, día) - se aplican a cualquier año.
+FERIADOS_FIJOS_CL = frozenset({
+    (1, 1), (5, 1), (5, 21), (7, 16), (8, 15),
+    (9, 18), (9, 19), (11, 1), (12, 8), (12, 25),
+})
+
+# Feriados móviles de Chile con fecha específica (año, mes, día).
+FERIADOS_MOVILES_CL = frozenset({
+    date(2026, 4, 3), date(2026, 4, 4), date(2026, 6, 21), date(2026, 10, 12), date(2026, 10, 31),
+    date(2027, 4, 2), date(2027, 4, 3), date(2027, 6, 21), date(2027, 10, 12), date(2027, 10, 31),
+})
+
+# Feriados de Chile con fecha específica (año, mes, día) - retrocompatible.
 FERIADOS = frozenset({
     date(2026, 1, 1), date(2026, 4, 3), date(2026, 4, 4), date(2026, 5, 1),
     date(2026, 5, 21), date(2026, 6, 21), date(2026, 6, 29), date(2026, 7, 16),
     date(2026, 8, 15), date(2026, 9, 18), date(2026, 9, 19), date(2026, 10, 12),
     date(2026, 10, 31), date(2026, 11, 1), date(2026, 12, 8), date(2026, 12, 25),
+    date(2027, 1, 1), date(2027, 4, 2), date(2027, 4, 3), date(2027, 5, 1),
+    date(2027, 5, 21), date(2027, 6, 21), date(2027, 6, 29), date(2027, 7, 16),
+    date(2027, 8, 15), date(2027, 9, 18), date(2027, 9, 19), date(2027, 10, 12),
+    date(2027, 10, 31), date(2027, 11, 1), date(2027, 12, 8), date(2027, 12, 25),
 })
+
+
+def _es_feriado_fijo(fecha):
+    """Devuelve True si (mes, día) de fecha es un feriado fijo de Chile."""
+    return (fecha.month, fecha.day) in FERIADOS_FIJOS_CL
 
 
 def motivo_bloque_no_agendable(fecha, bloque, ahora):
@@ -101,7 +122,8 @@ def motivo_bloque_no_agendable(fecha, bloque, ahora):
 
     fecha: date. bloque: 'HH:MM' o 'HH:MM:SS'. ahora: datetime (hora de Chile).
     """
-    if fecha in FERIADOS:
+    if fecha in FERIADOS or _es_feriado_fijo(fecha):
+        return "Feriado"
         return "Feriado"
     inicio = datetime.combine(fecha, time.fromisoformat(str(bloque)))
     if inicio <= ahora.replace(tzinfo=None):

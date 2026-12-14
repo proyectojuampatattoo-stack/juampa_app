@@ -4,6 +4,7 @@ from collections import defaultdict
 from io import BytesIO
 from utils.db import get_db
 from utils.agenda import filtrar_citas_activas
+from app.validators.agenda import motivo_bloque_no_agendable
 from utils.formato import hoy_chile, MESES, ahora_chile
 from app.validators.agenda import motivo_bloque_no_agendable
 from components.kpi_cards import alert, pagina_header
@@ -71,9 +72,9 @@ def _generar_imagen_agenda_redes(
 
     def cargar_fuente(tamano, negrita=False):
         fuentes = (
-            ("arialbd.ttf", "DejaVuSans-Bold.ttf")
+            ("DejaVuSans-Bold.ttf", "arialbd.ttf")
             if negrita
-            else ("arial.ttf", "DejaVuSans.ttf")
+            else ("DejaVuSans.ttf", "arial.ttf")
         )
         for fuente in fuentes:
             try:
@@ -117,6 +118,7 @@ def _generar_imagen_agenda_redes(
     alto_dia = 82
     alto_bloque = 148
     separacion_filas = 10
+    ahora = ahora_chile()
     y_dia = 286
     y_bloques = 382
 
@@ -146,14 +148,21 @@ def _generar_imagen_agenda_redes(
         fecha_clave = fecha_dia.isoformat()
         for indice_bloque, bloque in enumerate(BLOQUES):
             y = y_bloques + indice_bloque * (alto_bloque + separacion_filas)
-            if id_tat_filtro is None:
-                reservado = bool(citas_por_bloque.get((fecha_clave, bloque), []))
+            motivo = motivo_bloque_no_agendable(fecha_dia, bloque, ahora)
+            if motivo == "Feriado":
+                reservado = False
+                color_estado = "#7C3AED"
+                etiqueta_estado = "FERIADO"
             else:
-                reservado = (
-                    fecha_clave, bloque, id_tat_filtro
-                ) in citas_por_tatuador
+                if id_tat_filtro is None:
+                    reservado = bool(citas_por_bloque.get((fecha_clave, bloque), []))
+                else:
+                    reservado = (
+                        fecha_clave, bloque, id_tat_filtro
+                    ) in citas_por_tatuador
+                color_estado = "#FF2E54" if reservado else "#10b981"
+                etiqueta_estado = "RESERVADO" if reservado else "LIBRE"
 
-            color_estado = "#FF2E54" if reservado else "#10b981"
             dibujo.rounded_rectangle(
                 (x, y, x + ancho_columna, y + alto_bloque),
                 radius=14,
@@ -175,7 +184,7 @@ def _generar_imagen_agenda_redes(
             )
             dibujo.text(
                 (x + ancho_columna // 2, y + 98),
-                "RESERVADO" if reservado else "LIBRE",
+                etiqueta_estado,
                 fill="#ffffff",
                 font=fuente_estado,
                 anchor="mm",
