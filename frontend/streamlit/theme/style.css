@@ -60,7 +60,6 @@ h1, h2, h3, h4, h5, h6 {
     bottom: 0 !important;
     height: 100vh !important;
     z-index: 1000 !important;
-    overflow-y: auto !important;
 }
 
 [data-testid="stSidebar"] > div {
@@ -68,7 +67,9 @@ h1, h2, h3, h4, h5, h6 {
     padding-left: 1.5rem;
     padding-right: 1.5rem;
     padding-bottom: 2rem;
-    height: 100%;
+    height: auto !important;
+    max-height: none !important;
+    overflow-y: visible !important;
 }
 
 .sidebar-logo {
@@ -238,6 +239,7 @@ h1, h2, h3, h4, h5, h6 {
 .kpi-card {
     background-color: #232d38;
     border: 1px solid #3a4654;
+    border-top: 2px solid rgba(255, 46, 84, 0.65) !important;
     border-radius: 10px;
     padding: 1.5rem;
     display: flex;
@@ -247,8 +249,9 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .kpi-card:hover {
-    border-color: #e50914;
-    transform: translateY(-2px);
+    border-color: rgba(255, 46, 84, 0.55) !important;
+    transform: translateY(-1px);
+    transition: all 0.15s ease;
 }
 
 .kpi-label {
@@ -263,7 +266,7 @@ h1, h2, h3, h4, h5, h6 {
 .kpi-value {
     font-size: 2rem;
     font-weight: 700;
-    color: #f3f6fa;
+    color: #FFFFFF !important;
     line-height: 1.2;
 }
 
@@ -409,7 +412,7 @@ h1, h2, h3, h4, h5, h6 {
 .stButton-secondary > button:hover,
 .stButton > button[kind="secondary"]:hover {
     background-color: #2b3541;
-    border-color: #e50914;
+    border-color: rgba(255, 46, 84, 0.6) !important;
 }
 
 [data-testid="stFormSubmitButton"] button:not([kind*="primary"]) {
@@ -797,7 +800,15 @@ section[data-testid="stSidebar"] > div {
     position: relative !important;
     z-index: 10 !important;
     padding: 1rem 0.5rem 2rem 0.5rem !important;
-    height: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow-y: visible !important;
+}
+
+[data-testid="stSidebarContent"] {
+    height: auto !important;
+    max-height: none !important;
+    overflow-y: visible !important;
 }
 
 /* Ocultar botón nativo de colapsar */
@@ -2309,7 +2320,6 @@ label, [data-testid="stWidgetLabel"] p,
         visibility: visible !important;
         display: block !important;
         z-index: 1000 !important;
-        overflow-y: auto !important;
     }
     [data-testid="stSidebarCollapsedControl"] {
         display: none !important;
@@ -3077,7 +3087,6 @@ label,
         visibility: visible !important;
         display: block !important;
         z-index: 1000 !important;
-        overflow-y: auto !important;
     }
     [data-testid="stSidebarCollapsedControl"] {
         display: none !important;
@@ -3209,7 +3218,6 @@ label,
 
     [data-testid="stSidebar"] {
         height: auto !important;
-        overflow-y: auto !important;
     }
 
     .stButton > button,
