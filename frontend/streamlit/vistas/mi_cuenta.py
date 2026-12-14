@@ -19,7 +19,7 @@ def render():
         return
 
     st.title("Mi cuenta")
-    st.markdown(f"**Rol:** {user.get('rol').upper()}  ·  **Usuario:** {user.get('nombre', '—')}")
+    st.markdown("Administra tu clave de acceso y los datos de tu perfil.")
 
     # --- Cambio de clave ---
     st.markdown("### Cambiar clave de acceso")
