@@ -58,6 +58,8 @@ def traducir_error_psycopg(exc):
             )
         if "saldo" in msg_lower:
             return "El monto del saldo debe ser mayor a 0."
+        if "edad" in msg_lower:
+            return "La edad debe ser un n?mero entero entre 14 y 100."
         return "El valor no cumple las reglas de validación."
 
     # --- ForeignKeyViolation: referencia inexistente ---

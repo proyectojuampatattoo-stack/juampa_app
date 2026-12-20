@@ -364,11 +364,7 @@ def render():
                         "warning",
                     )
 
-                es_menor = st.checkbox(
-                    "El cliente es menor de 18 años",
-                    key="wizard_cli_es_menor",
-                    disabled=cliente_existente,
-                )
+                es_menor = st.session_state.get("wizard_cli_es_menor", False)
 
                 with st.form("form_cliente_wizard"):
                     col_nom, col_ape = st.columns(2)
@@ -426,8 +422,8 @@ def render():
                         disabled=cliente_existente,
                     )
 
-                    col_insta, col_sexo, col_edad, col_ciudad = st.columns(4)
-                    with col_insta:
+                    col_a1, col_a2 = st.columns(2, vertical_alignment="top")
+                    with col_a1:
                         instagram = st.text_input(
                             "Instagram (opcional)",
                             placeholder="@usuario",
@@ -435,7 +431,7 @@ def render():
                             value=wizard_cliente_existente.get("instagram", "") or "",
                             disabled=cliente_existente,
                         )
-                    with col_sexo:
+                    with col_a2:
                         sexo_opciones = list(SEXOS)
                         sexo_index = None
                         if wizard_cliente_existente.get("sexo") and wizard_cliente_existente.get("sexo") in sexo_opciones:
@@ -448,7 +444,9 @@ def render():
                             key=f"wizard_cli_sexo_{n}",
                             disabled=cliente_existente,
                         )
-                    with col_edad:
+
+                    col_b1, col_b2 = st.columns(2, vertical_alignment="top")
+                    with col_b1:
                         if es_menor:
                             fecha_nacimiento = st.date_input(
                                 "Fecha de nacimiento *",
@@ -467,13 +465,7 @@ def render():
                                 key=f"wizard_cli_nacimiento_{n}",
                                 disabled=cliente_existente,
                             )
-                        autorizacion_tutor = st.checkbox(
-                            "El cliente es menor de 18 años y cuento con la autorización del tutor",
-                            value=False,
-                            key=f"wizard_cli_autorizacion_{n}",
-                            disabled=cliente_existente or not es_menor,
-                        )
-                    with col_ciudad:
+                    with col_b2:
                         ciudad_opciones = list(CIUDADES)
                         ciudad_index = None
                         if wizard_cliente_existente.get("ciudad") and wizard_cliente_existente.get("ciudad") in ciudad_opciones:
@@ -486,6 +478,13 @@ def render():
                             key=f"wizard_cli_ciudad_{n}",
                             disabled=cliente_existente,
                         )
+
+                    es_menor = st.checkbox(
+                        "El cliente es menor de edad y cuenta con autorización del tutor",
+                        key="wizard_cli_es_menor",
+                        disabled=cliente_existente,
+                    )
+                    autorizacion_tutor = es_menor
 
                     col_btn1, col_btn2, col_btn3 = st.columns(3)
                     hay_cliente_cargado = st.session_state.get("id_cliente") is not None or st.session_state.get("wizard_cliente_existente") is not None
