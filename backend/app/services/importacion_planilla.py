@@ -344,6 +344,10 @@ def _parsear_fila(fila, numero_fila):
         edad = _convertir_entero(edad, "edad")
         if not 14 <= edad <= 100:
             raise ValueError("La edad debe estar entre 14 y 100.")
+        if edad < 18:
+            raise ValueError(
+                "El cliente es menor de 18 años. Registra la autorización del tutor en la aplicación."
+            )
     datos["edad"] = edad
 
     instagram = datos["instagram"]

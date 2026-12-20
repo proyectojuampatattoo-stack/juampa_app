@@ -48,6 +48,20 @@ def test_parsear_fila_rechaza_abono_positivo_menor_al_minimo():
         servicio._parsear_fila(fila, 2)
 
 
+def test_parsear_fila_rechaza_edad_menor_de_18():
+    fila = crear_fila(edad=17)
+
+    with pytest.raises(ValueError, match="menor de 18 años"):
+        servicio._parsear_fila(fila, 2)
+
+
+def test_parsear_fila_acepta_edad_18():
+    fila = crear_fila(edad=18)
+
+    datos = servicio._parsear_fila(fila, 2)
+    assert datos["edad"] == 18
+
+
 @pytest.mark.parametrize(
     ("valor", "esperada"),
     [(10.0, time(10)), (13.0, time(13)), (10 / 24, time(10)), (13 / 24, time(13))],

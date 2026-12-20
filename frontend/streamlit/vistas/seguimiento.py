@@ -68,38 +68,7 @@ def render():
     # ============================================================
     # PANEL DE COTIZACIONES VENCIDAS (solo dueño)
     # ============================================================
-    if is_dueno():
-        try:
-            with get_db() as db:
-                vencidas = cotizaciones_svc.obtener_cotizaciones_vencidas(db, user)
-        except Exception as e:
-            alert(str(e), "error")
-            vencidas = []
-        panel_title("Cotizaciones vencidas")
-        if vencidas:
-            st.caption(
-                f"{len(vencidas)} cotización(es) sin pago y sin movimiento en los últimos "
-                f"{cotizaciones_svc.DIAS_VENCIMIENTO} días."
-            )
-            confirmar = st.checkbox("Confirmo cancelarlas", key="chk_confirmar_vencidas")
-            if st.button(
-                "Cancelar cotizaciones vencidas",
-                key="btn_cancelar_vencidas",
-                type="primary",
-                width='stretch',
-                disabled=not confirmar,
-            ):
-                try:
-                    with get_db() as db:
-                        res = cotizaciones_svc.vencer_cotizaciones(db, user)
-                    st.success(
-                        f"{res['vencidas']} cotización(es) vencida(s) cancelada(s)."
-                    )
-                    st.rerun()
-                except Exception as e:
-                    alert(str(e), "error")
-        else:
-            st.caption("No hay cotizaciones vencidas.")
+    st.caption("Las cotizaciones sin pago ni movimiento por 30 días se cancelan automáticamente al ingresar el dueño.")
 
     st.markdown('<hr class="divider">', unsafe_allow_html=True)
 

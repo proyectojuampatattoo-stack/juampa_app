@@ -2,6 +2,8 @@ import streamlit as st
 from theme import load_theme
 from components.sidebar import render_sidebar, render_navbar
 from utils.session import init_session
+from utils.db import get_db
+from utils.vencimiento import ejecutar_vencimiento_si_corresponde
 from vistas.acceso import render as render_acceso
 from vistas.inicio import render as render_inicio
 from vistas.cotizacion import render as render_cotizacion
@@ -32,6 +34,11 @@ def main():
 
     render_sidebar()
     render_navbar()
+
+    # Vencimiento automático de cotizaciones (solo dueño, una vez por sesión)
+    n = ejecutar_vencimiento_si_corresponde(st.session_state, get_db, st.session_state.get("user") or {})
+    if n > 0:
+        st.toast(f"{n} cotización(es) vencida(s) cancelada(s) automáticamente.")
 
     page = st.session_state.get("page", "inicio")
 

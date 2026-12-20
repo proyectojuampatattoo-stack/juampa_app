@@ -19,8 +19,12 @@ BEGIN
                  WHEN length(regexp_replace(telefono, '\D', '', 'g')) = 11
                       AND regexp_replace(telefono, '\D', '', 'g') LIKE '569%'
                  THEN '+' || regexp_replace(telefono, '\D', '', 'g')
-                 ELSE regexp_replace(telefono, '\D', '', 'g')
-               END AS telefono_norm
+                 ELSE
+                   CASE
+                     WHEN telefono LIKE '+%' THEN '+' || regexp_replace(telefono, '\D', '', 'g')
+                     ELSE regexp_replace(telefono, '\D', '', 'g')
+                   END
+                END AS telefono_norm
         FROM public.clientes
         WHERE telefono IS NOT NULL
     )
@@ -51,8 +55,12 @@ SET telefono = CASE
   WHEN length(regexp_replace(telefono, '\D', '', 'g')) = 11
        AND regexp_replace(telefono, '\D', '', 'g') LIKE '569%'
   THEN '+' || regexp_replace(telefono, '\D', '', 'g')
-  ELSE regexp_replace(telefono, '\D', '', 'g')
-END
+   ELSE
+     CASE
+       WHEN telefono LIKE '+%' THEN '+' || regexp_replace(telefono, '\D', '', 'g')
+       ELSE regexp_replace(telefono, '\D', '', 'g')
+     END
+ END
 WHERE telefono IS NOT NULL;
 
 COMMIT;

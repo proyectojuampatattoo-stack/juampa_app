@@ -577,7 +577,7 @@ FROM public.vw_ds_cotizaciones d
 CROSS JOIN reactivadas rc
 CROSS JOIN reactivadas_enviadas_cte re;
 
--- Vista: importes por estilo (sin duplicación de filas por pagos)
+-- Vista: importes por estilo (sin duplicación de filas por pagos, excluye Cancelado)
 CREATE VIEW public.vw_importes_por_estilo AS
 WITH pagos_agregados AS (
   SELECT id_cotizacion, COALESCE(SUM(monto), 0) AS total_pagado
@@ -593,6 +593,7 @@ SELECT
 FROM public.cotizaciones c
 LEFT JOIN public.tatuajes t ON c.id_tatuaje = t.id_tatuaje
 LEFT JOIN pagos_agregados pa ON c.id_cotizacion = pa.id_cotizacion
+WHERE c.estado_caja <> 'Cancelado'
 GROUP BY t.estilo;
 
 -- Vista: citas por tatuador y fecha (agenda)

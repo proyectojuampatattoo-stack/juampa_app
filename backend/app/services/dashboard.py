@@ -170,6 +170,7 @@ def obtener_importes_por_estilo(db, current_user):
                 GROUP BY id_cotizacion
             ) pa ON c.id_cotizacion = pa.id_cotizacion
             WHERE c.id_tatuador = %s
+              AND c.estado_caja <> 'Cancelado'
               AND t.estilo IS NOT NULL
             GROUP BY t.estilo
             ORDER BY total_cotizado DESC

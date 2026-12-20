@@ -1,7 +1,28 @@
 BEGIN;
 
--- Vista: métricas del dashboard (KPIs) construida sobre vw_ds_cotizaciones
 DROP VIEW IF EXISTS public.vw_dashboard_kpis;
+DROP VIEW IF EXISTS public.vw_ds_cotizaciones;
+
+-- Vista: origen de datos para KPIs del dashboard (excluye Cancelado, pagos agregados por cotización)
+CREATE VIEW public.vw_ds_cotizaciones AS
+SELECT
+  c.id_cotizacion,
+  c.id_cliente,
+  c.id_tatuaje,
+  c.id_tatuador,
+  c.monto_cotizado,
+  c.estado_caja,
+  c.observaciones,
+  c.resultado_encuesta,
+  c.created_at,
+  COALESCE(SUM(p.monto), 0) AS total_pagado
+FROM public.cotizaciones c
+LEFT JOIN public.pagos p ON p.id_cotizacion = c.id_cotizacion
+WHERE c.estado_caja <> 'Cancelado'
+GROUP BY c.id_cotizacion, c.id_cliente, c.id_tatuaje, c.id_tatuador,
+         c.monto_cotizado, c.estado_caja, c.observaciones, c.resultado_encuesta, c.created_at;
+
+-- Vista: métricas del dashboard (KPIs) construida sobre vw_ds_cotizaciones
 CREATE VIEW public.vw_dashboard_kpis AS
 WITH reactivadas AS (
   SELECT COUNT(DISTINCT r.id_cotizacion) AS reactivadas
@@ -31,24 +52,8 @@ FROM public.vw_ds_cotizaciones d
 CROSS JOIN reactivadas rc
 CROSS JOIN reactivadas_enviadas_cte re;
 
--- Vista: origen de datos para KPIs del dashboard (excluye Cancelado, pagos agregados por cotización)
-DROP VIEW IF EXISTS public.vw_ds_cotizaciones;
-CREATE VIEW public.vw_ds_cotizaciones AS
-SELECT
-  c.id_cotizacion,
-  c.id_cliente,
-  c.id_tatuaje,
-  c.id_tatuador,
-  c.monto_cotizado,
-  c.estado_caja,
-  c.observaciones,
-  c.resultado_encuesta,
-  c.created_at,
-  COALESCE(SUM(p.monto), 0) AS total_pagado
-FROM public.cotizaciones c
-LEFT JOIN public.pagos p ON p.id_cotizacion = c.id_cotizacion
-WHERE c.estado_caja <> 'Cancelado'
-GROUP BY c.id_cotizacion, c.id_cliente, c.id_tatuaje, c.id_tatuador,
-         c.monto_cotizado, c.estado_caja, c.observaciones, c.resultado_encuesta, c.created_at;
+ALTER VIEW public.vw_ds_cotizaciones SET (security_invoker = true);
+ALTER VIEW public.vw_dashboard_kpis SET (security_invoker = true);
+REVOKE ALL ON public.vw_ds_cotizaciones, public.vw_dashboard_kpis FROM anon, authenticated;
 
 COMMIT;

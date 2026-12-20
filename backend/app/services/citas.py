@@ -265,7 +265,7 @@ def crear_cita(db, datos, user):
         return {"id_cita": row["id_cita"]}
 
 
-def obtener_bloques_libres(db, fecha, id_tatuador, agora=None):
+def obtener_bloques_libres(db, fecha, id_tatuador, ahora=None):
     """Devuelve la lista de bloques horarios disponibles para un tatuador en una fecha.
 
     Args:
@@ -280,15 +280,15 @@ def obtener_bloques_libres(db, fecha, id_tatuador, agora=None):
     libres = []
     fecha_dt = date.fromisoformat(fecha) if isinstance(fecha, str) else fecha
     hoy = date.today()
-    agora_chile = _ahora_chile(agora) if agora else _ahora_chile()
+    ahora_chile = _ahora_chile(ahora) if ahora else _ahora_chile()
     with db.cursor() as cur:
         for bloque in bloques:
-            motivo = motivo_bloque_no_agendable(fecha_dt, bloque, agora_chile)
+            motivo = motivo_bloque_no_agendable(fecha_dt, bloque, ahora_chile)
             if motivo in ("Feriado", "Pasado"):
                 continue
-            if agora and _fecha_hora_cita(fecha, bloque) <= agora_chile:
+            if ahora and _fecha_hora_cita(fecha, bloque) <= ahora_chile:
                 continue
-            if (agora is not None and fecha_dt == hoy) and _fecha_hora_cita(fecha, bloque) <= agora_chile:
+            if (ahora is not None and fecha_dt == hoy) and _fecha_hora_cita(fecha, bloque) <= ahora_chile:
                 continue
             # Convertir bloque a objeto time para evitar problemas de casteo
             # text -> time en PostgreSQL (la columna guarda "16:00:00" con segundos)
