@@ -10,6 +10,7 @@ from app.services.cotizaciones import (
     obtener_cotizaciones,
     obtener_cotizaciones_seguimiento,
     obtener_detalle_cotizacion,
+    vencer_cotizaciones,
 )
 
 
@@ -374,3 +375,58 @@ def test_obtener_detalle_cotizacion_tatuador_credenciales_vacias(mock_db):
 
 class TestObtenerDetalleCotizacionEdgeCases:
     pass
+
+
+def test_vencer_cotizaciones_inserta_reactivacion(mock_db, usuario_dueno):
+    """Por cada cotización cancelada se inserta una reactivación."""
+    conn, cur = mock_db
+    cur.fetchone.side_effect = [
+        {"id_motivo": 4},  # motivo 'Sin respuesta a confirmación'
+    ]
+    cur.fetchall.return_value = [
+        {"id_cotizacion": "cot-1"},
+        {"id_cotizacion": "cot-2"},
+    ]
+
+    resultado = vencer_cotizaciones(conn, usuario_dueno)
+
+    assert resultado == {"vencidas": 2}
+    sql = [llamada.args[0] for llamada in cur.execute.call_args_list]
+    assert any("UPDATE public.cotizaciones" in s for s in sql)
+    assert any("INSERT INTO public.reactivaciones" in s for s in sql)
+    insert_reactivaciones = [
+        s for s in sql if "INSERT INTO public.reactivaciones" in s
+    ]
+    assert len(insert_reactivaciones) == 2
+    assert "'Reactivacion Cotizacion'" in insert_reactivaciones[0]
+    assert "NOW()" in insert_reactivaciones[0]
+    # Debe haberse ejecutado dos veces (una por cotización cancelada)
+    react_params = [
+        llamada.args[1] for llamada in cur.execute.call_args_list
+        if llamada.args[0] and "INSERT INTO public.reactivaciones" in llamada.args[0]
+    ]
+    assert len(react_params) == 2
+    conn.commit.assert_called_once()
+
+
+def test_vencer_cotizaciones_sin_motivo_sigue_cancelando(mock_db, usuario_dueno):
+    """Si no existe el motivo, igual cancela las cotizaciones."""
+    conn, cur = mock_db
+    cur.fetchone.return_value = None
+    cur.fetchall.return_value = [{"id_cotizacion": "cot-1"}]
+
+    resultado = vencer_cotizaciones(conn, usuario_dueno)
+
+    assert resultado == {"vencidas": 1}
+    sql = [llamada.args[0] for llamada in cur.execute.call_args_list]
+    assert any("UPDATE public.cotizaciones" in s for s in sql)
+    conn.commit.assert_called_once()
+
+
+def test_vencer_cotizaciones_rechaza_no_dueno(mock_db, usuario_tatuador):
+    conn, cur = mock_db
+
+    with pytest.raises(ValueError, match="Solo el dueño puede vencer cotizaciones."):
+        vencer_cotizaciones(conn, usuario_tatuador)
+
+    conn.commit.assert_not_called()

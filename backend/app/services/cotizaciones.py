@@ -1,5 +1,7 @@
 from datetime import date
 
+import uuid
+
 from app.core.database import get_db_connection
 from app.validators.edad import calcular_edad, validar_mayoria_edad
 from app.validators.estado_caja import validar_transicion_estado_caja
@@ -595,7 +597,19 @@ def vencer_cotizaciones(db, user, dias=DIAS_VENCIMIENTO):
     """Cancela las cotizaciones vencidas. Solo dueño. Devuelve cantidad vencidas."""
     if user.get("rol") != "dueno":
         raise ValueError("Solo el dueño puede vencer cotizaciones.")
+    id_usuario_confirma = user.get("id_usuario")
     with db.cursor() as cur:
+        # Obtener el id del motivo 'Sin respuesta a confirmación'
+        cur.execute(
+            """
+            SELECT id_motivo FROM public.motivos
+            WHERE descripcion = 'Sin respuesta a confirmación'
+            LIMIT 1
+            """
+        )
+        motivo_row = cur.fetchone()
+        id_motivo_cierre = motivo_row["id_motivo"] if motivo_row else None
+
         cur.execute(
             f"""
             UPDATE public.cotizaciones
@@ -610,5 +624,19 @@ def vencer_cotizaciones(db, user, dias=DIAS_VENCIMIENTO):
             (dias,),
         )
         rows = cur.fetchall()
+        for fila in rows:
+            id_cotizacion = fila["id_cotizacion"]
+            cur.execute(
+                """
+                INSERT INTO public.reactivaciones
+                    (id_reactivacion, id_cotizacion, tipo_mensaje,
+                     fecha_confirmado_envio, id_usuario_confirma, id_motivo_cierre)
+                VALUES (%s, %s, 'Reactivacion Cotizacion', NOW(), %s, %s)
+                """,
+                (
+                    str(uuid.uuid4()), id_cotizacion,
+                    id_usuario_confirma, id_motivo_cierre,
+                ),
+            )
         db.commit()
         return {"vencidas": len(rows)}
