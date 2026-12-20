@@ -482,6 +482,7 @@ def render():
                                 "Guardar Cliente y Siguiente", type="primary", width="stretch"
                             )
                     with col_btn2:
+                        cancelar = False
                         if hay_cliente_cargado:
                             limpiar = st.form_submit_button(
                                 "Limpiar y buscar otro", type="secondary", width="stretch", on_click=_limpiar_cliente
