@@ -74,6 +74,7 @@ def _limpiar_wizard_cliente():
         "wizard_cli_sexo",
         "wizard_cli_edad",
         "wizard_cli_nacimiento",
+        "wizard_cli_es_menor",
         "wizard_cli_autorizacion",
         "wizard_cli_ciudad",
     ):
@@ -363,6 +364,12 @@ def render():
                         "warning",
                     )
 
+                es_menor = st.checkbox(
+                    "El cliente es menor de 18 años",
+                    key="wizard_cli_es_menor",
+                    disabled=cliente_existente,
+                )
+
                 with st.form("form_cliente_wizard"):
                     col_nom, col_ape = st.columns(2)
                     with col_nom:
@@ -442,19 +449,29 @@ def render():
                             disabled=cliente_existente,
                         )
                     with col_edad:
-                        fecha_nacimiento = st.date_input(
-                            "Fecha de nacimiento *",
-                            value=None,
-                            min_value=date(1900, 1, 1),
-                            max_value=hoy_chile(),
-                            key=f"wizard_cli_nacimiento_{n}",
-                            disabled=cliente_existente,
-                        )
+                        if es_menor:
+                            fecha_nacimiento = st.date_input(
+                                "Fecha de nacimiento *",
+                                value=None,
+                                min_value=date(1900, 1, 1),
+                                max_value=hoy_chile(),
+                                key=f"wizard_cli_nacimiento_{n}",
+                                disabled=cliente_existente,
+                            )
+                        else:
+                            fecha_nacimiento = st.date_input(
+                                "Fecha de nacimiento (opcional)",
+                                value=None,
+                                min_value=date(1900, 1, 1),
+                                max_value=hoy_chile(),
+                                key=f"wizard_cli_nacimiento_{n}",
+                                disabled=cliente_existente,
+                            )
                         autorizacion_tutor = st.checkbox(
                             "El cliente es menor de 18 años y cuento con la autorización del tutor",
                             value=False,
                             key=f"wizard_cli_autorizacion_{n}",
-                            disabled=cliente_existente,
+                            disabled=cliente_existente or not es_menor,
                         )
                     with col_ciudad:
                         ciudad_opciones = list(CIUDADES)
@@ -500,25 +517,31 @@ def render():
                             st.rerun()
                     else:
                         if submitted:
-                            edad = (
-                                calcular_edad(fecha_nacimiento, hoy=hoy_chile())
-                                if fecha_nacimiento is not None
-                                else None
-                            )
                             errores = validar_cliente(
                                 nombre, apellido, telefono, correo, instagram or None
                             )
-                            if fecha_nacimiento is None:
+                            if es_menor and fecha_nacimiento is None:
                                 errores.append(
-                                    "La fecha de nacimiento es obligatoria para verificar la mayoría de edad."
+                                    "Si el cliente es menor de edad, debes ingresar su fecha de nacimiento."
                                 )
                             else:
-                                try:
-                                    validar_mayoria_edad(
-                                        fecha_nacimiento, autorizacion_tutor, hoy=hoy_chile()
-                                    )
-                                except ValueError as e:
-                                    errores.append(str(e))
+                                edad = (
+                                    calcular_edad(fecha_nacimiento, hoy=hoy_chile())
+                                    if fecha_nacimiento is not None
+                                    else None
+                                )
+                                autorizacion_tutor_final = (
+                                    autorizacion_tutor if es_menor else False
+                                )
+                                if fecha_nacimiento is not None:
+                                    try:
+                                        validar_mayoria_edad(
+                                            fecha_nacimiento,
+                                            autorizacion_tutor_final,
+                                            hoy=hoy_chile(),
+                                        )
+                                    except ValueError as e:
+                                        errores.append(str(e))
                             if errores:
                                 alert("<br>".join(errores), "error")
                             else:
@@ -554,7 +577,7 @@ def render():
                                         "sexo": sexo or None,
                                         "edad": edad,
                                         "fecha_nacimiento": fecha_nacimiento,
-                                        "autorizacion_tutor": autorizacion_tutor,
+                                        "autorizacion_tutor": autorizacion_tutor_final,
                                         "ciudad": ciudad or None,
                                         "medio_contacto": medio or None,
                                     }
