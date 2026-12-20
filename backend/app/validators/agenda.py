@@ -124,7 +124,6 @@ def motivo_bloque_no_agendable(fecha, bloque, ahora):
     """
     if fecha in FERIADOS or _es_feriado_fijo(fecha):
         return "Feriado"
-        return "Feriado"
     inicio = datetime.combine(fecha, time.fromisoformat(str(bloque)))
     if inicio <= ahora.replace(tzinfo=None):
         return "Pasado"

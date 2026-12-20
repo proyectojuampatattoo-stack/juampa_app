@@ -25,6 +25,22 @@ def test_normalizar_telefono_y_validar_telefono_con_espacios():
     assert validar_cliente("Ana", "Pérez", telefono, "ana@example.com") == []
 
 
+def test_normalizar_telefono_nueve_digitos_empieza_con_9():
+    assert normalizar_telefono("912345678") == "+56912345678"
+
+
+def test_normalizar_telefono_once_digitos_empieza_con_569():
+    assert normalizar_telefono("56912345678") == "+56912345678"
+
+
+def test_normalizar_telefono_otro_caso_solo_digitos():
+    assert normalizar_telefono("123") == "123"
+
+
+def test_normalizar_telefono_otro_caso_con_mas_preserva_mas():
+    assert normalizar_telefono("+14155550123") == "+14155550123"
+
+
 def test_validar_cliente_telefono_invalido():
     assert validar_cliente("Ana", "Pérez", "123", "ana@example.com") == [
         "Teléfono inválido. Ingresa solo números, ej: +56912345678"

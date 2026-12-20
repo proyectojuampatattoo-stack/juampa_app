@@ -6,7 +6,7 @@ Todas las vistas, servicios y validaciones deben importar desde aquí.
 """
 
 # === SEXOS ===
-SEXOS = ("Mujer", "Hombre", "No Especifico")
+SEXOS = ("Mujer", "Hombre", "No Especifica")
 
 # === CIUDADES ===
 CIUDADES = ("Coquimbo", "La Serena", "Santiago", "Otra Ciudad")

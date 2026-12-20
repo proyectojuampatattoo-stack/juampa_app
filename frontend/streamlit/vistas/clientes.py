@@ -23,6 +23,8 @@ from app.core.catalogos import SEXOS, CIUDADES, CIUDADES, CIUDADES, MEDIOS_CONTA
 from utils.session import is_tatuador
 
 from app.validators.edad import calcular_edad, validar_mayoria_edad
+from app.validators.clientes import normalizar_telefono
+from utils.errores import mensaje_error
 
 
 
@@ -45,6 +47,10 @@ def render():
 
 
     id_usuario = user.get("id_usuario")
+
+    aviso_cliente = st.session_state.pop("cliente_aviso", None)
+    if aviso_cliente:
+        alert(aviso_cliente["mensaje"], aviso_cliente["tipo"])
 
 
 
@@ -303,6 +309,8 @@ def render():
 
                 else:
 
+                    telefono_normalizado = normalizar_telefono(f_telefono)
+
                     if f_nacimiento is not None:
 
                         try:
@@ -311,7 +319,7 @@ def render():
 
                         except ValueError as e:
 
-                            alert(str(e), "error")
+                            alert(mensaje_error(e), "error")
 
                         else:
 
@@ -323,7 +331,7 @@ def render():
 
                                     nombre=f_nombre or None, apellido=f_apellido or None,
 
-                                    telefono=f_telefono or None, correo=f_correo or None,
+                                    telefono=telefono_normalizado or None, correo=f_correo or None,
 
                                     instagram=f_instagram or None, sexo=f_sexo or None,
 
@@ -341,13 +349,15 @@ def render():
 
                                     clientes_svc.actualizar_cliente(db, cliente_ficha_id, datos, id_usuario)
 
-                                alert("Cliente actualizado correctamente", "success")
-
+                                st.session_state["cliente_aviso"] = {
+                                    "tipo": "success",
+                                    "mensaje": "Cliente actualizado correctamente",
+                                }
                                 st.rerun()
 
                             except Exception as e:
 
-                                alert(str(e), "error")
+                                alert(mensaje_error(e), "error")
 
                     else:
 
@@ -359,7 +369,7 @@ def render():
 
                                 nombre=f_nombre or None, apellido=f_apellido or None,
 
-                                telefono=f_telefono or None, correo=f_correo or None,
+                                telefono=telefono_normalizado or None, correo=f_correo or None,
 
                                 instagram=f_instagram or None, sexo=f_sexo or None,
 
@@ -377,13 +387,14 @@ def render():
 
                                 clientes_svc.actualizar_cliente(db, cliente_ficha_id, datos, id_usuario)
 
-                            alert("Cliente actualizado correctamente", "success")
-
+                            st.session_state["cliente_aviso"] = {
+                                "tipo": "success",
+                                "mensaje": "Cliente actualizado correctamente",
+                            }
                             st.rerun()
 
                         except Exception as e:
-
-                            alert(str(e), "error")
+                            alert(mensaje_error(e), "error")
 
 
 

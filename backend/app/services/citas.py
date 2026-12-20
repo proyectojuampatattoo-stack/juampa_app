@@ -8,6 +8,7 @@ from app.validators.agenda import (
     validar_motivo_requerido,
     motivo_requerido,
     validar_reagendamiento_disponible,
+    motivo_bloque_no_agendable,
 )
 from app.validators.estado_caja import (
     transicion_valida,
@@ -175,6 +176,18 @@ def crear_cita(db, datos, user):
     id_cotizacion = datos.id_cotizacion
     if _fecha_hora_cita(datos.fecha_cita, datos.hora_bloque) <= _ahora_chile():
         raise ValueError("No se puede agendar un bloque que ya pasó.")
+    fecha_cita = (
+        datos.fecha_cita
+        if isinstance(datos.fecha_cita, date)
+        else date.fromisoformat(datos.fecha_cita[:10])
+    )
+    hora_bloque = (
+        datos.hora_bloque.strftime("%H:%M")
+        if isinstance(datos.hora_bloque, time)
+        else str(datos.hora_bloque)[:5]
+    )
+    if motivo_bloque_no_agendable(fecha_cita, hora_bloque, _ahora_chile()) == "Feriado":
+        raise ValueError("No se puede agendar en un feriado. Elige otro día.")
     marcar_citas_vencidas_atendidas(db, user, id_cotizacion)
 
     with db.cursor() as cur:
@@ -267,9 +280,12 @@ def obtener_bloques_libres(db, fecha, id_tatuador, agora=None):
     libres = []
     fecha_dt = date.fromisoformat(fecha) if isinstance(fecha, str) else fecha
     hoy = date.today()
-    agora_chile = _ahora_chile(agora) if agora else None
+    agora_chile = _ahora_chile(agora) if agora else _ahora_chile()
     with db.cursor() as cur:
         for bloque in bloques:
+            motivo = motivo_bloque_no_agendable(fecha_dt, bloque, agora_chile)
+            if motivo in ("Feriado", "Pasado"):
+                continue
             if agora and _fecha_hora_cita(fecha, bloque) <= agora_chile:
                 continue
             if (agora is not None and fecha_dt == hoy) and _fecha_hora_cita(fecha, bloque) <= agora_chile:
@@ -292,6 +308,18 @@ def reagendar_cita(db, id_cita, nueva_fecha, nueva_hora, user, id_motivo=None):
     id_usuario = user.get("id_usuario")
     if _fecha_hora_cita(nueva_fecha, nueva_hora) <= _ahora_chile():
         raise ValueError("No se puede reagendar a un bloque que ya pasó.")
+    fecha_nueva = (
+        nueva_fecha
+        if isinstance(nueva_fecha, date)
+        else date.fromisoformat(nueva_fecha[:10])
+    )
+    hora_nueva = (
+        nueva_hora.strftime("%H:%M")
+        if isinstance(nueva_hora, time)
+        else str(nueva_hora)[:5]
+    )
+    if motivo_bloque_no_agendable(fecha_nueva, hora_nueva, _ahora_chile()) == "Feriado":
+        raise ValueError("No se puede reagendar en un feriado. Elige otro día.")
     marcar_citas_vencidas_atendidas(db, user)
     with db.cursor() as cur:
         # Obtener la cita vigente y su cotización

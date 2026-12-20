@@ -499,10 +499,19 @@ def render():
                             st.rerun()
                     else:
                         if submitted:
-                            errores = validar_cliente(
-                                nombre, apellido, telefono, correo, instagram or None, edad
+                            edad = (
+                                calcular_edad(fecha_nacimiento, hoy=hoy_chile())
+                                if fecha_nacimiento is not None
+                                else None
                             )
-                            if fecha_nacimiento is not None:
+                            errores = validar_cliente(
+                                nombre, apellido, telefono, correo, instagram or None
+                            )
+                            if fecha_nacimiento is None:
+                                errores.append(
+                                    "La fecha de nacimiento es obligatoria para verificar la mayoría de edad."
+                                )
+                            else:
                                 try:
                                     validar_mayoria_edad(
                                         fecha_nacimiento, autorizacion_tutor, hoy=hoy_chile()

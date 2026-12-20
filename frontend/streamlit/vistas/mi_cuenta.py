@@ -1,3 +1,4 @@
+import os
 import streamlit as st
 import requests
 from utils.db import get_db
@@ -29,7 +30,7 @@ def render():
         nueva_clave = st.text_input("Nueva clave", type="password", placeholder="Mínimo 8 caracteres", max_chars=50)
         confirmar_clave = st.text_input("Confirmar nueva clave", type="password", placeholder="Confirma la nueva clave")
 
-        submit = form_submit_button("Actualizar clave")
+        submit = st.form_submit_button("Actualizar clave", width="stretch")
 
     if submit:
         # Validaciones básicas
@@ -42,9 +43,9 @@ def render():
         else:
             # Paso 1: Verificar clave actual contra Supabase Auth
             try:
-                url_auth = st.session_state.get("SUPABASE_URL", "https://qsevywiiemqgrpmkgrtj.supabase.co")
+                url_auth = os.environ["SUPABASE_URL"]
                 headers = {
-                    "apikey": st.session_state.get("SUPABASE_ANON_KEY", ""),
+                    "apikey": os.environ["SUPABASE_ANON_KEY"],
                     "Content-Type": "application/json",
                 }
                 payload = {"email": user.get("correo"), "password": clave_actual}
@@ -66,7 +67,7 @@ def render():
                     else:
                         headers_change = {
                             "Authorization": f"Bearer {access_token}",
-                            "apikey": st.session_state.get("SUPABASE_ANON_KEY", ""),
+                            "apikey": os.environ["SUPABASE_ANON_KEY"],
                             "Content-Type": "application/json",
                         }
                         payload_change = {"password": nueva_clave}
@@ -95,8 +96,3 @@ def render():
     with col1:
         st.markdown(f"**Nombre:** {user.get('nombre', '—')}")
         st.markdown(f"**Correo:** {user.get('correo', '—')}")
-
-
-def form_submit_button(label):
-    """Botón personalizado para el formulario."""
-    st.form_submit_button(label, use_container_width=True)

@@ -2,6 +2,7 @@ from datetime import date, datetime
 
 from app.validators.agenda import FERIADOS, motivo_bloque_no_agendable
 from utils.agenda import filtrar_bloques_agendables
+from vistas.agenda import _estado_bloque_png
 
 AHORA = datetime(2026, 11, 15, 14, 0, 0)
 
@@ -30,3 +31,34 @@ def test_filtrar_bloques_agendables_quita_pasados_y_conserva_futuros():
     bloques = ["10:00", "13:00", "16:00", "18:00"]
     resultado = filtrar_bloques_agendables(date(2026, 11, 15), bloques, ahora=AHORA)
     assert resultado == ["16:00", "18:00"]
+
+
+def test_estado_bloque_png_pasado_no_es_libre():
+    etiqueta, color = _estado_bloque_png("Pasado", False)
+    assert etiqueta != "LIBRE"
+    assert etiqueta == "NO DISP."
+    assert color == "#475569"
+
+
+def test_estado_bloque_png_pasado_incluso_reservado_no_es_reservado():
+    etiqueta, color = _estado_bloque_png("Pasado", True)
+    assert etiqueta == "NO DISP."
+    assert color == "#475569"
+
+
+def test_estado_bloque_png_feriado_sigue_feriado():
+    etiqueta, color = _estado_bloque_png("Feriado", False)
+    assert etiqueta == "FERIADO"
+    assert color == "#7C3AED"
+
+
+def test_estado_bloque_png_libre_disponible():
+    etiqueta, color = _estado_bloque_png(None, False)
+    assert etiqueta == "LIBRE"
+    assert color == "#10b981"
+
+
+def test_estado_bloque_png_reservado():
+    etiqueta, color = _estado_bloque_png(None, True)
+    assert etiqueta == "RESERVADO"
+    assert color == "#FF2E54"

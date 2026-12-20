@@ -588,4 +588,67 @@ def test_marcar_citas_vencidas_atendidas_recibe_conexion_no_contextmanager():
         marcar_citas_vencidas_atendidas(fake_db, {"id_usuario": "u", "rol": "dueno"}, "cot-1")
 
 
+def test_crear_cita_feriado_raise(mock_db):
+    """No se puede agendar en feriado (2026-12-08) sin tocar la base."""
+    conn, cur = mock_db
+    datos = MagicMock(
+        id_cotizacion="cot-1",
+        fecha_cita="2026-12-08",
+        hora_bloque="10:00:00",
+        id_tatuador="tat-1",
+        id_motivo=None,
+        estado_cita="Agendada",
+    )
+    usuario = {"id_usuario": "tat-1", "rol": "tatuador"}
+
+    with pytest.raises(ValueError, match="No se puede agendar en un feriado"):
+        crear_cita(conn, datos, usuario)
+
+    cur.execute.assert_not_called()
+    conn.commit.assert_not_called()
+
+
+def test_reagendar_cita_feriado_raise(mock_db):
+    """No se puede reagendar a feriado (2026-12-08) sin tocar la base."""
+    conn, cur = mock_db
+    cur.fetchone.return_value = {
+        "id_cita": "cita-1", "id_cotizacion": "cot-1", "id_tatuador": "tat-1",
+        "estado_cita": "Agendada", "cot_tatuador": "tat-1",
+    }
+    cur.fetchall.side_effect = [[], [{"id_cita": "cita-1"}]]
+
+    with pytest.raises(ValueError, match="No se puede reagendar en un feriado"):
+        reagendar_cita(
+            conn, "cita-1", "2026-12-08", "13:00:00",
+            {"id_usuario": "tat-1", "rol": "tatuador"},
+            id_motivo=2,
+        )
+
+    cur.execute.assert_not_called()
+    conn.commit.assert_not_called()
+
+
+def test_obtener_bloques_libres_excluye_feriado(mock_db):
+    """El 2026-12-08 es feriado: no debe devolver ningún bloque."""
+    conn, cur = mock_db
+    cur.fetchone.return_value = {"disponible": True}
+
+    resultado = obtener_bloques_libres(conn, "2026-12-08", "tat-1")
+
+    assert resultado == []
+    cur.execute.assert_not_called()
+
+
+def test_obtener_bloques_libres_excluye_bloque_pasado(mock_db):
+    """Un bloque ya pasado no se devuelve como disponible."""
+    conn, cur = mock_db
+    cur.fetchone.return_value = {"disponible": True}
+
+    # ahora congelado: 2025-01-01 09:00; fecha pasada: 2024-12-31
+    resultado = obtener_bloques_libres(conn, "2024-12-31", "tat-1")
+
+    assert resultado == []
+    cur.execute.assert_not_called()
+
+
 # 

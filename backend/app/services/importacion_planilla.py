@@ -13,6 +13,7 @@ from openpyxl import load_workbook
 import pandas as pd
 
 from app.core.database import get_db_connection
+from app.validators.clientes import normalizar_telefono
 
 
 COLUMNAS_ENTRADA = (
@@ -320,13 +321,14 @@ def _parsear_fila(fila, numero_fila):
 
     if len(datos["nombre"]) > 50 or len(datos["apellido"]) > 50:
         raise ValueError("Nombre y apellido no pueden superar 50 caracteres.")
-    telefono = datos["telefono"]
-    if isinstance(telefono, numbers.Integral):
-        telefono = str(int(telefono))
-    elif isinstance(telefono, numbers.Real) and float(telefono).is_integer():
-        telefono = str(int(telefono))
+    telefono_raw = datos["telefono"]
+    if isinstance(telefono_raw, numbers.Integral):
+        telefono_raw = str(int(telefono_raw))
+    elif isinstance(telefono_raw, numbers.Real) and float(telefono_raw).is_integer():
+        telefono_raw = str(int(telefono_raw))
     else:
-        telefono = str(telefono).strip()
+        telefono_raw = str(telefono_raw).strip()
+    telefono = normalizar_telefono(telefono_raw)
     if not re.fullmatch(r"\+?[0-9]{8,15}", telefono):
         raise ValueError("Teléfono inválido; debe contener entre 8 y 15 dígitos.")
     datos["telefono"] = telefono
@@ -778,7 +780,7 @@ def _resumen(resultados):
         try:
             mc = fuente.get("monto_cotizado")
             if mc is not None:
-                monto_cotizado = f"${mc:,.0f}"
+                monto_cotizado = f"${mc:,.0f}".replace(",", ".")
         except (ValueError, TypeError):
             monto_cotizado = ""
 
@@ -786,7 +788,7 @@ def _resumen(resultados):
         try:
             ma = fuente.get("monto_abono")
             if ma is not None:
-                monto_abono = f"${ma:,.0f}"
+                monto_abono = f"${ma:,.0f}".replace(",", ".")
         except (ValueError, TypeError):
             monto_abono = ""
 

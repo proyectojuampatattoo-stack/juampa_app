@@ -4,11 +4,23 @@ DROP VIEW IF EXISTS public.vw_reporte_cotizaciones;
 
 ALTER TABLE public.cotizaciones ALTER COLUMN resultado_encuesta DROP DEFAULT;
 
-ALTER TABLE public.cotizaciones
-ALTER COLUMN resultado_encuesta TYPE integer
-USING (
-  CASE WHEN resultado_encuesta ~ '^[1-5]$' THEN resultado_encuesta::integer ELSE NULL END
-);
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'cotizaciones'
+      AND column_name = 'resultado_encuesta'
+      AND data_type <> 'integer'
+  ) THEN
+    ALTER TABLE public.cotizaciones
+    ALTER COLUMN resultado_encuesta TYPE integer
+    USING (
+      CASE WHEN resultado_encuesta ~ '^[1-5]$' THEN resultado_encuesta::integer ELSE NULL END
+    );
+  END IF;
+END $$;
 
 DO $$
 BEGIN

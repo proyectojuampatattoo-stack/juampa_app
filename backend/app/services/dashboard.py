@@ -136,19 +136,44 @@ def _filtro_tatuador(current_user):
 def obtener_importes_por_estilo(db, current_user):
     """Devuelve importes agrupados por estilo de tatuaje.
 
-    Usa la vista vw_importes_por_estilo (ya desduplicada en BD) y aplica
-    filtro de tatuador si el rol no es dueño.
+    Para el rol dueño usa la vista vw_importes_por_estilo (sin filtro de tatuador).
+    Para el rol tatuador calcula directamente desde cotizaciones y pagos
+    filtrando por id_tatuador, ya que la vista no tiene esa columna.
     """
-    filtro, params = _filtro_tatuador(current_user)
+    if current_user.get("rol") == "dueno":
+        with db.cursor() as cur:
+            cur.execute(
+                """
+                SELECT estilo, total_cotizaciones, total_cotizado, total_pagado, saldo_pendiente
+                FROM public.vw_importes_por_estilo
+                WHERE estilo IS NOT NULL
+                ORDER BY total_cotizado DESC
+                """
+            )
+            return cur.fetchall()
+
+    id_tatuador = current_user.get("id_usuario")
     with db.cursor() as cur:
         cur.execute(
             """
-            SELECT estilo, total_cotizaciones, total_cotizado, total_pagado, saldo_pendiente
-            FROM public.vw_importes_por_estilo
-            WHERE estilo IS NOT NULL
-            """ + filtro + """
+            SELECT
+                t.estilo AS estilo,
+                COUNT(DISTINCT c.id_cotizacion) AS total_cotizaciones,
+                COALESCE(SUM(c.monto_cotizado), 0) AS total_cotizado,
+                COALESCE(SUM(pa.total_pagado), 0) AS total_pagado,
+                (COALESCE(SUM(c.monto_cotizado), 0) - COALESCE(SUM(pa.total_pagado), 0)) AS saldo_pendiente
+            FROM public.cotizaciones c
+            LEFT JOIN public.tatuajes t ON c.id_tatuaje = t.id_tatuaje
+            LEFT JOIN (
+                SELECT id_cotizacion, COALESCE(SUM(monto), 0) AS total_pagado
+                FROM public.pagos
+                GROUP BY id_cotizacion
+            ) pa ON c.id_cotizacion = pa.id_cotizacion
+            WHERE c.id_tatuador = %s
+              AND t.estilo IS NOT NULL
+            GROUP BY t.estilo
             ORDER BY total_cotizado DESC
             """,
-            params,
+            (id_tatuador,),
         )
         return cur.fetchall()

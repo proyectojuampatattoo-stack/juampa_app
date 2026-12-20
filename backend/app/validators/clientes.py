@@ -6,7 +6,20 @@ _CORREO_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 def normalizar_telefono(telefono):
-    return "".join(str(telefono or "").split())
+    """Devuelve el teléfono en formato canónico.
+
+    - 9 dígitos que empiezan con 9 -> "+56" + dígitos
+    - 11 dígitos que empiezan con 569 -> "+" + dígitos
+    - otro caso: solo dígitos y "+" inicial si lo traía.
+    """
+    raw = str(telefono or "")
+    tiene_mas = raw.lstrip().startswith("+")
+    digitos = "".join(c for c in raw if c.isdigit())
+    if len(digitos) == 9 and digitos.startswith("9"):
+        return "+56" + digitos
+    if len(digitos) == 11 and digitos.startswith("569"):
+        return "+" + digitos
+    return ("+" if tiene_mas else "") + digitos
 
 
 def validar_cliente(nombre, apellido, telefono, correo, instagram=None, edad=None) -> list[str]:

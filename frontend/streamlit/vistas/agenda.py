@@ -57,6 +57,21 @@ def _mapas_ocupacion(citas):
     return citas_por_tatuador, citas_por_bloque
 
 
+def _estado_bloque_png(motivo, reservado):
+    """Devuelve (etiqueta, color) para una celda de la agenda PNG.
+
+    motive: 'Feriado', 'Pasado' o None. reservado: bool (solo relevante cuando
+    motivo no es Feriado ni Pasado).
+    """
+    if motivo == "Feriado":
+        return "FERIADO", "#7C3AED"
+    if motivo == "Pasado":
+        return "NO DISP.", "#475569"
+    if reservado:
+        return "RESERVADO", "#FF2E54"
+    return "LIBRE", "#10b981"
+
+
 def _generar_imagen_agenda_redes(
     inicio_semana,
     fin_semana,
@@ -149,19 +164,15 @@ def _generar_imagen_agenda_redes(
         for indice_bloque, bloque in enumerate(BLOQUES):
             y = y_bloques + indice_bloque * (alto_bloque + separacion_filas)
             motivo = motivo_bloque_no_agendable(fecha_dia, bloque, ahora)
-            if motivo == "Feriado":
-                reservado = False
-                color_estado = "#7C3AED"
-                etiqueta_estado = "FERIADO"
-            else:
+            reservado = False
+            if motivo not in ("Feriado", "Pasado"):
                 if id_tat_filtro is None:
                     reservado = bool(citas_por_bloque.get((fecha_clave, bloque), []))
                 else:
                     reservado = (
                         fecha_clave, bloque, id_tat_filtro
                     ) in citas_por_tatuador
-                color_estado = "#FF2E54" if reservado else "#10b981"
-                etiqueta_estado = "RESERVADO" if reservado else "LIBRE"
+            etiqueta_estado, color_estado = _estado_bloque_png(motivo, reservado)
 
             dibujo.rounded_rectangle(
                 (x, y, x + ancho_columna, y + alto_bloque),
