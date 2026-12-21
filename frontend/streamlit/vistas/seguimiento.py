@@ -195,7 +195,21 @@ def render():
             dias = c.get("dias_sin_abono", 0)
             saldo = monto
 
-            texto = f"Hola {nombre} {apellido}, te escribimos desde Juampa Tattoo. Vimos que tu cotización de {clp(monto)} lleva {dias} días pendiente de abono. ¿Te gustaría reservar tu hora con el abono inicial de $20.000 o resolver alguna duda sobre tu diseño? ¡Quedamos atentos!"
+            monto_str = clp(monto)
+            if estado == "Solo cotizando":
+                texto = (
+                    f"Hola {nombre} {apellido}, te escribimos desde Juampa Tattoo. "
+                    f"Vimos que tu cotización de {monto_str} aún está abierta. "
+                    "¿Te gustaría resolver alguna duda sobre el diseño o reservar "
+                    "tu hora con el abono inicial de $20.000? ¡Quedamos atentos!"
+                )
+            else:
+                texto = (
+                    f"Hola {nombre} {apellido}, te escribimos desde Juampa Tattoo. "
+                    "Solo falta completar tu abono inicial de $20.000 / confirmar tu "
+                    "fecha y horario (10:00, 13:00, 16:00 o 18:00) para dejar lista "
+                    f"tu reserva por {monto_str}. ¿Qué día te acomoda? ¡Quedamos atentos!"
+                )
             link = whatsapp_link(telefono, texto)
 
             # Fila de trabajo
