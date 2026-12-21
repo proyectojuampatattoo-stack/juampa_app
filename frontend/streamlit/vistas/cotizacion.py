@@ -454,6 +454,7 @@ def render():
                                 min_value=date(1900, 1, 1),
                                 max_value=hoy_chile(),
                                 key=f"wizard_cli_nacimiento_{n}",
+                                format="DD/MM/YYYY",
                                 disabled=cliente_existente,
                             )
                         else:
@@ -463,6 +464,7 @@ def render():
                                 min_value=date(1900, 1, 1),
                                 max_value=hoy_chile(),
                                 key=f"wizard_cli_nacimiento_{n}",
+                                format="DD/MM/YYYY",
                                 disabled=cliente_existente,
                             )
                     with col_b2:
