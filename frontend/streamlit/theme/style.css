@@ -1,22 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 
-/* ========== CURSOR TEMÁTICO DE TATUAJE (aguja) ========== */
-html,
-body,
-[data-testid="stAppViewContainer"],
-[data-testid="stSidebar"] {
-    cursor: url(data:image/svg+xml;base64,77u/PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgdmlld0JveD0iMCAwIDMyIDMyIiBmaWxsPSJub25lIj4KICA8bGluZSB4MT0iMiIgeTE9IjIiIHgyPSIxNiIgeTI9IjE2IiBzdHJva2U9IiMwOTBEMTYiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPGxpbmUgeDE9IjQiIHkxPSI0IiB4Mj0iMTQiIHkyPSIxNCIgc3Ryb2tlPSIjRjhGQUZDIiBzdHJva2Utd2lkdGg9IjIuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPGxpbmUgeDE9IjIiIHkxPSIyIiB4Mj0iMTAiIHkyPSIxMCIgc3Ryb2tlPSIjMDkwRDE2IiBzdHJva2Utd2lkdGg9IjEuNSIvPgogIDxsaW5lIHgxPSIyIiB5MT0iMiIgeDI9IjEwIiB5Mj0iMTAiIHN0cm9rZT0iI0ZGMkU1NCIgc3Ryb2tlLXdpZHRoPSIxIi8+CiAgPGNpcmNsZSBjeD0iMiIgY3k9IjIiIHI9IjEuMiIgZmlsbD0iIzA5MEQxNiIvPgo8L3N2Zz4NCg==) 2 2, default !important;
-}
 
-button,
-a[role="button"],
-input[type="submit"],
-select,
-[data-testid="stButton"] button,
-[data-testid="stFormSubmitButton"] button,
-[data-testid="stDownloadButton"] button {
-    cursor: url(data:image/svg+xml;base64,77u/PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgdmlld0JveD0iMCAwIDMyIDMyIiBmaWxsPSJub25lIj4KICA8bGluZSB4MT0iMiIgeTE9IjIiIHgyPSIxNiIgeTI9IjE2IiBzdHJva2U9IiMwOTBEMTYiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPGxpbmUgeDE9IjQiIHkxPSI0IiB4Mj0iMTQiIHkyPSIxNCIgc3Ryb2tlPSIjRjhGQUZDIiBzdHJva2Utd2lkdGg9IjIuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPGxpbmUgeDE9IjIiIHkxPSIyIiB4Mj0iMTAiIHkyPSIxMCIgc3Ryb2tlPSIjMDkwRDE2IiBzdHJva2Utd2lkdGg9IjEuNSIvPgogIDxsaW5lIHgxPSIyIiB5MT0iMiIgeDI9IjEwIiB5Mj0iMTAiIHN0cm9rZT0iI0ZGMkU1NCIgc3Ryb2tlLXdpZHRoPSIxIi8+CiAgPGNpcmNsZSBjeD0iMiIgY3k9IjIiIHI9IjEuMiIgZmlsbD0iIzA5MEQxNiIvPgo8L3N2Zz4NCg==) 2 2, pointer !important;
-}
 
 input[type="text"],
 input[type="password"],
