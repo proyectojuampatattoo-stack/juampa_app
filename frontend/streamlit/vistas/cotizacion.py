@@ -314,10 +314,8 @@ def render():
         with col_derecha:
             with st.container(border=True):
                 st.markdown(
-                    '<div style="font-size:0.78rem;color:var(--accent-color);text-transform:uppercase;font-weight:700;letter-spacing:0.05em;margin-bottom:0.65rem;">Sin apuro por la fecha</div>',
-                    unsafe_allow_html=True,
-                )
-                st.markdown(
+                    '<div class="cot-sidebar-elevada" style="background-color:#151E2E !important;border:1px solid rgba(148,163,184,0.35) !important;border-radius:12px !important;padding:1.25rem !important;box-shadow:0 8px 24px rgba(0,0,0,0.35) !important;">'
+                    '<div style="font-size:0.78rem;color:var(--accent-color);text-transform:uppercase;font-weight:700;letter-spacing:0.05em;margin-bottom:0.65rem;">Sin apuro por la fecha</div>'
                     '<div style="display:grid;grid-template-columns:auto 1fr;gap:0.5rem 1rem;margin-bottom:0.5rem;">'
                     '<div style="color:#a1a1aa;font-size:0.72rem;text-transform:uppercase;letter-spacing:0.04em;">Estado</div>'
                     '<div style="color:#ffffff;font-weight:600;">Solo cotizando</div>'
@@ -325,11 +323,9 @@ def render():
                     '<div style="color:#ffffff;font-weight:600;">No requerida</div>'
                     '<div style="color:#a1a1aa;font-size:0.72rem;text-transform:uppercase;letter-spacing:0.04em;">Pago</div>'
                     '<div style="color:#ffffff;font-weight:600;">No requerido</div>'
+                    '</div>'
+                    '<div style="color:#ffffff;margin-top:0.75rem;">Después de guardar podrás registrar un abono y elegir un bloque libre.<br>La confirmación requiere un abono mínimo de $20.000.</div>'
                     '</div>',
-                    unsafe_allow_html=True,
-                )
-                st.markdown(
-                    '<div style="color:#ffffff;margin-top:0.75rem;">Después de guardar podrás registrar un abono y elegir un bloque libre.<br>La confirmación requiere un abono mínimo de $20.000.</div>',
                     unsafe_allow_html=True,
                 )
         # ---------- COLUMNA IZQUIERDA: Formulario ----------
