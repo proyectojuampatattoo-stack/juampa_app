@@ -36,19 +36,40 @@ def render():
         with st.form("form_crear_tatuador"):
             col_nombre, col_correo = st.columns(2)
             with col_nombre:
-                nombre_nuevo = st.text_input("Nombre", key="nuevo_tatuador_nombre")
+                nombre_nuevo = st.text_input(
+                    "Nombre",
+                    key="nuevo_tatuador_nombre",
+                    placeholder="Ej: Camila Rojas",
+                )
             with col_correo:
-                correo_nuevo = st.text_input("Correo", key="nuevo_tatuador_correo")
+                correo_nuevo = st.text_input(
+                    "Correo",
+                    key="nuevo_tatuador_correo",
+                    placeholder="Ej: tatuador@estudio.cl",
+                )
             clave_nueva = st.text_input(
                 "Contraseña inicial",
                 type="password",
                 key="nuevo_tatuador_clave",
+                placeholder="Mínimo 6 caracteres",
+                help="Usa al menos 6 caracteres para la contraseña inicial.",
             )
             enviado = st.form_submit_button("Crear tatuador", type="primary")
 
         if enviado:
-            if not nombre_nuevo.strip() or not correo_nuevo.strip() or not clave_nueva:
-                alert("Completa el nombre, el correo y la contraseña inicial.", "error")
+            errores = []
+            if not nombre_nuevo.strip():
+                errores.append("El nombre es obligatorio.")
+            if not correo_nuevo.strip():
+                errores.append("El correo es obligatorio.")
+            elif "@" not in correo_nuevo.strip() or "." not in correo_nuevo.strip():
+                errores.append("El correo no es válido (debe contener '@' y un dominio).")
+            if not clave_nueva:
+                errores.append("La contraseña inicial es obligatoria.")
+            elif len(clave_nueva) < 6:
+                errores.append("La contraseña inicial debe tener al menos 6 caracteres.")
+            if errores:
+                alert("<br>".join(errores), "error")
             else:
                 try:
                     with get_db() as db:

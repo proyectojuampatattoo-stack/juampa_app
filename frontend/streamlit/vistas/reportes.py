@@ -34,9 +34,9 @@ def render():
     panel_title("Filtro de Período")
     col1, col2 = st.columns(2)
     with col1:
-        fecha_inicio = st.date_input("Fecha Inicio", value=date.today().replace(day=1), key="rep_inicio", format="YYYY/MM/DD")
+        fecha_inicio = st.date_input("Fecha Inicio", value=date.today().replace(day=1), key="rep_inicio", format="DD/MM/YYYY")
     with col2:
-        fecha_fin = st.date_input("Fecha Fin", value=date.today(), key="rep_fin", format="YYYY/MM/DD")
+        fecha_fin = st.date_input("Fecha Fin", value=date.today(), key="rep_fin", format="DD/MM/YYYY")
 
     if st.button("Generar Reporte", type="primary", width='stretch', key="rep_generar"):
         try:

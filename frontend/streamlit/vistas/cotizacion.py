@@ -26,7 +26,8 @@ from utils.formato import (
     INCREMENTO_MONTO_COTIZADO,
 )
 from utils.agenda import ESTADOS_CITA_ACTIVA, filtrar_bloques_agendables
-from datetime import date
+from datetime import date, datetime, timezone
+from zoneinfo import ZoneInfo
 
 CATEGORIAS = ["", "Ilustración Japonesa", "Old School", "Minimalista"]
 
@@ -42,6 +43,45 @@ SUBTITULO_SALDO = {
 def _e(valor):
     """Escapa texto de BD o usuario para usarlo dentro de HTML."""
     return html.escape(str(valor)) if valor not in (None, "") else "—"
+
+
+def _formatear_fecha_chile(valor):
+    """Formatea una fecha/hora en zona horaria de Chile (America/Santiago) como 'HH:MM DD/MM/YYYY'."""
+    if valor is None or valor == "":
+        return "—"
+    try:
+        if isinstance(valor, datetime):
+            dt = valor
+        else:
+            dt = datetime.fromisoformat(str(valor))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        dt_chile = dt.astimezone(ZoneInfo("America/Santiago"))
+        return dt_chile.strftime("%H:%M %d/%m/%Y")
+    except Exception:
+        return "—"
+
+
+def _formatear_cita(fecha, hora):
+    """Une fecha y hora locales de Chile en formato 'HH:MM DD/MM/YYYY' (sin segundos)."""
+    if fecha is None or fecha == "" or hora is None or hora == "":
+        return "—"
+    try:
+        # Fecha: date o string YYYY-MM-DD
+        if isinstance(fecha, date):
+            fecha_fmt = fecha.strftime("%d/%m/%Y")
+        else:
+            fecha_str = str(fecha)[:10]
+            fecha_fmt = date.fromisoformat(fecha_str).strftime("%d/%m/%Y")
+        # Hora: time o string HH:MM:SS / HH:MM (sin segundos)
+        if hasattr(hora, "strftime"):
+            hora_fmt = hora.strftime("%H:%M")
+        else:
+            hora_str = str(hora)[:5]
+            hora_fmt = hora_str
+        return f"{hora_fmt} {fecha_fmt}"
+    except Exception:
+        return "—"
 
 
 def _reset_formularios_ficha():
@@ -885,7 +925,7 @@ def render():
         total_pagado = sum(p.get("monto", 0) for p in pagos_lista)
         saldo_pendiente = monto_cotizado - total_pagado
         fecha_creado = cot.get("created_at")
-        fecha_str = a_hora_chile(fecha_creado)
+        fecha_str = _formatear_fecha_chile(fecha_creado)
         responsable = tatdor.get("nombre") or "—"
         codigo = str(id_cotizacion)[:8]
  
@@ -977,7 +1017,7 @@ def render():
         )
         if puede_agendar:
             alert(f"✅ Ya puedes {texto_agendar.lower()}.", "success")
-        elif total_pagado < ABONO_MINIMO:
+        elif estado_real in ("Solo cotizando", "Abono pendiente") and total_pagado < ABONO_MINIMO:
             alert("El abono mínimo para confirmar la cita es $20.000.", "warning")
   
         # ---------- BOTONES ----------
@@ -990,7 +1030,7 @@ def render():
             motivo_txt = (cierre_info or {}).get("motivo_cierre") or "Sin motivo registrado"
             cerrado_por = (cierre_info or {}).get("usuario_confirma_nombre") or responsable
             fecha_cierre_raw = (cierre_info or {}).get("fecha_confirmado_envio") or (cierre_info or {}).get("fecha_generacion")
-            fecha_cierre_txt = str(fecha_cierre_raw)[:16] if fecha_cierre_raw else "Sin fecha"
+            fecha_cierre_txt = _formatear_fecha_chile(fecha_cierre_raw) if fecha_cierre_raw else "—"
             with st.container(border=True):
                 st.markdown(
                     '<div style="font-size:0.75rem;color:#fca5a5;text-transform:uppercase;font-weight:700;margin-bottom:0.5rem;">Detalle de Cancelación</div>',
@@ -1391,28 +1431,21 @@ def render():
         st.markdown('<hr class="divider">', unsafe_allow_html=True)
         panel_title("Próxima Cita")
         if cita_agendada:
-            fecha_cita_str = str(cita_agendada.get("fecha_cita", ""))[:10]
-            hora_cita = cita_agendada.get("hora_bloque", "—")
+            fecha_hora_cita = _formatear_cita(
+                cita_agendada.get("fecha_cita", ""), cita_agendada.get("hora_bloque", "")
+            )
             estado_cita_str = cita_agendada.get("estado_cita", "Agendada")
             with st.container(border=True):
-                col_f1, col_f2, col_f3 = st.columns(3)
+                col_f1, col_f2 = st.columns(2)
                 with col_f1:
                     st.markdown(
                         '<div style="text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;">'
-                        '<div style="font-size:0.75rem;color:#8b949e;text-transform:uppercase;">Fecha</div>'
-                        f'<div style="color:#ffffff;font-weight:600;margin-top:0.15rem;">{_e(fecha_cita_str)}</div>'
+                        '<div style="font-size:0.75rem;color:#8b949e;text-transform:uppercase;">Fecha y hora</div>'
+                        f'<div style="color:#ffffff;font-weight:600;margin-top:0.15rem;">{_e(fecha_hora_cita)}</div>'
                         '</div>',
                         unsafe_allow_html=True,
                     )
                 with col_f2:
-                    st.markdown(
-                        '<div style="text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;">'
-                        '<div style="font-size:0.75rem;color:#8b949e;text-transform:uppercase;">Hora</div>'
-                        f'<div style="color:#ffffff;font-weight:600;margin-top:0.15rem;">{_e(hora_cita)}</div>'
-                        '</div>',
-                        unsafe_allow_html=True,
-                    )
-                with col_f3:
                     st.markdown(
                         '<div style="text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;">'
                         '<div style="font-size:0.75rem;color:#8b949e;text-transform:uppercase;">Estado</div>'
@@ -1458,12 +1491,8 @@ def render():
                     st.markdown(
                         f'<div style="font-weight:700;color:#ffffff;margin-bottom:0.5rem;">Reagendar Cita - Cotización {codigo}</div>'
                         f'<div style="display:flex;justify-content:space-between;margin-bottom:0.25rem;">'
-                        f'<span style="color:#a1a1aa;">Fecha actual:</span>'
-                        f'<span style="color:#ffffff;font-weight:600;">{str(cita_para_reagendar.get("fecha_cita", ""))[:10]}</span>'
-                        f'</div>'
-                        f'<div style="display:flex;justify-content:space-between;margin-bottom:0.25rem;">'
-                        f'<span style="color:#a1a1aa;">Bloque actual:</span>'
-                        f'<span style="color:#ffffff;font-weight:600;">{cita_para_reagendar.get("hora_bloque", "—")}</span>'
+                        f'<span style="color:#a1a1aa;">Fecha y hora actual:</span>'
+                        f'<span style="color:#ffffff;font-weight:600;">{_e(_formatear_cita(cita_para_reagendar.get("fecha_cita", ""), cita_para_reagendar.get("hora_bloque", "")))}</span>'
                         f'</div>',
                         unsafe_allow_html=True,
                     )
@@ -1610,12 +1639,8 @@ def render():
                     st.markdown(
                         f'<div style="font-weight:700;color:#ffffff;margin-bottom:0.5rem;">Cancelar Cita - Cotización {codigo}</div>'
                         f'<div style="display:flex;justify-content:space-between;margin-bottom:0.25rem;">'
-                        f'<span style="color:#a1a1aa;">Fecha:</span>'
-                        f'<span style="color:#ffffff;font-weight:600;">{str(cita_para_cancelar.get("fecha_cita", ""))[:10]}</span>'
-                        f'</div>'
-                        f'<div style="display:flex;justify-content:space-between;margin-bottom:0.25rem;">'
-                        f'<span style="color:#a1a1aa;">Bloque:</span>'
-                        f'<span style="color:#ffffff;font-weight:600;">{cita_para_cancelar.get("hora_bloque", "—")}</span>'
+                        f'<span style="color:#a1a1aa;">Fecha y hora:</span>'
+                        f'<span style="color:#ffffff;font-weight:600;">{_e(_formatear_cita(cita_para_cancelar.get("fecha_cita", ""), cita_para_cancelar.get("hora_bloque", "")))}</span>'
                         f'</div>',
                         unsafe_allow_html=True,
                     )
@@ -1696,14 +1721,12 @@ def render():
                 unsafe_allow_html=True,
             )
             for cit in citas_lista:
-                _fc = str(cit.get("fecha_cita", ""))[:10] or "—"
-                _hb = cit.get("hora_bloque", "—") or "—"
+                _fh = _formatear_cita(cit.get("fecha_cita", ""), cit.get("hora_bloque", ""))
                 _ec = cit.get("estado_cita", "—") or "—"
                 st.markdown(
                     '<div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:0.75rem 1rem;margin-bottom:0.5rem;">'
                     '<div style="display:flex;gap:1rem;align-items:center;">'
-                    f'<div style="flex:1;color:#ffffff;font-size:0.85rem;">{_e(_fc)}</div>'
-                    f'<div style="flex:1;color:#ffffff;font-size:0.85rem;">{_e(_hb)}</div>'
+                    f'<div style="flex:1;color:#ffffff;font-size:0.85rem;">{_e(_fh)}</div>'
                     f'<div style="flex:1;">{estado_badge(_ec)}</div>'
                     '</div>'
                     '</div>',

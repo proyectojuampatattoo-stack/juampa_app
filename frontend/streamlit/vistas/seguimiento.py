@@ -170,7 +170,7 @@ def render():
     if cots:
         # Encabezados de columna
         h_cli, h_cot, h_est, h_mon, h_dias, h_wa, h_env, h_cerr = st.columns(
-            [1.8, 1, 1.2, 1.1, 0.9, 0.7, 0.8, 0.9]
+            [1.7, 1.0, 1.65, 1.15, 1.0, 0.9, 0.75, 0.75]
         )
         with h_cli:
             st.markdown('<div style="color:#a1a1aa;font-size:0.7rem;text-transform:uppercase;font-weight:600;">Cliente</div>', unsafe_allow_html=True)
@@ -183,7 +183,7 @@ def render():
         with h_dias:
             st.markdown('<div style="color:#a1a1aa;font-size:0.7rem;text-transform:uppercase;font-weight:600;">Días sin movimiento</div>', unsafe_allow_html=True)
         with h_wa:
-            st.markdown('<div style="color:#a1a1aa;font-size:0.7rem;text-transform:uppercase;font-weight:600;">WhatsApp</div>', unsafe_allow_html=True)
+            st.markdown('<div style="color:#a1a1aa;font-size:0.68rem;text-transform:uppercase;font-weight:600;white-space:nowrap;">WhatsApp</div>', unsafe_allow_html=True)
         with h_env:
             st.markdown('<div style="color:#a1a1aa;font-size:0.7rem;text-transform:uppercase;font-weight:600;">Enviado</div>', unsafe_allow_html=True)
         with h_cerr:
@@ -218,7 +218,7 @@ def render():
 
             # Fila de trabajo
             col_cli, col_cot, col_est, col_mon, col_dias, col_wa, col_env, col_cerr = st.columns(
-                [1.8, 1, 1.2, 1.1, 0.9, 0.7, 0.8, 0.9]
+                [1.7, 1.0, 1.65, 1.15, 1.0, 0.9, 0.75, 0.75]
             )
 
             with col_cli:
@@ -226,7 +226,10 @@ def render():
             with col_cot:
                 st.markdown(f'<div style="color:#a1a1aa;font-size:0.75rem;">C-{str(id_cot)[:8]}</div>', unsafe_allow_html=True)
             with col_est:
-                st.markdown(estado_badge(estado), unsafe_allow_html=True)
+                st.markdown(
+                    f'<div style="white-space:nowrap;padding:0.1rem 0.4rem;">{estado_badge(estado)}</div>',
+                    unsafe_allow_html=True,
+                )
             with col_mon:
                 st.markdown(f'<div style="color:#ffffff;font-size:0.85rem;">{clp(monto)}</div>', unsafe_allow_html=True)
             with col_dias:
