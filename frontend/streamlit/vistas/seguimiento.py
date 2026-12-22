@@ -129,20 +129,27 @@ def render():
         with st.container(border=True):
             col_m, col_conf, col_cancel = st.columns([2, 1, 1])
             with col_m:
-                st.selectbox(
-                    "Motivo de cierre",
-                    [o[0] for o in opciones_motivo] if opciones_motivo else ["Sin motivos"],
-                    index=None,
-                    placeholder="Elige una opción",
-                    key="cerrar_motivo_select",
-                    width='stretch',
-                )
+                if st.session_state.cerrar_tipo in ("reaccion", "reactivacion"):
+                    st.markdown("**Motivo de cierre:** Sin respuesta a confirmación")
+                    st.caption("La cotización pasará a estado Cancelado.")
+                else:
+                    st.selectbox(
+                        "Motivo de cierre",
+                        [o[0] for o in opciones_motivo] if opciones_motivo else ["Sin motivos"],
+                        index=None,
+                        placeholder="Elige una opción",
+                        key="cerrar_motivo_select",
+                        width='stretch',
+                    )
             with col_conf:
                 if st.button(
                     "Confirmar cierre", key="btn_confirmar_cierre", type="primary", width='stretch'
                 ):
-                    motivo_desc = st.session_state.get("cerrar_motivo_select", "")
-                    id_motivo = dict(opciones_motivo).get(motivo_desc) if opciones_motivo else None
+                    if st.session_state.cerrar_tipo in ("reaccion", "reactivacion"):
+                        id_motivo = dict(opciones_motivo).get("Sin respuesta a confirmación") if opciones_motivo else None
+                    else:
+                        motivo_desc = st.session_state.get("cerrar_motivo_select", "")
+                        id_motivo = dict(opciones_motivo).get(motivo_desc) if opciones_motivo else None
                     if id_motivo is not None:
                         cerrar_tarea(st.session_state.cerrar_id, id_motivo)
                     else:
@@ -162,8 +169,8 @@ def render():
 
     if cots:
         # Encabezados de columna
-        h_cli, h_cot, h_est, h_mon, h_sal, h_dias, h_wa, h_env, h_cerr = st.columns(
-            [1.8, 1, 1.2, 1.1, 1.1, 0.9, 0.7, 0.8, 0.9]
+        h_cli, h_cot, h_est, h_mon, h_dias, h_wa, h_env, h_cerr = st.columns(
+            [1.8, 1, 1.2, 1.1, 0.9, 0.7, 0.8, 0.9]
         )
         with h_cli:
             st.markdown('<div style="color:#a1a1aa;font-size:0.7rem;text-transform:uppercase;font-weight:600;">Cliente</div>', unsafe_allow_html=True)
@@ -173,8 +180,6 @@ def render():
             st.markdown('<div style="color:#a1a1aa;font-size:0.7rem;text-transform:uppercase;font-weight:600;">Estado comercial</div>', unsafe_allow_html=True)
         with h_mon:
             st.markdown('<div style="color:#a1a1aa;font-size:0.7rem;text-transform:uppercase;font-weight:600;">Monto cotizado</div>', unsafe_allow_html=True)
-        with h_sal:
-            st.markdown('<div style="color:#a1a1aa;font-size:0.7rem;text-transform:uppercase;font-weight:600;">Saldo pendiente</div>', unsafe_allow_html=True)
         with h_dias:
             st.markdown('<div style="color:#a1a1aa;font-size:0.7rem;text-transform:uppercase;font-weight:600;">Días sin movimiento</div>', unsafe_allow_html=True)
         with h_wa:
@@ -193,7 +198,6 @@ def render():
             monto = c.get("monto_cotizado", 0)
             estado = c.get("estado_caja", "")
             dias = c.get("dias_sin_abono", 0)
-            saldo = monto
 
             monto_str = clp(monto)
             if estado == "Solo cotizando":
@@ -213,8 +217,8 @@ def render():
             link = whatsapp_link(telefono, texto)
 
             # Fila de trabajo
-            col_cli, col_cot, col_est, col_mon, col_sal, col_dias, col_wa, col_env, col_cerr = st.columns(
-                [1.8, 1, 1.2, 1.1, 1.1, 0.9, 0.7, 0.8, 0.9]
+            col_cli, col_cot, col_est, col_mon, col_dias, col_wa, col_env, col_cerr = st.columns(
+                [1.8, 1, 1.2, 1.1, 0.9, 0.7, 0.8, 0.9]
             )
 
             with col_cli:
@@ -225,8 +229,6 @@ def render():
                 st.markdown(estado_badge(estado), unsafe_allow_html=True)
             with col_mon:
                 st.markdown(f'<div style="color:#ffffff;font-size:0.85rem;">{clp(monto)}</div>', unsafe_allow_html=True)
-            with col_sal:
-                st.markdown(f'<div style="color:#ffffff;font-size:0.85rem;">{clp(saldo)}</div>', unsafe_allow_html=True)
             with col_dias:
                 st.markdown(f'<div style="color:#a1a1aa;font-size:0.8rem;">{dias}</div>', unsafe_allow_html=True)
             with col_wa:
