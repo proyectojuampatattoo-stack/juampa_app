@@ -29,7 +29,7 @@ def render():
     if st.session_state.pop("_tatuador_creado", False):
         alert("Cuenta de tatuador creada correctamente.", "success")
 
-    st.markdown('<hr class="divider">', unsafe_allow_html=True)
+    st.markdown('<div style="margin:0.5rem 0 0.75rem 0;"></div>', unsafe_allow_html=True)
     panel_title("Crear cuenta de tatuador")
 
     with st.container(border=True):
