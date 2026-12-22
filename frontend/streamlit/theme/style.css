@@ -3112,3 +3112,64 @@ div[class*="st-key-dashboard_"] {
     -webkit-text-fill-color: #CBD5E1 !important;
     opacity: 1 !important;
 }
+
+/* ========== TIPOGRAFÍA UNIFICADA (escritorio / tablet / celular) ========== */
+html,
+body,
+[data-testid="stAppViewContainer"],
+.main,
+.block-container {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+    font-size: clamp(0.875rem, 0.25vw + 0.82rem, 1rem) !important;
+    line-height: 1.5 !important;
+    color: #F8FAFC !important;
+}
+
+.page-title,
+h1 {
+    font-size: clamp(1.45rem, 1.8vw + 1rem, 2.15rem) !important;
+    font-weight: 700 !important;
+    line-height: 1.2 !important;
+    color: #F8FAFC !important;
+}
+
+.panel-title,
+h2,
+h3 {
+    font-size: clamp(1.05rem, 0.6vw + 0.9rem, 1.25rem) !important;
+    font-weight: 600 !important;
+    line-height: 1.3 !important;
+    color: #F8FAFC !important;
+}
+
+label,
+.kpi-label,
+[data-testid="stWidgetLabel"] p {
+    font-size: clamp(0.75rem, 0.15vw + 0.72rem, 0.85rem) !important;
+    font-weight: 600 !important;
+    color: #CBD5E1 !important;
+}
+
+[data-testid="stButton"] button,
+[data-testid="stFormSubmitButton"] button,
+[data-testid="stDownloadButton"] button {
+    font-size: clamp(0.82rem, 0.2vw + 0.78rem, 0.92rem) !important;
+    font-weight: 600 !important;
+    line-height: 1.25 !important;
+    white-space: normal !important;
+}
+
+.tabla-estilizada th,
+.tabla-estilizada td,
+table th,
+table td {
+    font-size: clamp(0.78rem, 0.2vw + 0.74rem, 0.9rem) !important;
+    line-height: 1.4 !important;
+}
+
+input,
+textarea,
+[data-baseweb="select"] div {
+    font-size: clamp(0.875rem, 0.2vw + 0.82rem, 0.95rem) !important;
+    color: #F8FAFC !important;
+}
