@@ -172,7 +172,7 @@ def render():
             pagina_header("Cotizaciones",
                         "Listado y administración de cotizaciones del estudio.")
         with col_top2:
-            if st.button("+ Nueva Cotización", type="primary", width="stretch"):
+            if st.button("+ Nueva cotización", type="primary", width="stretch"):
                 _limpiar_cliente()
                 st.session_state.cotizacion_estado = "crear"
                 st.session_state.cotizacion_paso = 1
@@ -743,7 +743,7 @@ def render():
  
             # ----- PASO 3: INFORMACIÓN OPCIONAL -----
             elif paso == 3:
-                st.markdown('<div class="cot-card-title">03 Información opcional</div>', unsafe_allow_html=True)
+                st.markdown('<div class="cot-card-title">03 Resumen y confirmación</div>', unsafe_allow_html=True)
  
                 cliente_guardado = st.session_state.get("wizard_cliente_existente") or {}
                 tatuaje_guardado = st.session_state.get("wizard_datos_tatuaje") or {}
@@ -772,38 +772,37 @@ def render():
                 else:
                     estado_caja = "Abonado/confirmado"
 
-                col_resumen, col_estado = st.columns([2, 1])
-                with col_resumen:
+                col_resumen = st.columns(1)
+                with col_resumen[0]:
+                    filas = [
+                        ("Cliente", nombre_cli),
+                        ("Responsable", nombre_tat),
+                        ("Estilo", estilo_resumen),
+                        ("Zona del cuerpo", zona_resumen),
+                        ("Tamaño", tamano_resumen),
+                        ("Monto cotizado", clp(st.session_state.get('wizard_cot_monto_valor', 0))),
+                        ("Fecha", date.today().strftime('%d-%m-%Y')),
+                    ]
+                    if categoria_resumen:
+                        filas.append(("Categoría", categoria_resumen))
+                    if observaciones:
+                        filas.append(("Observaciones", observaciones))
+                    filas_html = "".join(
+                        f'<div style="display:flex;justify-content:space-between;margin-top:0.25rem;"><span style="color:#a1a1aa;">{etiqueta}</span><span style="color:#ffffff;font-weight:600;">{_e(valor)}</span></div>'
+                        for etiqueta, valor in filas
+                    )
                     st.markdown(
                         f"""
                         <div style="border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:1rem;">
                             <div style="color:#ffffff;font-weight:700;margin-bottom:0.75rem;">Resumen de cotización</div>
-                            <div style="display:flex;justify-content:space-between;margin-top:0.25rem;"><span style="color:#a1a1aa;">Cliente</span><span style="color:#ffffff;font-weight:600;">{_e(nombre_cli)}</span></div>
-                            <div style="display:flex;justify-content:space-between;margin-top:0.25rem;"><span style="color:#a1a1aa;">Responsable</span><span style="color:#ffffff;font-weight:600;">{_e(nombre_tat)}</span></div>
-                            <div style="display:flex;justify-content:space-between;margin-top:0.25rem;"><span style="color:#a1a1aa;">Estilo</span><span style="color:#ffffff;font-weight:600;">{_e(estilo_resumen)}</span></div>
-                            <div style="display:flex;justify-content:space-between;margin-top:0.25rem;"><span style="color:#a1a1aa;">Zona del cuerpo</span><span style="color:#ffffff;font-weight:600;">{_e(zona_resumen)}</span></div>
-                            <div style="display:flex;justify-content:space-between;margin-top:0.25rem;"><span style="color:#a1a1aa;">Tamaño</span><span style="color:#ffffff;font-weight:600;">{_e(tamano_resumen)}</span></div>
-                            <div style="display:flex;justify-content:space-between;margin-top:0.25rem;"><span style="color:#a1a1aa;">Categoría</span><span style="color:#ffffff;font-weight:600;">{_e(categoria_resumen)}</span></div>
-                            <div style="display:flex;justify-content:space-between;margin-top:0.25rem;"><span style="color:#a1a1aa;">Monto cotizado</span><span style="color:#ffffff;font-weight:600;">{clp(st.session_state.get('wizard_cot_monto_valor', 0))}</span></div>
-                            <div style="margin-top:0.5rem;"><div style="color:#a1a1aa;">Observaciones</div><div style="color:#ffffff;font-weight:600;">{_e(observaciones)}</div></div>
+                            {filas_html}
                         </div>
                         """,
                         unsafe_allow_html=True,
                     )
-                with col_estado:
-                    st.markdown(
-                        f"""
-                        <div style="border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:1rem;">
-                            <div style="color:#ffffff;font-weight:700;margin-bottom:0.75rem;">Estado y fecha</div>
-                            <div style="color:#a1a1aa;font-size:0.75rem;">Estado</div>
-                            <div style="color:#ffffff;font-weight:600;margin-bottom:0.5rem;">{_e(estado_caja)}</div>
-                            <div style="color:#a1a1aa;font-size:0.75rem;">Fecha</div>
-                            <div style="color:#ffffff;font-weight:600;">{date.today().strftime('%d-%m-%Y')}</div>
-                        </div>
-                        """,
-                        unsafe_allow_html=True,
-                    )
- 
+
+                st.markdown('<div style="height:1rem;"></div>', unsafe_allow_html=True)
+
                 col_btn1, col_btn2, col_btn3 = st.columns(3)
                 with col_btn1:
                     atras = st.button("Volver al Tatuaje", key="wizard_opt_atras", type="secondary", width="stretch")
@@ -1002,8 +1001,27 @@ def render():
             kpi_card("Pagos recibidos", clp(total_pagado))
             st.caption("Sumatoria de pagos registrados.")
         with k3:
-            kpi_card("Saldo pendiente", clp(saldo_pendiente))
-            st.caption(SUBTITULO_SALDO.get(estado_real, SUBTITULO_SALDO["Solo cotizando"]))
+            if estado_real == "Solo cotizando" and total_pagado == 0:
+                saldo_mostrado = 0
+                saldo_resena = "Sin deuda · aún sin aceptación ni abono"
+            elif estado_real == "Cancelado":
+                saldo_mostrado = 0
+                saldo_resena = "Cotización cancelada"
+            elif estado_real == "Abono pendiente":
+                saldo_mostrado = saldo_pendiente
+                if total_pagado >= 20000:
+                    saldo_resena = "Abono mínimo cubierto · falta agendar cita"
+                else:
+                    saldo_resena = "Pendiente de completar abono mínimo ($20.000)"
+            elif estado_real == "Finalizado":
+                saldo_mostrado = saldo_pendiente
+                saldo_resena = "Sin saldo pendiente" if saldo_pendiente == 0 else "Saldo pendiente de cobro"
+            else:
+                # Abonado/confirmado
+                saldo_mostrado = saldo_pendiente
+                saldo_resena = "Saldo restante por pagar del servicio"
+            kpi_card("Saldo pendiente", clp(saldo_mostrado))
+            st.caption(saldo_resena)
  
         # ---------- MENSAJE DE ESTADO ----------
         puede_agendar = (
@@ -1015,7 +1033,24 @@ def render():
             alert(f"✅ Ya puedes {texto_agendar.lower()}.", "success")
         elif estado_real in ("Solo cotizando", "Abono pendiente") and total_pagado < ABONO_MINIMO:
             alert("El abono mínimo para confirmar la cita es $20.000.", "warning")
-  
+
+        if estado_real == "Solo cotizando":
+            with st.container(border=True):
+                acepto = st.checkbox(
+                    "El cliente aceptó la cotización (pasar a Abono pendiente)",
+                    key=f"chk_cliente_acepto_{id_cotizacion}",
+                    value=False,
+                )
+                if acepto:
+                    try:
+                        with get_db() as db:
+                            cotizaciones_svc.cambiar_estado_cotizacion(
+                                db, id_cotizacion, "Abono pendiente", user
+                            )
+                        st.rerun()
+                    except Exception as e:
+                        alert(mensaje_error(e), "error")
+
         # ---------- BOTONES ----------
         if estado_real == "Cancelado":
             seguimientos_cot = detalle.get("seguimientos") or []
@@ -1163,7 +1198,12 @@ def render():
                         if tipo_pago == "Saldo":
                             st.caption("El saldo puede ser menor a $20.000.")
                         else:
-                            st.caption("Abono: desde $20.000, con aumentos de $5.000.")
+                            st.markdown(
+                                '<div style="color:#a1a1aa;font-size:0.8rem;margin-top:0.25rem;">'
+                                'Abono: desde $20.000, con aumentos de $5.000.'
+                                '</div>',
+                                unsafe_allow_html=True,
+                            )
 
                     if st.button("Registrar Abono", key="btn_guardar_abono_ficha", type="primary", width="stretch"):
                         if tipo_pago is None:

@@ -25,7 +25,7 @@ def _subtitulo(texto):
 
 
 def _boton_nueva_cotizacion():
-    if st.button("+ Nueva cotización", key="btn_nueva_cotizacion_home", type="primary"):
+    if st.button("+ Nueva cotización", key="btn_nueva_cotizacion_home", type="primary", width="stretch"):
         st.session_state.page = "cotizacion"
         st.session_state.cotizacion_estado = "crear"
         st.session_state.cotizacion_paso = 1
@@ -108,7 +108,7 @@ def _vista_dueno(db):
     user = st.session_state.get("user") or {}
     nombre = user.get("nombre")
     saludo = f"Hola, {nombre}." if nombre else "Hola."
-    col_top1, col_top2 = st.columns([5, 1.1], vertical_alignment="center")
+    col_top1, col_top2 = st.columns([3, 1], vertical_alignment="center")
     with col_top1:
         _titulo("Bienvenido a Juampa Tattoo. Este es el pulso de tu estudio y lo que viene en tu agenda.")
         _subtitulo("Resumen histórico de cotizaciones, pagos y agenda.")
@@ -202,27 +202,27 @@ def _vista_dueno(db):
             else:
                 alert("No hay seguimientos pendientes.", "warning")
 
-        with st.container(border=True, key="dashboard_importes_por_estilo"):
+    with st.container(border=True, key="dashboard_importes_por_estilo"):
+        st.markdown(
+            '<div class="dashboard-panel-title">Importes por estilo</div>'
+            '<div class="dashboard-panel-subtitle">Totales cotizados por estilo de tatuaje</div>',
+            unsafe_allow_html=True,
+        )
+        try:
+            importes = dash.obtener_importes_por_estilo(db, user) or []
+        except Exception as e:
+            alert(f"No se pudieron cargar los importes por estilo: {str(e)}", "error")
+            importes = []
+        if importes:
             st.markdown(
-                '<div class="dashboard-panel-title">Importes por estilo</div>'
-                '<div class="dashboard-panel-subtitle">Totales cotizados por estilo de tatuaje</div>',
+                "".join(
+                    _fila_resumen(imp.get("estilo") or "—", clp(imp.get("total_cotizado", 0)))
+                    for imp in importes
+                ),
                 unsafe_allow_html=True,
             )
-            try:
-                importes = dash.obtener_importes_por_estilo(db, user) or []
-            except Exception as e:
-                alert(f"No se pudieron cargar los importes por estilo: {str(e)}", "error")
-                importes = []
-            if importes:
-                st.markdown(
-                    "".join(
-                        _fila_resumen(imp.get("estilo") or "—", clp(imp.get("total_cotizado", 0)))
-                        for imp in importes
-                    ),
-                    unsafe_allow_html=True,
-                )
-            else:
-                alert("Sin importes por estilo registrados.", "warning")
+        else:
+            alert("Sin importes por estilo registrados.", "warning")
 
     with st.container(border=True, key="dashboard_proximas_sesiones"):
         panel_title("Próximas sesiones")
@@ -238,7 +238,7 @@ def _vista_dueno(db):
 # ------------------------------------------------------------ vista tatuador
 def _vista_tatuador(db):
     user = st.session_state.get("user") or {}
-    col_top1, col_top2 = st.columns([5, 1.1], vertical_alignment="center")
+    col_top1, col_top2 = st.columns([3, 1], vertical_alignment="center")
     with col_top1:
         _titulo("Bienvenido al estudio Juampa Tattoo. Este es el pulso de tu agenda y cotizaciones.")
         _subtitulo("Solo ves los registros asignados a tu cuenta.")

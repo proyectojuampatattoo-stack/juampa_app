@@ -183,7 +183,7 @@ def cambiar_estado_cotizacion(db, id_cotizacion, nuevo_estado, user):
         estado_actual = row["estado_caja"]
         id_tatuador = row["id_tatuador"]
 
-        if user_rol != "dueno" and id_tatuador != id_usuario:
+        if user_rol != "dueno" and str(id_tatuador) != str(id_usuario):
             raise ValueError("No tienes permiso para modificar esta cotización.")
 
         validar_transicion_estado_caja(estado_actual, nuevo_estado)
